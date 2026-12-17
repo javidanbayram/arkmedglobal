@@ -1,11 +1,11 @@
-const isProd = process.env.NODE_ENV === "production";
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? (isProd ? "/arkmedglobal" : "");
+const isStaticExport = process.env.STATIC_EXPORT === "true";
+const basePath =
+  process.env.NEXT_PUBLIC_BASE_PATH ?? (isStaticExport ? "/arkmedglobal" : "");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: "export",
-  basePath,
-  assetPrefix: basePath,
+  ...(isStaticExport ? { output: "export" } : {}),
+  ...(basePath ? { basePath, assetPrefix: basePath } : {}),
   images: {
     unoptimized: true,
   },

@@ -1,11 +1,19 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import logoMark from "../public/logo-mark.png";
 import logoMarkLight from "../public/logo-mark-light.png";
 import logoFullLight from "../public/logo-full-light.png";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { LANGUAGES, TRANSLATIONS } from "./translations";
+import { LanguageSwitcher, useAppLang } from "../lib/langStore";
+import {
+  getCountryFlag,
+  getInitials,
+  getPartnerRating,
+  useNetworkStore,
+} from "../lib/networkStore";
 import {
   motion,
   animate,
@@ -146,91 +154,7 @@ function Button({ children, href = "#", variant = "primary", icon = true }) {
 
 function LanguageDropdown() {
   const { lang, setLang } = useLang();
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef(null);
-
-  const current = LANGUAGES.find((l) => l.code === lang) || LANGUAGES[0];
-
-  useEffect(() => {
-    const onDocClick = (e) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, []);
-
-  return (
-    <div
-      ref={wrapRef}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      className="relative shrink-0"
-    >
-      <button
-        type="button"
-        aria-label="Select language"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/80 bg-white/85 px-2.5 py-1.5 text-xs font-bold text-ark-900 shadow-xs transition-all hover:border-sea-300 hover:bg-sea-50/80"
-      >
-        <Globe2 className="h-3.5 w-3.5 shrink-0 text-sea-600" />
-        <span>{current.flag}</span>
-        <span>{current.label}</span>
-        <ChevronDown
-          className={`h-3 w-3 shrink-0 text-slate-400 transition-transform duration-200 ${
-            open ? "rotate-180 text-sea-600" : ""
-          }`}
-        />
-      </button>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.96 }}
-            transition={{ duration: 0.18, ease: EASE }}
-            className="absolute right-0 top-full z-50 w-44 pt-2"
-          >
-            <div className="overflow-hidden rounded-2xl border border-sea-200/80 bg-white/95 p-1.5 shadow-xl shadow-ark-950/15 backdrop-blur-2xl">
-              {LANGUAGES.map((item) => {
-                const active = item.code === lang;
-                return (
-                  <button
-                    key={item.code}
-                    type="button"
-                    onClick={() => {
-                      setLang(item.code);
-                      setOpen(false);
-                    }}
-                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${
-                      active
-                        ? "bg-ark-950 text-white"
-                        : "text-slate-700 hover:bg-sea-50 hover:text-ark-950"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span className="text-sm leading-none">{item.flag}</span>
-                      <span>{item.name}</span>
-                    </span>
-                    <span
-                      className={`text-[10px] font-extrabold uppercase ${
-                        active ? "text-sea-300" : "text-slate-400"
-                      }`}
-                    >
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
+  return <LanguageSwitcher lang={lang} setLang={setLang} />;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -299,7 +223,7 @@ function Navbar() {
       <motion.div
         onMouseMove={onNavMove}
         animate={{
-          maxWidth: scrolled ? 1320 : 1400,
+          maxWidth: scrolled ? 1360 : 1440,
         }}
         transition={{ duration: 0.55, ease: EASE }}
         className={`pointer-events-auto relative mx-auto w-full rounded-3xl transition-[background-color,border-color,box-shadow] duration-500 [--nx:50%] [--ny:50%] ${
@@ -347,46 +271,76 @@ function Navbar() {
                     }}
                     className="relative shrink-0"
                   >
-                    <a
-                      href={l.href}
-                      className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tracking-wide transition-colors duration-300 xl:gap-1.5 xl:px-3 xl:text-[13px] ${
-                        isHighlighted
-                          ? "text-ark-950"
-                          : "text-slate-600 hover:text-ark-900"
-                      }`}
-                    >
-                      {isHighlighted && (
-                        <motion.span
-                          layoutId="nav-pill"
-                          transition={{
-                            type: "spring",
-                            stiffness: 420,
-                            damping: 32,
-                          }}
-                          className="absolute inset-0 -z-10 rounded-full border border-sea-200/80 bg-white shadow-sm shadow-sea-900/10"
-                        />
-                      )}
-
-                      {isCurrent && (
+                    {l.isRoute ? (
+                      <Link
+                        href={l.href}
+                        className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tracking-wide transition-colors duration-300 xl:gap-1.5 xl:px-3 xl:text-[13px] ${
+                          isHighlighted
+                            ? "text-ark-950"
+                            : "text-sea-700 hover:text-ark-950"
+                        }`}
+                      >
+                        {isHighlighted && (
+                          <motion.span
+                            layoutId="nav-pill"
+                            transition={{
+                              type: "spring",
+                              stiffness: 420,
+                              damping: 32,
+                            }}
+                            className="absolute inset-0 -z-10 rounded-full border border-sea-200/80 bg-white shadow-sm shadow-sea-900/10"
+                          />
+                        )}
                         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sea-500 shadow-[0_0_8px_#568b8d]" />
-                      )}
+                        <span className="whitespace-nowrap">{l.label}</span>
+                        {l.badge && (
+                          <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-sea-500/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-sea-700 xl:inline-flex">
+                            {l.badge}
+                          </span>
+                        )}
+                      </Link>
+                    ) : (
+                      <a
+                        href={l.href}
+                        className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tracking-wide transition-colors duration-300 xl:gap-1.5 xl:px-3 xl:text-[13px] ${
+                          isHighlighted
+                            ? "text-ark-950"
+                            : "text-slate-600 hover:text-ark-900"
+                        }`}
+                      >
+                        {isHighlighted && (
+                          <motion.span
+                            layoutId="nav-pill"
+                            transition={{
+                              type: "spring",
+                              stiffness: 420,
+                              damping: 32,
+                            }}
+                            className="absolute inset-0 -z-10 rounded-full border border-sea-200/80 bg-white shadow-sm shadow-sea-900/10"
+                          />
+                        )}
 
-                      <span className="whitespace-nowrap">{l.label}</span>
+                        {isCurrent && (
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sea-500 shadow-[0_0_8px_#568b8d]" />
+                        )}
 
-                      {l.badge && (
-                        <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-sea-500/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-sea-700 xl:inline-flex">
-                          {l.badge}
-                        </span>
-                      )}
+                        <span className="whitespace-nowrap">{l.label}</span>
 
-                      {l.hasMenu && (
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-300 ${
-                            servicesOpen ? "rotate-180 text-sea-600" : ""
-                          }`}
-                        />
-                      )}
-                    </a>
+                        {l.badge && (
+                          <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-sea-500/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-sea-700 xl:inline-flex">
+                            {l.badge}
+                          </span>
+                        )}
+
+                        {l.hasMenu && (
+                          <ChevronDown
+                            className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-300 ${
+                              servicesOpen ? "rotate-180 text-sea-600" : ""
+                            }`}
+                          />
+                        )}
+                      </a>
+                    )}
                   </li>
                 );
               })}
@@ -548,7 +502,7 @@ function Navbar() {
             >
               <div className="space-y-4 px-4 pb-5 pt-4">
                 {/* Mobile language pills */}
-                <div className="flex items-center justify-between rounded-2xl bg-slate-100/80 p-1.5">
+                <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100/80 p-1.5 sm:grid-cols-4">
                   {LANGUAGES.map((item) => {
                     const active = item.code === lang;
                     return (
@@ -556,7 +510,7 @@ function Navbar() {
                         key={item.code}
                         type="button"
                         onClick={() => setLang(item.code)}
-                        className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold transition-all ${
+                        className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold transition-all ${
                           active
                             ? "bg-ark-950 text-white shadow-xs"
                             : "text-slate-600 hover:text-ark-900"
@@ -596,17 +550,32 @@ function Navbar() {
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  {navLinks.map((l) => (
-                    <a
-                      key={l.href}
-                      href={l.href}
-                      onClick={() => setOpen(false)}
-                      className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold text-ark-900 transition-colors hover:bg-sea-50"
-                    >
-                      <span>{l.label}</span>
-                      <ArrowUpRight className="h-4 w-4 text-sea-600" />
-                    </a>
-                  ))}
+                  {navLinks.map((l) =>
+                    l.isRoute ? (
+                      <Link
+                        key={l.href}
+                        href={l.href}
+                        onClick={() => setOpen(false)}
+                        className="flex items-center justify-between rounded-xl border border-sea-200/80 bg-sea-50/70 px-3 py-2.5 text-sm font-bold text-ark-900 transition-colors hover:bg-sea-100/70"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full bg-sea-500" />
+                          {l.label}
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 text-sea-600" />
+                      </Link>
+                    ) : (
+                      <a
+                        key={l.href}
+                        href={l.href}
+                        onClick={() => setOpen(false)}
+                        className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold text-ark-900 transition-colors hover:bg-sea-50"
+                      >
+                        <span>{l.label}</span>
+                        <ArrowUpRight className="h-4 w-4 text-sea-600" />
+                      </a>
+                    )
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-ark-950 p-3 text-white">
@@ -1500,7 +1469,7 @@ function Marquee() {
   const { t } = useLang();
   const items = t.marquee;
   return (
-    <div className="relative overflow-hidden bg-gradient-to-r from-ark-900 via-sea-800 to-sea-600 py-4 text-white">
+    <div dir="ltr" className="relative overflow-hidden bg-gradient-to-r from-ark-900 via-sea-800 to-sea-600 py-4 text-white">
       <motion.div
         animate={{ x: ["0%", "-50%"] }}
         transition={{ duration: 32, repeat: Infinity, ease: "linear" }}
@@ -1825,6 +1794,7 @@ function WorldMap() {
   return (
     <div className="mt-12">
       <div
+        dir="ltr"
         onMouseMove={onMove}
         onMouseLeave={() => setActive(null)}
         className="relative mx-auto aspect-[2/1] max-w-5xl [--mx:50%] [--my:50%]"
@@ -2004,6 +1974,21 @@ function WorldMap() {
 
 function GlobalReach() {
   const { t } = useLang();
+  const networkStore = useNetworkStore();
+  const approvedPartners = useMemo(() => {
+    const active = (networkStore.partners || []).filter(
+      (p) => p.active !== false
+    );
+    return [...active]
+      .sort((a, b) => {
+        if (Boolean(b.featured) !== Boolean(a.featured)) {
+          return b.featured ? 1 : -1;
+        }
+        return new Date(b.approvedAt || 0) - new Date(a.approvedAt || 0);
+      })
+      .slice(0, 6);
+  }, [networkStore.partners]);
+
   return (
     <section
       id="network"
@@ -2060,19 +2045,90 @@ function GlobalReach() {
 
         <WorldMap />
 
-        {/* Partners */}
+        {/* Live Approved Partners synced from ArkMed Network */}
         <Reveal delay={0.1} className="mt-16">
-          <p className="text-xs uppercase tracking-[0.2em] text-slate-500">
-            {t.network.trustedBy}
-          </p>
-          <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
+          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+            <div className="text-center sm:text-left">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-sea-300">
+                ArkMed Network · Live Verified Directory
+              </p>
+              <h3 className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
+                {t.network.trustedBy}
+              </h3>
+            </div>
+
+            <Link
+              href="/network"
+              className="inline-flex items-center gap-2 rounded-full bg-sea-500 px-5 py-2.5 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-all hover:scale-105 hover:bg-sea-400"
+            >
+              <span>Explore ArkMed Network</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-7 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-3">
+            {approvedPartners.map((partner) => {
+              const { avg, count } = getPartnerRating(partner);
+              return (
+                <Link
+                  key={partner.id}
+                  href={`/network/${partner.slug}`}
+                  className="group flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.05] p-4 backdrop-blur-md transition-all hover:-translate-y-1 hover:border-sea-400/50 hover:bg-white/[0.09]"
+                >
+                  {partner.avatar ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={partner.avatar}
+                      alt={partner.name}
+                      className="h-12 w-12 shrink-0 rounded-xl border border-white/15 object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sea-500 to-ark-800 text-xs font-extrabold text-white">
+                      {getInitials(partner.name)}
+                    </div>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-sea-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sea-300">
+                        <BadgeCheck className="h-3 w-3" />
+                        {partner.type}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300">
+                        <Star className="h-3 w-3 fill-amber-300" />
+                        {avg.toFixed(1)}
+                        {count > 0 && (
+                          <span className="font-normal text-slate-400">
+                            ({count})
+                          </span>
+                        )}
+                      </span>
+                    </div>
+
+                    <p className="mt-1.5 truncate text-sm font-bold text-white transition-colors group-hover:text-sea-200">
+                      {partner.name}
+                    </p>
+                    <p className="truncate text-xs text-slate-400">
+                      {partner.specialty}
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      {getCountryFlag(partner.country)} {partner.city},{" "}
+                      {partner.country}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-70">
             {PARTNERS.map((p) => (
               <motion.li
                 key={p}
                 whileHover={{ scale: 1.1, color: "#98c2c4" }}
-                className="flex cursor-default items-center gap-2 text-lg font-semibold text-slate-400"
+                className="flex cursor-default items-center gap-2 text-sm font-semibold text-slate-400"
               >
-                <Stethoscope className="h-4 w-4" />
+                <Stethoscope className="h-3.5 w-3.5" />
                 {p}
               </motion.li>
             ))}
@@ -3096,16 +3152,7 @@ function Footer() {
 /* -------------------------------------------------------------------------- */
 
 export default function Page() {
-  const [lang, setLangState] = useState("en");
-
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
-
-  const setLang = (next) => {
-    if (!TRANSLATIONS[next]) return;
-    setLangState(next);
-  };
+  const [lang, setLang] = useAppLang();
 
   const langValue = useMemo(
     () => ({
@@ -3113,7 +3160,7 @@ export default function Page() {
       setLang,
       t: TRANSLATIONS[lang] || TRANSLATIONS.en,
     }),
-    [lang]
+    [lang, setLang]
   );
 
   return (
