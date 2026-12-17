@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -104,6 +105,20 @@ function StarRow({ rating = 5, size = "sm" }) {
 }
 
 export default function PartnerProfileClient({ slug }) {
+  const pathname = usePathname();
+  const resolvedSlug = useMemo(() => {
+    const match = String(pathname || "").match(/\/network\/([^/?#]+)\/?$/);
+    const fromPath = match ? decodeURIComponent(match[1]) : "";
+    if (
+      fromPath &&
+      !["admin", "partner", "account", "agreement"].includes(
+        fromPath.toLowerCase()
+      )
+    ) {
+      return fromPath;
+    }
+    return slug;
+  }, [pathname, slug]);
   const store = useNetworkStore();
   const [lang, setLang] = useAppLang();
   const nt = NETWORK_TRANSLATIONS[lang] || NETWORK_TRANSLATIONS.en;
@@ -150,8 +165,8 @@ export default function PartnerProfileClient({ slug }) {
   );
 
   const partner = useMemo(
-    () => findPartnerBySlug(activePartners, slug),
-    [activePartners, slug]
+    () => findPartnerBySlug(activePartners, resolvedSlug),
+    [activePartners, resolvedSlug]
   );
 
   const relatedPartners = useMemo(() => {
