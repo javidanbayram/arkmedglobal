@@ -1,13 +1,29 @@
 import { NextResponse } from "next/server";
 import { getFullNetworkState, resetDatabaseToSeed } from "../../../lib/db";
+import {
+  getPartnerSessionFromRequest,
+  isSuperAdminRequest,
+} from "../../../lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request) {
   try {
-    const state = getFullNetworkState();
-    return NextResponse.json(state);
+    const isSuperAdmin = isSuperAdminRequest(request);
+    const partnerSession = getPartnerSessionFromRequest(request);
+    const state = getFullNetworkState({
+      isSuperAdmin,
+      partnerId: partnerSession?.partnerId || null,
+    });
+    return NextResponse.json({
+      ...state,
+      auth: {
+        isSuperAdmin,
+        partnerId: partnerSession?.partnerId || null,
+        partnerEmail: partnerSession?.email || null,
+      },
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err.message || "Database read failed" },
@@ -20,8 +36,17 @@ export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
     if (body.action === "reset") {
+      if (!isSuperAdminRequest(request)) {
+        return NextResponse.json(
+          { error: "Super Admin authorization required" },
+          { status: 403 }
+        );
+      }
       const state = resetDatabaseToSeed();
-      return NextResponse.json(state);
+      return NextResponse.json({
+        ...state,
+        auth: { isSuperAdmin: true, partnerId: null, partnerEmail: null },
+      });
     }
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch (err) {
@@ -31,4 +56,3 @@ export async function POST(request) {
     );
   }
 }
-

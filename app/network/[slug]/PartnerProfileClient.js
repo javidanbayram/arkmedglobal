@@ -22,9 +22,11 @@ import {
   Hospital,
   Languages,
   Link2,
+  Lock,
   Mail,
   MapPin,
   MessageSquare,
+  Percent,
   Phone,
   Send,
   Share2,
@@ -32,6 +34,7 @@ import {
   Sparkles,
   Star,
   Stethoscope,
+  Tag,
   ThumbsUp,
   UserCheck,
   UserPlus,
@@ -180,6 +183,15 @@ export default function PartnerProfileClient({ slug }) {
   const followed = store.userInteractions.followedIds.includes(partner.id);
   const bookmarked = store.userInteractions.bookmarkedIds.includes(partner.id);
   const helpfulReviewIds = store.userInteractions.helpfulReviewIds;
+
+  const isSuperAdminViewer = Boolean(store.auth?.isSuperAdmin);
+  const isOwningPartnerViewer =
+    Boolean(store.auth?.partnerId) && store.auth.partnerId === partner.id;
+  const canSeeAdminCommercial = isSuperAdminViewer || isOwningPartnerViewer;
+  const netArkMedShare =
+    partner.commissionRate != null && partner.clientDiscountRate != null
+      ? Number((partner.commissionRate - partner.clientDiscountRate).toFixed(2))
+      : partner.commissionRate ?? null;
 
   const ratingCounts = [5, 4, 3, 2, 1].map((star) => ({
     star,
@@ -491,6 +503,61 @@ export default function PartnerProfileClient({ slug }) {
               </button>
             </div>
           </div>
+
+          {/* Admin / Super Admin Only Commercial Terms & ArkMed Client Discount Banner */}
+          {canSeeAdminCommercial &&
+            (partner.clientDiscountRate != null ||
+              partner.commissionRate != null) && (
+              <div className="mt-6 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50/90 via-emerald-50/60 to-white p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-900 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                      <Lock className="h-3 w-3 text-sea-300" />
+                      {isSuperAdminViewer
+                        ? "Super Admin View"
+                        : "Partner Admin View"}
+                    </span>
+
+                    {partner.clientDiscountRate != null && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100/90 px-3.5 py-1 text-xs font-extrabold text-emerald-900">
+                        <Tag className="h-3.5 w-3.5 text-emerald-700" />
+                        {partner.clientDiscountRate}% Discount for Clients
+                        Coming Through ArkMed
+                      </span>
+                    )}
+
+                    {partner.commissionRate != null && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white px-3 py-1 text-xs font-bold text-indigo-900">
+                        <Percent className="h-3.5 w-3.5 text-indigo-600" />
+                        Partner Commission: {partner.commissionRate}%
+                      </span>
+                    )}
+
+                    {isSuperAdminViewer && netArkMedShare != null && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-ark-900">
+                        ArkMed Net Share: {netArkMedShare}%
+                      </span>
+                    )}
+                  </div>
+
+                  <Link
+                    href={isSuperAdminViewer ? "/admin" : "/partner"}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-ark-900 hover:underline"
+                  >
+                    {isSuperAdminViewer
+                      ? "Manage in Super Admin"
+                      : "Edit in Partner Portal"}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                {isSuperAdminViewer && partner.outreachNotes && (
+                  <p className="mt-2 text-[11px] text-slate-600">
+                    <strong className="text-indigo-950">Internal Note:</strong>{" "}
+                    {partner.outreachNotes}
+                  </p>
+                )}
+              </div>
+            )}
 
           {/* Linktree-Style Quick Action Links Bar */}
           <div className="mt-7 grid gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2 lg:grid-cols-4">

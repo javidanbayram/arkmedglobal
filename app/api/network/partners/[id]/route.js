@@ -4,19 +4,49 @@ import {
   getFullNetworkState,
   updatePartnerInDb,
 } from "../../../../../lib/db";
+import {
+  getPartnerSessionFromRequest,
+  isSuperAdminRequest,
+} from "../../../../../lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const SUPER_ADMIN_ONLY_ACTIONS = new Set([
+  "toggle_featured",
+  "toggle_active",
+  "update_commercial",
+]);
 
 export async function PATCH(request, context) {
   try {
     const { id } = await context.params;
     const body = await request.json();
-    const updated = updatePartnerInDb(id, body.action);
+    const isSuperAdmin = isSuperAdminRequest(request);
+
+    if (SUPER_ADMIN_ONLY_ACTIONS.has(body.action) && !isSuperAdmin) {
+      return NextResponse.json(
+        { error: "Super Admin authorization required." },
+        { status: 403 }
+      );
+    }
+
+    const updated = updatePartnerInDb(id, body.action, {
+      commissionRate: body.commissionRate,
+      clientDiscountRate: body.clientDiscountRate,
+      outreachNotes: body.outreachNotes,
+    });
     if (!updated) {
       return NextResponse.json({ error: "Partner not found" }, { status: 404 });
     }
-    return NextResponse.json({ state: getFullNetworkState() });
+
+    const partnerSession = getPartnerSessionFromRequest(request);
+    return NextResponse.json({
+      state: getFullNetworkState({
+        isSuperAdmin,
+        partnerId: partnerSession?.partnerId || null,
+      }),
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err.message || "Failed to update partner" },
@@ -25,11 +55,19 @@ export async function PATCH(request, context) {
   }
 }
 
-export async function DELETE(_request, context) {
+export async function DELETE(request, context) {
   try {
+    if (!isSuperAdminRequest(request)) {
+      return NextResponse.json(
+        { error: "Super Admin authorization required." },
+        { status: 403 }
+      );
+    }
     const { id } = await context.params;
     deletePartnerInDb(id);
-    return NextResponse.json({ state: getFullNetworkState() });
+    return NextResponse.json({
+      state: getFullNetworkState({ isSuperAdmin: true }),
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err.message || "Failed to delete partner" },
@@ -37,4 +75,3 @@ export async function DELETE(_request, context) {
     );
   }
 }
-

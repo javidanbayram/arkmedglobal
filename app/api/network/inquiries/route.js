@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { createInquiryInDb, getFullNetworkState } from "../../../../lib/db";
+import {
+  getPartnerSessionFromRequest,
+  isSuperAdminRequest,
+} from "../../../../lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,8 +22,16 @@ export async function POST(request) {
       body.partnerName || "",
       body
     );
+    const isSuperAdmin = isSuperAdminRequest(request);
+    const partnerSession = getPartnerSessionFromRequest(request);
     return NextResponse.json(
-      { inquiry, state: getFullNetworkState() },
+      {
+        inquiry,
+        state: getFullNetworkState({
+          isSuperAdmin,
+          partnerId: partnerSession?.partnerId || null,
+        }),
+      },
       { status: 201 }
     );
   } catch (err) {
@@ -29,4 +41,3 @@ export async function POST(request) {
     );
   }
 }
-

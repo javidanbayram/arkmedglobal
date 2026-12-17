@@ -14,9 +14,12 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Edit3,
   Eye,
   EyeOff,
+  FileCheck2,
   FileSpreadsheet,
+  FileText,
   Filter,
   Globe2,
   Hospital,
@@ -29,13 +32,17 @@ import {
   Mail,
   MapPin,
   MessageSquare,
+  PenTool,
+  Percent,
   Phone,
   RotateCcw,
+  Save,
   Search,
   ShieldCheck,
   Sparkles,
   Star,
   Stethoscope,
+  Tag,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -45,22 +52,88 @@ import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
 import { exportToCsv, exportToExcelXlsx } from "../../../lib/excelExport";
 import {
   approveApplication,
+  approveProfileUpdateRequest,
   deletePartner,
   deletePartnerReview,
   getCountryFlag,
   getInitials,
   getPartnerRating,
+  loginSuperAdmin,
+  logoutSuperAdmin,
   rejectApplication,
+  rejectProfileUpdateRequest,
   resetNetworkStore,
   restoreApplication,
+  saveApplicationCommercialTerms,
   slugifyHandle,
   togglePartnerActive,
   togglePartnerFeatured,
+  updatePartnerCommercialTerms,
   useNetworkStore,
 } from "../../../lib/networkStore";
 
-const ADMIN_PASSCODE = "arkmed2026";
 const EASE = [0.22, 1, 0.36, 1];
+
+const UPDATE_FIELD_LABELS = {
+  name: "Partner Name",
+  title: "Title / Tagline",
+  specialty: "Primary Specialty",
+  expertise: "Areas of Expertise",
+  experienceYears: "Experience (Yrs)",
+  bedsCount: "Hospital Beds",
+  specialistsCount: "Specialists Count",
+  country: "Country",
+  city: "City",
+  address: "Address",
+  phone: "Phone / WhatsApp",
+  website: "Website",
+  languages: "Languages",
+  accreditation: "Accreditation",
+  licenseNumber: "License #",
+  consultationFee: "First Consultation",
+  responseTime: "Response Time",
+  bio: "Clinical Bio",
+  avatar: "Profile Photo / Logo",
+  coverImage: "Cover Banner",
+  gallery: "Facility Gallery",
+};
+
+function renderDiffVal(field, val) {
+  if (field === "avatar" || field === "coverImage") {
+    if (!val) return <span className="italic text-slate-400">None</span>;
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        src={val}
+        alt={field}
+        className="h-12 w-20 rounded-lg border border-slate-200 object-cover"
+      />
+    );
+  }
+  if (field === "gallery") {
+    const arr = Array.isArray(val) ? val : [];
+    if (arr.length === 0)
+      return <span className="italic text-slate-400">No photos</span>;
+    return (
+      <div className="flex flex-wrap gap-1.5">
+        {arr.map((src, idx) => (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            key={idx}
+            src={src}
+            alt={`Gallery ${idx + 1}`}
+            className="h-10 w-14 rounded-lg border border-slate-200 object-cover"
+          />
+        ))}
+      </div>
+    );
+  }
+  if (Array.isArray(val)) return val.length > 0 ? val.join(", ") : "—";
+  if (val === null || val === undefined || val === "") {
+    return <span className="italic text-slate-400">Empty</span>;
+  }
+  return String(val);
+}
 
 const VERIFIED_BADGES = [
   "ArkMed Verified",
@@ -111,7 +184,13 @@ function formatDate(iso) {
 /*  Application Review Card                                                    */
 /* -------------------------------------------------------------------------- */
 
-function ApplicationReviewCard({ app, onApproved, onRejected, onRestored }) {
+function ApplicationReviewCard({
+  app,
+  onApproved,
+  onRejected,
+  onRestored,
+  onSaveCommercial,
+}) {
   const [slug, setSlug] = useState(app.slug || slugifyHandle(app.name));
   const [badge, setBadge] = useState(
     app.type === "hospital"
@@ -122,7 +201,24 @@ function ApplicationReviewCard({ app, onApproved, onRejected, onRestored }) {
   );
   const [featured, setFeatured] = useState(true);
   const [note, setNote] = useState(app.adminNote || "");
+  const [commissionRate, setCommissionRate] = useState(
+    app.commissionRate != null ? String(app.commissionRate) : ""
+  );
+  const [clientDiscountRate, setClientDiscountRate] = useState(
+    app.clientDiscountRate != null ? String(app.clientDiscountRate) : ""
+  );
+  const [outreachNotes, setOutreachNotes] = useState(app.outreachNotes || "");
+  const [savingDraft, setSavingDraft] = useState(false);
   const [expanded, setExpanded] = useState(app.status === "pending");
+
+  const commNum = commissionRate !== "" ? Number(commissionRate) : null;
+  const discNum = clientDiscountRate !== "" ? Number(clientDiscountRate) : null;
+  const netShare =
+    commNum != null && discNum != null
+      ? Number((commNum - discNum).toFixed(2))
+      : commNum;
+  const discountExceedsCommission =
+    commNum != null && discNum != null && discNum > commNum;
 
   const typeMeta = TYPE_STYLES[app.type] || TYPE_STYLES.doctor;
   const TypeIcon = typeMeta.icon;
@@ -289,6 +385,36 @@ function ApplicationReviewCard({ app, onApproved, onRejected, onRestored }) {
                   ))}
                 </div>
 
+                {/* Legal Consent & Partner Portal Credentials Status */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-xs">
+                    <p className="flex items-center gap-1.5 font-extrabold text-emerald-900">
+                      <PenTool className="h-3.5 w-3.5 text-emerald-600" />
+                      Privacy &amp; Agreement Signed
+                    </p>
+                    <p className="mt-1 font-serif text-sm italic font-semibold text-ark-900">
+                      {app.agreementSignature || app.name}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-emerald-700">
+                      Accepted {formatDate(app.privacyAcceptedAt || app.submittedAt)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-sky-200/80 bg-sky-50/60 p-3.5 text-xs">
+                    <p className="flex items-center gap-1.5 font-extrabold text-sky-900">
+                      <KeyRound className="h-3.5 w-3.5 text-sky-600" />
+                      Partner Portal Account
+                    </p>
+                    <p className="mt-1 truncate font-mono text-[11px] font-bold text-ark-900">
+                      {app.email}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-sky-700">
+                      {app.hasAccountCredentials
+                        ? "Encrypted password saved · activates on approval"
+                        : "Default portal login will be provisioned"}
+                    </p>
+                  </div>
+                </div>
+
                 {/* Uploaded photos preview */}
                 {(app.coverImage || (app.gallery && app.gallery.length > 0)) && (
                   <div>
@@ -384,6 +510,152 @@ function ApplicationReviewCard({ app, onApproved, onRejected, onRestored }) {
                         />
                       </label>
 
+                      {/* SUPER ADMIN ONLY: Commercial Commission & Client Discount */}
+                      <div className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">
+                            <Percent className="h-3.5 w-3.5 text-indigo-600" />
+                            Commercial Negotiation (Super Admin Only)
+                          </p>
+                          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[9px] font-extrabold uppercase text-indigo-700">
+                            Private
+                          </span>
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-slate-600">
+                          Enter the commission % agreed during your call with
+                          this partner, and the % discount ArkMed will offer to
+                          referred clients from our share.
+                        </p>
+
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          <div>
+                            <label className="text-[11px] font-bold text-indigo-950">
+                              Partner Commission to ArkMed (%)
+                            </label>
+                            <div className="relative mt-1">
+                              <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="0.5"
+                                value={commissionRate}
+                                onChange={(e) =>
+                                  setCommissionRate(e.target.value)
+                                }
+                                placeholder="e.g. 20"
+                                className="w-full rounded-xl border border-indigo-200 bg-white py-2 pl-3 pr-7 text-xs font-bold text-ark-900 outline-none focus:border-indigo-500"
+                              />
+                              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                                %
+                              </span>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="text-[11px] font-bold text-emerald-950">
+                              ArkMed Client Discount (%)
+                            </label>
+                            <div className="relative mt-1">
+                              <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="0.5"
+                                value={clientDiscountRate}
+                                onChange={(e) =>
+                                  setClientDiscountRate(e.target.value)
+                                }
+                                placeholder="e.g. 10"
+                                className="w-full rounded-xl border border-emerald-200 bg-white py-2 pl-3 pr-7 text-xs font-bold text-emerald-900 outline-none focus:border-emerald-500"
+                              />
+                              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                                %
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {(commNum != null || discNum != null) && (
+                          <div
+                            className={`rounded-xl border px-3 py-2 text-[11px] font-semibold ${
+                              discountExceedsCommission
+                                ? "border-rose-300 bg-rose-50 text-rose-800"
+                                : "border-indigo-200/80 bg-white text-slate-700"
+                            }`}
+                          >
+                            {discountExceedsCommission ? (
+                              <span>
+                                Warning: Client discount ({discNum}%) exceeds
+                                partner commission ({commNum}%).
+                              </span>
+                            ) : (
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span>
+                                  Commission:{" "}
+                                  <strong className="text-indigo-900">
+                                    {commNum ?? 0}%
+                                  </strong>
+                                </span>
+                                <span>
+                                  Client Discount:{" "}
+                                  <strong className="text-emerald-700">
+                                    {discNum ?? 0}% OFF
+                                  </strong>
+                                </span>
+                                <span>
+                                  ArkMed Net:{" "}
+                                  <strong className="text-ark-900">
+                                    {netShare ?? 0}%
+                                  </strong>
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <div>
+                          <label className="text-[11px] font-bold text-indigo-950">
+                            Partner Call / Outreach Notes
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={outreachNotes}
+                            onChange={(e) => setOutreachNotes(e.target.value)}
+                            placeholder="Log call notes, agreed commission terms, contact person..."
+                            className="mt-1 w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500"
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={savingDraft}
+                          onClick={async () => {
+                            setSavingDraft(true);
+                            try {
+                              await onSaveCommercial(app.id, {
+                                commissionRate:
+                                  commissionRate === ""
+                                    ? null
+                                    : Number(commissionRate),
+                                clientDiscountRate:
+                                  clientDiscountRate === ""
+                                    ? null
+                                    : Number(clientDiscountRate),
+                                outreachNotes,
+                              });
+                            } finally {
+                              setSavingDraft(false);
+                            }
+                          }}
+                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-indigo-300 bg-white px-3 py-2 text-[11px] font-bold text-indigo-800 transition-colors hover:bg-indigo-100 disabled:opacity-50"
+                        >
+                          <Save className="h-3.5 w-3.5" />
+                          {savingDraft
+                            ? "Saving Negotiation..."
+                            : "Save Commercial Terms Draft (Before Approval)"}
+                        </button>
+                      </div>
+
                       <div>
                         <label className="text-[11px] font-bold text-slate-600">
                           Internal Review Note (optional)
@@ -407,12 +679,21 @@ function ApplicationReviewCard({ app, onApproved, onRejected, onRestored }) {
                             verifiedBadge: badge,
                             featured,
                             adminNote: note,
+                            commissionRate:
+                              commissionRate === ""
+                                ? null
+                                : Number(commissionRate),
+                            clientDiscountRate:
+                              clientDiscountRate === ""
+                                ? null
+                                : Number(clientDiscountRate),
+                            outreachNotes,
                           })
                         }
                         className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-600/20 transition-all hover:bg-emerald-500"
                       >
                         <CheckCircle2 className="h-4 w-4" />
-                        Approve & Publish Automatically
+                        Approve, Publish &amp; Activate Partner Login
                       </button>
 
                       <button
@@ -438,6 +719,27 @@ function ApplicationReviewCard({ app, onApproved, onRejected, onRestored }) {
                       <p className="mt-1 text-xs text-slate-500">
                         Reviewed on {formatDate(app.reviewedAt)}
                       </p>
+                      {(app.commissionRate != null ||
+                        app.clientDiscountRate != null) && (
+                        <div className="mt-3 space-y-1 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs">
+                          <p className="font-extrabold text-indigo-900">
+                            Agreed Commercial Terms
+                          </p>
+                          <p className="text-slate-700">
+                            Partner Commission:{" "}
+                            <strong>{app.commissionRate ?? "—"}%</strong> ·
+                            ArkMed Client Discount:{" "}
+                            <strong className="text-emerald-700">
+                              {app.clientDiscountRate ?? "—"}%
+                            </strong>
+                          </p>
+                          {app.outreachNotes && (
+                            <p className="text-[11px] text-slate-600">
+                              {app.outreachNotes}
+                            </p>
+                          )}
+                        </div>
+                      )}
                       {app.adminNote && (
                         <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
                           Note: {app.adminNote}
@@ -478,18 +780,298 @@ function ApplicationReviewCard({ app, onApproved, onRejected, onRestored }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Dedicated ArkMed Network Admin Panel (/network/admin)                      */
+/*  Profile Update Request Review Card (Partner Portal -> Super Admin Queue)  */
+/* -------------------------------------------------------------------------- */
+
+function ProfileUpdateRequestCard({ req, onApprove, onReject }) {
+  const [adminNote, setAdminNote] = useState(req.adminNote || "");
+  const [busy, setBusy] = useState(false);
+  const typeMeta = TYPE_STYLES[req.partnerType] || TYPE_STYLES.doctor;
+  const TypeIcon = typeMeta.icon;
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.97 }}
+      transition={{ duration: 0.25, ease: EASE }}
+      className={`overflow-hidden rounded-3xl border bg-white p-5 shadow-xs sm:p-6 ${
+        req.status === "pending"
+          ? "border-amber-200/90"
+          : "border-slate-200/90"
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-xs font-bold text-slate-400">
+            {req.id}
+          </span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${typeMeta.cls}`}
+          >
+            <TypeIcon className="h-3 w-3" />
+            {typeMeta.label}
+          </span>
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+              STATUS_STYLES[req.status] || STATUS_STYLES.pending
+            }`}
+          >
+            {req.status}
+          </span>
+          <h3 className="text-sm font-extrabold text-ark-900 sm:text-base">
+            {req.partnerName}
+          </h3>
+        </div>
+
+        <div className="flex items-center gap-3 text-xs">
+          <Link
+            href={`/network/${req.partnerSlug}`}
+            className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-sea-600 hover:underline"
+          >
+            /network/{req.partnerSlug}
+            <ArrowUpRight className="h-3 w-3" />
+          </Link>
+          <span className="text-slate-400">
+            Submitted {formatDate(req.submittedAt)}
+          </span>
+        </div>
+      </div>
+
+      {req.partnerNote && (
+        <div className="mt-3 rounded-2xl border border-sea-200/80 bg-sea-50/50 px-4 py-2.5 text-xs text-slate-700">
+          <strong className="text-ark-900">Partner Note:</strong>{" "}
+          {req.partnerNote}
+        </div>
+      )}
+
+      {/* Side-by-side Diff Table */}
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200">
+        <table className="w-full text-left text-xs">
+          <thead className="bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th className="px-4 py-2.5">Modified Field</th>
+              <th className="px-4 py-2.5">Current Live Value</th>
+              <th className="px-4 py-2.5">Requested New Value</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {(req.changedFields || []).map((field) => (
+              <tr key={field}>
+                <td className="px-4 py-3 font-bold text-ark-900">
+                  {UPDATE_FIELD_LABELS[field] || field}
+                </td>
+                <td className="px-4 py-3 text-slate-500">
+                  {renderDiffVal(field, req.previous?.[field])}
+                </td>
+                <td className="px-4 py-3 font-semibold text-emerald-800">
+                  {renderDiffVal(field, req.proposed?.[field])}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {req.status === "pending" ? (
+        <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-end">
+          <div className="flex-1">
+            <label className="text-[11px] font-bold text-slate-600">
+              Super Admin Review Note (visible to partner in their portal)
+            </label>
+            <input
+              type="text"
+              value={adminNote}
+              onChange={(e) => setAdminNote(e.target.value)}
+              placeholder="Optional approval confirmation or reason for rejection..."
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs outline-none focus:border-sea-500 focus:bg-white"
+            />
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onApprove(req.id, adminNote);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Approve &amp; Apply
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onReject(req.id, adminNote);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+            >
+              <XCircle className="h-3.5 w-3.5" />
+              Reject
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>Reviewed on {formatDate(req.reviewedAt)}</span>
+          {req.adminNote && (
+            <span className="font-semibold text-ark-900">
+              Admin Note: {req.adminNote}
+            </span>
+          )}
+        </div>
+      )}
+    </motion.div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Inline Commercial Terms Editor for Published Partners (Super Admin Only)  */
+/* -------------------------------------------------------------------------- */
+
+function PartnerCommercialEditor({ partner, onSaved }) {
+  const [open, setOpen] = useState(false);
+  const [comm, setComm] = useState(
+    partner.commissionRate != null ? String(partner.commissionRate) : ""
+  );
+  const [disc, setDisc] = useState(
+    partner.clientDiscountRate != null ? String(partner.clientDiscountRate) : ""
+  );
+  const [notes, setNotes] = useState(partner.outreachNotes || "");
+  const [saving, setSaving] = useState(false);
+
+  const commVal = partner.commissionRate;
+  const discVal = partner.clientDiscountRate;
+  const netVal =
+    commVal != null && discVal != null
+      ? Number((commVal - discVal).toFixed(2))
+      : commVal;
+
+  return (
+    <div className="mt-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/45 p-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-800">
+            <Percent className="h-3 w-3" />
+            Commission: {commVal != null ? `${commVal}%` : "Not set"}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
+            <Tag className="h-3 w-3" />
+            ArkMed Discount: {discVal != null ? `${discVal}% OFF` : "Not set"}
+          </span>
+          {netVal != null && (
+            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">
+              Net: {netVal}%
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-ark-900"
+        >
+          <Edit3 className="h-3 w-3" />
+          {open ? "Close" : "Edit Rates"}
+        </button>
+      </div>
+
+      {open && (
+        <div className="mt-3 space-y-2.5 border-t border-indigo-200/70 pt-3">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="text-[10px] font-bold text-indigo-950">
+                Partner Commission (%)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="0.5"
+                value={comm}
+                onChange={(e) => setComm(e.target.value)}
+                placeholder="e.g. 20"
+                className="mt-1 w-full rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-bold outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-bold text-emerald-950">
+                ArkMed Client Discount (%)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="0.5"
+                value={disc}
+                onChange={(e) => setDisc(e.target.value)}
+                placeholder="e.g. 10"
+                className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-bold outline-none focus:border-emerald-500"
+              />
+            </div>
+          </div>
+          <input
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Internal commercial notes..."
+            className="w-full rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+          />
+          <button
+            type="button"
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              try {
+                await onSaved(partner.id, {
+                  commissionRate: comm === "" ? null : Number(comm),
+                  clientDiscountRate: disc === "" ? null : Number(disc),
+                  outreachNotes: notes,
+                });
+                setOpen(false);
+              } finally {
+                setSaving(false);
+              }
+            }}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-indigo-500 disabled:opacity-50"
+          >
+            <Save className="h-3 w-3" />
+            {saving ? "Saving..." : "Save Commercial Terms"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Dedicated ArkMed Network Super Admin Panel (/admin & /network/admin)      */
 /* -------------------------------------------------------------------------- */
 
 export default function NetworkAdminPage() {
   const store = useNetworkStore();
   const [lang, setLang] = useAppLang();
-  const [unlocked, setUnlocked] = useState(false);
+  const [localUnlocked, setLocalUnlocked] = useState(false);
   const [passcode, setPasscode] = useState("");
   const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+
+  const unlocked = Boolean(store.auth?.isSuperAdmin || localUnlocked);
 
   const [section, setSection] = useState("applications");
   const [appStatusFilter, setAppStatusFilter] = useState("pending");
+  const [updateStatusFilter, setUpdateStatusFilter] = useState("pending");
   const [partnerSearch, setPartnerSearch] = useState("");
   const [exportTypeFilter, setExportTypeFilter] = useState("all");
   const [exportSpecialtyFilter, setExportSpecialtyFilter] = useState("all");
@@ -521,6 +1103,25 @@ export default function NetworkAdminPage() {
       (a) => a.status === appStatusFilter
     );
   }, [store.applications, appStatusFilter]);
+
+  const pendingUpdates = useMemo(
+    () => (store.updateRequests || []).filter((r) => r.status === "pending"),
+    [store.updateRequests]
+  );
+  const approvedUpdates = useMemo(
+    () => (store.updateRequests || []).filter((r) => r.status === "approved"),
+    [store.updateRequests]
+  );
+  const rejectedUpdates = useMemo(
+    () => (store.updateRequests || []).filter((r) => r.status === "rejected"),
+    [store.updateRequests]
+  );
+  const visibleUpdates = useMemo(() => {
+    if (updateStatusFilter === "all") return store.updateRequests || [];
+    return (store.updateRequests || []).filter(
+      (r) => r.status === updateStatusFilter
+    );
+  }, [store.updateRequests, updateStatusFilter]);
 
   const filteredPartners = useMemo(() => {
     const q = partnerSearch.trim().toLowerCase();
@@ -609,12 +1210,21 @@ export default function NetworkAdminPage() {
     "Reviews",
     "Endorsements",
     "Followers",
+    "Partner Commission (%)",
+    "ArkMed Client Discount (%)",
+    "ArkMed Net Share (%)",
+    "Privacy Accepted",
+    "Agreement Signature",
     "Approved Date",
     "Assets Folder",
   ];
 
   const toPartnerRow = (p) => {
     const { avg, count } = getPartnerRating(p);
+    const netShare =
+      p.commissionRate != null && p.clientDiscountRate != null
+        ? Number((p.commissionRate - p.clientDiscountRate).toFixed(2))
+        : p.commissionRate ?? "";
     return [
       p.id,
       TYPE_STYLES[p.type]?.label || p.type,
@@ -642,6 +1252,11 @@ export default function NetworkAdminPage() {
       count,
       Number(p.likes || 0),
       Number(p.followers || 0),
+      p.commissionRate != null ? p.commissionRate : "",
+      p.clientDiscountRate != null ? p.clientDiscountRate : "",
+      netShare,
+      p.privacyAccepted === false ? "No" : "Yes",
+      p.agreementSignature || "",
       formatDate(p.approvedAt),
       p.uploadFolder || `public/uploads/network/${p.slug}`,
     ];
@@ -792,21 +1407,67 @@ export default function NetworkAdminPage() {
     showToast(`Exported ${apps.length} applications to Excel (.xlsx).`);
   };
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (passcode.trim().toLowerCase() === ADMIN_PASSCODE) {
-      setUnlocked(true);
-      setAuthError("");
-    } else {
-      setAuthError("Incorrect admin passcode. Try arkmed2026.");
+    if (authBusy) return;
+    setAuthBusy(true);
+    setAuthError("");
+    try {
+      await loginSuperAdmin(passcode);
+      setLocalUnlocked(true);
+      setPasscode("");
+    } catch (err) {
+      setAuthError(err.message || "Incorrect Super Admin passcode.");
+    } finally {
+      setAuthBusy(false);
     }
+  };
+
+  const handleQuickDemoAccess = async () => {
+    if (authBusy) return;
+    setAuthBusy(true);
+    setAuthError("");
+    try {
+      await loginSuperAdmin("", { demoQuick: true });
+      setLocalUnlocked(true);
+    } catch (err) {
+      setAuthError(err.message || "Could not unlock Super Admin.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleLock = async () => {
+    await logoutSuperAdmin();
+    setLocalUnlocked(false);
+    setPasscode("");
+  };
+
+  const handleSaveAppCommercial = async (id, terms) => {
+    await saveApplicationCommercialTerms(id, terms);
+    showToast("Commercial commission & client discount saved for this application.");
+  };
+
+  const handleUpdatePartnerCommercial = async (partnerId, terms) => {
+    await updatePartnerCommercialTerms(partnerId, terms);
+    showToast("Partner commercial terms & ArkMed client discount updated.");
+  };
+
+  const handleApproveProfileUpdate = async (reqId, note) => {
+    await approveProfileUpdateRequest(reqId, note);
+    showToast("Profile update approved & published live to ArkMed Network!");
+  };
+
+  const handleRejectProfileUpdate = async (reqId, note) => {
+    await rejectProfileUpdateRequest(reqId, note);
+    showToast("Profile update request rejected.");
   };
 
   const handleApprove = async (id, options) => {
     const created = await approveApplication(id, options);
     if (created) {
       showToast(
-        `${created.name} approved! Saved to SQLite & live at /network/${created.slug}.`
+        `${created.name} approved! Live at /network/${created.slug} & Partner Portal login activated.`
       );
     }
   };
@@ -912,8 +1573,9 @@ export default function NetworkAdminPage() {
           <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-xs">
             <button
               type="button"
-              onClick={() => setUnlocked(true)}
-              className="cursor-pointer font-bold text-sea-300 hover:text-white"
+              disabled={authBusy}
+              onClick={handleQuickDemoAccess}
+              className="cursor-pointer font-bold text-sea-300 hover:text-white disabled:opacity-50"
             >
               Quick Demo Access →
             </button>
@@ -989,10 +1651,7 @@ export default function NetworkAdminPage() {
 
             <button
               type="button"
-              onClick={() => {
-                setUnlocked(false);
-                setPasscode("");
-              }}
+              onClick={handleLock}
               className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -1107,6 +1766,12 @@ export default function NetworkAdminPage() {
               label: "Partner Applications",
               count: pendingApps.length,
               highlight: pendingApps.length > 0,
+            },
+            {
+              id: "updates",
+              label: "Profile Updates",
+              count: pendingUpdates.length,
+              highlight: pendingUpdates.length > 0,
             },
             {
               id: "partners",
@@ -1226,6 +1891,77 @@ export default function NetworkAdminPage() {
                       onApproved={handleApprove}
                       onRejected={handleReject}
                       onRestored={handleRestore}
+                      onSaveCommercial={handleSaveAppCommercial}
+                    />
+                  ))}
+                </AnimatePresence>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* SECTION 1.5: Partner Profile Update Requests Queue */}
+        {section === "updates" && (
+          <div className="mt-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: "pending", label: `Pending (${pendingUpdates.length})` },
+                  { id: "approved", label: `Approved (${approvedUpdates.length})` },
+                  { id: "rejected", label: `Rejected (${rejectedUpdates.length})` },
+                  {
+                    id: "all",
+                    label: `All (${(store.updateRequests || []).length})`,
+                  },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setUpdateStatusFilter(f.id)}
+                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+                      updateStatusFilter === f.id
+                        ? "bg-sea-600 text-white"
+                        : "border border-slate-200 bg-white text-slate-600 hover:border-sea-300"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <p className="text-xs text-slate-500">
+                Every change submitted by a Doctor, Clinic, or Hospital in{" "}
+                <Link
+                  href="/partner"
+                  className="font-bold text-sea-600 hover:underline"
+                >
+                  /partner
+                </Link>{" "}
+                requires your approval here before going live.
+              </p>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              {visibleUpdates.length === 0 ? (
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
+                  <FileCheck2 className="mx-auto h-10 w-10 text-sea-400" />
+                  <h3 className="mt-3 text-base font-extrabold text-ark-900">
+                    No profile update requests in this view
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    When an approved partner edits their profile in the Partner
+                    Portal, their requested changes will appear here for
+                    side-by-side review.
+                  </p>
+                </div>
+              ) : (
+                <AnimatePresence mode="popLayout">
+                  {visibleUpdates.map((req) => (
+                    <ProfileUpdateRequestCard
+                      key={req.id}
+                      req={req}
+                      onApprove={handleApproveProfileUpdate}
+                      onReject={handleRejectProfileUpdate}
                     />
                   ))}
                 </AnimatePresence>
@@ -1267,6 +2003,38 @@ export default function NetworkAdminPage() {
                   Export All (.xlsx)
                 </button>
               </div>
+            </div>
+
+            {/* Super Admin Partner Portal Quick Test Helper */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/50 px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-indigo-950">
+                <KeyRound className="h-4 w-4 text-indigo-600" />
+                <span>
+                  <strong>Partner Portal Access:</strong> Approved partners sign
+                  in at{" "}
+                  <Link
+                    href="/partner"
+                    className="font-bold text-indigo-700 underline"
+                  >
+                    /partner
+                  </Link>{" "}
+                  with their registered email + password (seeded demo partners
+                  use password{" "}
+                  <code className="rounded bg-white px-1.5 py-0.5 font-mono font-bold text-indigo-900">
+                    partner2026
+                  </code>
+                  ).
+                </span>
+              </div>
+              <Link
+                href="/network/agreement"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-bold text-indigo-700 hover:underline"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Sample Agreement
+              </Link>
             </div>
 
             <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -1329,6 +2097,11 @@ export default function NetworkAdminPage() {
                         {avg.toFixed(1)} ({count})
                       </span>
                     </div>
+
+                    <PartnerCommercialEditor
+                      partner={p}
+                      onSaved={handleUpdatePartnerCommercial}
+                    />
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
                       <div className="flex flex-wrap items-center gap-1.5">

@@ -14,14 +14,22 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  FileText,
   Filter,
   Globe2,
   Heart,
   Hospital,
   ImagePlus,
+  KeyRound,
   Link2,
+  Lock,
+  LogIn,
   MapPin,
   MessageSquare,
+  PenTool,
   Plus,
   Scale,
   Search,
@@ -611,6 +619,9 @@ function ApplicationModal({ nt, onClose }) {
   const [city, setCity] = useState("Baku");
   const [address, setAddress] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState("");
   const [website, setWebsite] = useState("");
   const [accreditation, setAccreditation] = useState("");
@@ -621,6 +632,8 @@ function ApplicationModal({ nt, onClose }) {
   const [avatar, setAvatar] = useState("");
   const [coverImage, setCoverImage] = useState("");
   const [gallery, setGallery] = useState([]);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [agreementSignature, setAgreementSignature] = useState("");
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -686,6 +699,29 @@ function ApplicationModal({ nt, onClose }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !phone.trim() || submitting) return;
+    if (password.length < 6) {
+      setUploadError(
+        "Please create a Partner Portal password of at least 6 characters."
+      );
+      return;
+    }
+    if (password !== confirmPassword) {
+      setUploadError("Passwords do not match. Please verify both fields.");
+      return;
+    }
+    if (!privacyAccepted) {
+      setUploadError(
+        "Please accept the ArkMed Partner Agreement & Privacy Policy before submitting."
+      );
+      return;
+    }
+    if (!agreementSignature.trim()) {
+      setUploadError(
+        "Please enter your full legal name in the electronic signature box."
+      );
+      return;
+    }
+
     setSubmitting(true);
     setUploadError("");
     try {
@@ -703,6 +739,7 @@ function ApplicationModal({ nt, onClose }) {
         city,
         address,
         email,
+        password,
         phone,
         website,
         accreditation,
@@ -713,6 +750,8 @@ function ApplicationModal({ nt, onClose }) {
         avatar,
         coverImage,
         gallery,
+        privacyAccepted,
+        agreementSignature: agreementSignature.trim(),
       });
       setSubmittedApp(created);
     } catch (err) {
@@ -791,7 +830,36 @@ function ApplicationModal({ nt, onClose }) {
                 arkmed.az/network/{submittedApp.slug}
               </div>
 
+              <div className="mx-auto mt-4 max-w-md rounded-2xl border border-slate-200 bg-slate-50 p-4 text-start text-xs text-slate-600">
+                <p className="flex items-center gap-1.5 font-extrabold text-ark-900">
+                  <KeyRound className="h-3.5 w-3.5 text-sea-600" />
+                  Your ArkMed Partner Portal Login
+                </p>
+                <p className="mt-1 leading-relaxed">
+                  Once ArkMed Super Admin approves your application, sign in at{" "}
+                  <Link
+                    href="/partner"
+                    className="font-bold text-sea-700 underline"
+                  >
+                    /partner
+                  </Link>{" "}
+                  using{" "}
+                  <span className="font-mono font-bold text-ark-900">
+                    {submittedApp.email}
+                  </span>{" "}
+                  and the password you created to manage your profile and submit
+                  updates.
+                </p>
+              </div>
+
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  href="/partner"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-sea-300 bg-sea-50 px-5 py-3 text-xs font-bold text-sea-800 transition-colors hover:bg-sea-100"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  Partner Portal
+                </Link>
                 <button
                   type="button"
                   onClick={onClose}
@@ -1149,7 +1217,10 @@ function ApplicationModal({ nt, onClose }) {
                 <div className="grid gap-3.5 sm:grid-cols-2">
                   <div>
                     <label className="text-[11px] font-bold text-slate-600">
-                      {nt.apply.emailLabel}
+                      {nt.apply.emailLabel}{" "}
+                      <span className="font-semibold text-sea-600">
+                        (Also your Partner Portal Login)
+                      </span>
                     </label>
                     <input
                       type="email"
@@ -1172,6 +1243,68 @@ function ApplicationModal({ nt, onClose }) {
                       placeholder="+994 50 000 00 00"
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-sea-500"
                     />
+                  </div>
+                </div>
+
+                {/* Partner Portal Account Password */}
+                <div className="rounded-2xl border border-sea-200/80 bg-white p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="flex items-center gap-1.5 text-xs font-extrabold text-ark-900">
+                      <Lock className="h-3.5 w-3.5 text-sea-600" />
+                      Partner Portal Login Credentials
+                    </p>
+                    <span className="rounded-full bg-sea-50 px-2.5 py-0.5 text-[10px] font-bold text-sea-700">
+                      Activated on Super Admin Approval
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Create a password for your personal ArkMed Partner account.
+                    After approval, logging in with your email and this password
+                    always opens your profile dashboard.
+                  </p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600">
+                        Account Password *
+                      </label>
+                      <div className="relative mt-1">
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          required
+                          minLength={6}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Minimum 6 characters"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pe-9 ps-3.5 text-xs text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label="Toggle password visibility"
+                          className="absolute end-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-ark-900"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-3.5 w-3.5" />
+                          ) : (
+                            <Eye className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600">
+                        Confirm Password *
+                      </label>
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        required
+                        minLength={6}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Re-enter password"
+                        className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -1396,12 +1529,90 @@ function ApplicationModal({ nt, onClose }) {
                   )}
                 </div>
 
-                {uploadError && (
-                  <p className="text-xs font-semibold text-rose-600">
-                    {uploadError}
-                  </p>
-                )}
               </div>
+
+              {/* Step 5: Privacy Policy, Partner Agreement & Digital Signature */}
+              <div className="space-y-4 rounded-3xl border border-sea-200/90 bg-gradient-to-br from-sea-50/60 via-white to-slate-50 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-ark-900">
+                    <FileText className="h-3.5 w-3.5 text-sea-600" />
+                    5. Privacy Policy &amp; Partner Agreement Consent
+                  </p>
+                  <Link
+                    href="/network/agreement"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-sea-300 bg-white px-3.5 py-1.5 text-[11px] font-bold text-sea-800 shadow-2xs transition-colors hover:border-sea-500 hover:bg-sea-50"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-sea-600" />
+                    Open Sample Partner Agreement &amp; Privacy Policy
+                    <ExternalLink className="h-3 w-3" />
+                  </Link>
+                </div>
+
+                <p className="text-xs leading-relaxed text-slate-600">
+                  Please review our sample Partner Agreement &amp; Privacy Policy
+                  (opens as a separate document window). All initial profiles and
+                  any future edits submitted via your Partner Portal are reviewed
+                  by the ArkMed Super Admin before publication.
+                </p>
+
+                <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 transition-colors hover:border-sea-400">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={privacyAccepted}
+                    onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-sea-600"
+                  />
+                  <span className="text-xs leading-relaxed text-slate-700">
+                    I have read and accept the{" "}
+                    <Link
+                      href="/network/agreement"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-sea-700 underline hover:text-ark-900"
+                    >
+                      ArkMed Partner Agreement &amp; Privacy Policy
+                    </Link>{" "}
+                    and consent to credential verification, commercial terms
+                    onboarding, and Super Admin approval of profile updates. *
+                  </span>
+                </label>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                    <PenTool className="h-3.5 w-3.5 text-sea-600" />
+                    Electronic Signature (Type your full legal name or
+                    authorized clinic representative) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={agreementSignature}
+                    onChange={(e) => setAgreementSignature(e.target.value)}
+                    placeholder={name || "e.g., Dr. Leyla Mammadova"}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
+                  />
+                  {agreementSignature.trim() && (
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-sea-300 bg-sea-50/40 px-3.5 py-2">
+                      <span className="font-serif text-base italic font-semibold text-ark-900">
+                        {agreementSignature.trim()}
+                      </span>
+                      <span className="font-mono text-[10px] font-semibold text-sea-700">
+                        Signed electronically ·{" "}
+                        {new Date().toISOString().slice(0, 10)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {uploadError && (
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+                  {uploadError}
+                </div>
+              )}
 
               {/* Submit bar */}
               <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 pt-5 sm:flex-row">
@@ -1620,9 +1831,17 @@ export default function ArkMedNetworkPage() {
             />
           </div>
 
-          {/* Right actions: Language Bar + Apply to Join */}
+          {/* Right actions: Language Bar + Partner Portal + Apply to Join */}
           <div className="flex shrink-0 items-center gap-2">
             <LanguageSwitcher lang={lang} setLang={setLang} />
+
+            <Link
+              href="/partner"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50"
+            >
+              <LogIn className="h-3.5 w-3.5 text-sea-600" />
+              <span className="hidden sm:inline">Partner Login</span>
+            </Link>
 
             <button
               type="button"

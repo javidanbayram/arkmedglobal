@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { createApplicationInDb, getFullNetworkState } from "../../../../lib/db";
+import {
+  getPartnerSessionFromRequest,
+  isSuperAdminRequest,
+} from "../../../../lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,13 +18,25 @@ export async function POST(request) {
       );
     }
     const application = createApplicationInDb(body);
-    const state = getFullNetworkState();
+    const isSuperAdmin = isSuperAdminRequest(request);
+    const partnerSession = getPartnerSessionFromRequest(request);
+    const state = getFullNetworkState({
+      isSuperAdmin,
+      partnerId: partnerSession?.partnerId || null,
+    });
     return NextResponse.json({ application, state }, { status: 201 });
   } catch (err) {
+    const msg = err.message || "Failed to save application";
+    const isValidation =
+      msg.includes("already exists") ||
+      msg.includes("awaiting Super Admin") ||
+      msg.includes("password") ||
+      msg.includes("Privacy Policy") ||
+      msg.includes("sign the agreement") ||
+      msg.includes("valid email");
     return NextResponse.json(
-      { error: err.message || "Failed to save application" },
-      { status: 500 }
+      { error: msg },
+      { status: isValidation ? 400 : 500 }
     );
   }
 }
-
