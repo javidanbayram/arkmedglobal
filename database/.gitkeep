@@ -1,0 +1,4 @@
+# Keeps the persistent SQLite database directory in the repository
+# Live database files (arkmed.sqlite, backups/, .session-secret) are gitignored
+# so future code updates never overwrite stored customer or partner data.
+

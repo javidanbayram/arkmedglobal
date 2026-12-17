@@ -13,6 +13,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Database,
   Download,
   Edit3,
   Eye,
@@ -22,6 +23,8 @@ import {
   FileText,
   Filter,
   Globe2,
+  HardDriveDownload,
+  History,
   Hospital,
   Inbox,
   KeyRound,
@@ -44,6 +47,7 @@ import {
   Stethoscope,
   Tag,
   Trash2,
+  Users,
   XCircle,
 } from "lucide-react";
 
@@ -57,6 +61,7 @@ import {
   approveProfileUpdateRequest,
   deletePartner,
   deletePartnerReview,
+  downloadDatabaseBackup,
   getCountryFlag,
   getInitials,
   getPartnerRating,
@@ -181,6 +186,35 @@ function formatDate(iso) {
     return iso.slice(0, 10);
   }
 }
+
+function formatDateTime(iso) {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso.slice(0, 16).replace("T", " ");
+  }
+}
+
+const AUTH_EVENT_STYLES = {
+  customer_signup: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  partner_signup: "bg-sky-50 text-sky-700 border-sky-200",
+  partner_approved: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  login_success: "bg-sea-50 text-sea-700 border-sea-200",
+  login_failed: "bg-rose-50 text-rose-700 border-rose-200",
+  login_pending: "bg-amber-50 text-amber-700 border-amber-200",
+  login_rejected: "bg-rose-50 text-rose-700 border-rose-200",
+  logout: "bg-slate-100 text-slate-600 border-slate-200",
+  partner_archived: "bg-amber-50 text-amber-800 border-amber-200",
+  database_backup_downloaded: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  admin_reset_demo: "bg-purple-50 text-purple-700 border-purple-200",
+};
 
 /* -------------------------------------------------------------------------- */
 /*  Application Review Card                                                    */
@@ -1082,6 +1116,8 @@ export default function NetworkAdminPage() {
   const [exportSpecialtyFilter, setExportSpecialtyFilter] = useState("all");
   const [exportCountryFilter, setExportCountryFilter] = useState("all");
   const [exportTierFilter, setExportTierFilter] = useState("all");
+  const [authLogFilter, setAuthLogFilter] = useState("all");
+  const [backupBusy, setBackupBusy] = useState(false);
   const [toast, setToast] = useState("");
 
   const showToast = (msg) => {
@@ -1412,6 +1448,124 @@ export default function NetworkAdminPage() {
     showToast(`Exported ${apps.length} applications to Excel (.xlsx).`);
   };
 
+  const filteredAuthLogs = useMemo(() => {
+    const logs = store.authLogs || [];
+    if (authLogFilter === "all") return logs;
+    return logs.filter((l) => l.actorType === authLogFilter);
+  }, [store.authLogs, authLogFilter]);
+
+  const handleDownloadBackup = async () => {
+    if (backupBusy) return;
+    setBackupBusy(true);
+    try {
+      await downloadDatabaseBackup();
+      showToast(ad.backupReadyToast);
+    } catch (err) {
+      showToast(err.message || "Backup failed.");
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const handleExportCustomersXlsx = () => {
+    const list = store.customers || [];
+    exportToExcelXlsx(`arkmed-customers-${todayTag}.xlsx`, [
+      {
+        name: "Registered Customers",
+        headers: [
+          "Customer ID",
+          "Full Name",
+          "Email",
+          "Phone",
+          "Country",
+          "City",
+          "Reward Points",
+          "Login Count",
+          "Registered At",
+          "Last Login At",
+          "Last Login IP",
+        ],
+        rows: list.map((c) => [
+          c.id,
+          c.name,
+          c.email,
+          c.phone || "",
+          c.country || "",
+          c.city || "",
+          Number(c.points || 0),
+          Number(c.loginCount || 0),
+          formatDateTime(c.createdAt),
+          formatDateTime(c.lastLoginAt),
+          c.lastLoginIp || "",
+        ]),
+      },
+      {
+        name: "Partner Login Accounts",
+        headers: [
+          "Account ID",
+          "Partner ID",
+          "Partner Name",
+          "Type",
+          "Slug",
+          "Login Email",
+          "Status",
+          "Login Count",
+          "Created At",
+          "Last Login At",
+          "Last Login IP",
+        ],
+        rows: (store.partnerAccounts || []).map((a) => [
+          a.id,
+          a.partnerId,
+          a.partnerName,
+          a.partnerType,
+          a.partnerSlug ? `/network/${a.partnerSlug}` : "",
+          a.email,
+          a.archivedAt ? "Archived (Preserved)" : a.partnerActive ? "Active" : "Paused",
+          Number(a.loginCount || 0),
+          formatDateTime(a.createdAt),
+          formatDateTime(a.lastLoginAt),
+          a.lastLoginIp || "",
+        ]),
+      },
+    ]);
+    showToast(`Exported ${list.length} customer & partner accounts to Excel (.xlsx).`);
+  };
+
+  const handleExportAuthLogsXlsx = () => {
+    const logs = filteredAuthLogs;
+    exportToExcelXlsx(`arkmed-auth-audit-logs-${todayTag}.xlsx`, [
+      {
+        name: "Auth Audit Trail",
+        headers: [
+          "Log ID",
+          "Timestamp",
+          "Role",
+          "Event",
+          "Name",
+          "Email",
+          "Actor ID",
+          "IP / Source",
+          "User Agent",
+          "Details",
+        ],
+        rows: logs.map((l) => [
+          l.id,
+          formatDateTime(l.createdAt),
+          l.actorType,
+          l.eventType,
+          l.fullName || "",
+          l.email || "",
+          l.actorId || "",
+          l.ipAddress || "",
+          l.userAgent || "",
+          JSON.stringify(l.metadata || {}),
+        ]),
+      },
+    ]);
+    showToast(`Exported ${logs.length} registration & login audit logs to Excel (.xlsx).`);
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     if (authBusy) return;
@@ -1636,8 +1790,11 @@ export default function NetworkAdminPage() {
             <button
               type="button"
               onClick={() => {
+                if (typeof window !== "undefined" && !window.confirm(ad.resetConfirmMsg)) {
+                  return;
+                }
                 resetNetworkStore();
-                showToast("Demo data restored to default seed state.");
+                showToast("Pre-reset backup saved & demo data restored.");
               }}
               title={ad.resetDemo}
               className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-slate-400 hover:border-white/25 hover:text-white"
@@ -1661,13 +1818,22 @@ export default function NetworkAdminPage() {
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {/* Live SQLite Database & Per-Partner Uploads Storage Strip */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sea-200/80 bg-white px-4 py-3 text-xs shadow-xs">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="inline-flex items-center gap-1.5 font-bold text-ark-900">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               {ad.dbLabel}
               <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-sea-800">
                 {store.storageMeta?.databaseFile || "database/arkmed.sqlite"}
               </code>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
+              <Database className="h-3 w-3" />
+              {ad.persistenceBadge}
+              {store.storageMeta?.backupsCount > 0 && (
+                <span className="ms-1 rounded-full bg-emerald-600 px-1.5 text-[9px] text-white">
+                  {store.storageMeta.backupsCount} {ad.backupsSavedLabel}
+                </span>
+              )}
             </span>
             <span className="inline-flex items-center gap-1.5 font-bold text-ark-900">
               {ad.assetsLabel}
@@ -1676,9 +1842,17 @@ export default function NetworkAdminPage() {
               </code>
             </span>
           </div>
-          <span className="text-[11px] font-semibold text-slate-400">
-            {ad.autoSynced}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={backupBusy}
+              onClick={handleDownloadBackup}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ark-950 px-3.5 py-1.5 text-[11px] font-extrabold text-white transition-colors hover:bg-sea-600 disabled:opacity-50"
+            >
+              <HardDriveDownload className="h-3.5 w-3.5" />
+              {backupBusy ? ad.downloadingBackup : ad.downloadBackup}
+            </button>
+          </div>
         </div>
 
         {/* KPI Overview Grid */}
@@ -1789,6 +1963,13 @@ export default function NetworkAdminPage() {
               id: "inquiries",
               label: ad.tabInquiries,
               count: (store.inquiries || []).length,
+            },
+            {
+              id: "users",
+              label: ad.tabUsers,
+              count:
+                (store.customers || []).length +
+                (store.partnerAccounts || []).length,
             },
           ].map((t) => {
             const active = section === t.id;
@@ -2519,6 +2700,308 @@ export default function NetworkAdminPage() {
                 </div>
               ))
             )}
+          </div>
+        )}
+
+        {/* SECTION 5: Permanent Users, Partner Logins & Auth Audit Trail */}
+        {section === "users" && (
+          <div className="mt-6 space-y-6">
+            {/* Banner */}
+            <div className="flex flex-col justify-between gap-4 rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-sea-50/40 p-6 sm:flex-row sm:items-center">
+              <div className="max-w-2xl">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
+                  <Database className="h-3.5 w-3.5" />
+                  {ad.persistenceBadge}
+                </span>
+                <h2 className="mt-2.5 text-lg font-extrabold text-ark-900">
+                  {ad.usersSectionTitle}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  {ad.usersSectionSub}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportCustomersXlsx}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-500"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" />
+                  {ad.exportCustomersBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportAuthLogsXlsx}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-ark-900 hover:border-sea-300"
+                >
+                  <Download className="h-3.5 w-3.5 text-sea-600" />
+                  {ad.exportAuthLogsBtn}
+                </button>
+              </div>
+            </div>
+
+            {/* Registered Customer Accounts */}
+            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs">
+              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+                <h3 className="flex items-center gap-2 text-sm font-extrabold text-ark-900">
+                  <Users className="h-4 w-4 text-sea-600" />
+                  {ad.registeredCustomersTitle}
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                    {(store.customers || []).length}
+                  </span>
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left text-xs">
+                  <thead className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <tr>
+                      <th className="px-5 py-3">{ad.colUser}</th>
+                      <th className="px-4 py-3">{ad.colEmail}</th>
+                      <th className="px-4 py-3">{ad.colPhoneLocation}</th>
+                      <th className="px-4 py-3">{ad.colPoints}</th>
+                      <th className="px-4 py-3">{ad.colLogins}</th>
+                      <th className="px-4 py-3">{ad.colRegistered}</th>
+                      <th className="px-5 py-3">{ad.colLastLogin}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {(store.customers || []).length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          className="px-6 py-8 text-center text-slate-400"
+                        >
+                          {ad.noCustomersYet}
+                        </td>
+                      </tr>
+                    ) : (
+                      (store.customers || []).map((c) => (
+                        <tr key={c.id} className="hover:bg-slate-50/70">
+                          <td className="px-5 py-3">
+                            <p className="font-bold text-ark-900">{c.name}</p>
+                            <p className="font-mono text-[10px] text-slate-400">
+                              {c.id}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[11px] font-semibold text-sea-800">
+                            {c.email}
+                          </td>
+                          <td className="px-4 py-3 text-slate-600">
+                            <p>{c.phone || "—"}</p>
+                            <p className="text-[11px] text-slate-400">
+                              {getCountryFlag(c.country)} {c.city}, {c.country}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 font-extrabold text-amber-700">
+                            {c.points} pts
+                          </td>
+                          <td className="px-4 py-3 font-bold text-ark-900">
+                            {c.loginCount || 0}
+                          </td>
+                          <td className="px-4 py-3 text-slate-500">
+                            {formatDate(c.createdAt)}
+                          </td>
+                          <td className="px-5 py-3 text-slate-600">
+                            <p>{formatDateTime(c.lastLoginAt)}</p>
+                            {c.lastLoginIp && (
+                              <p className="font-mono text-[10px] text-slate-400">
+                                {c.lastLoginIp}
+                              </p>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Partner Portal Login Accounts */}
+            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs">
+              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+                <h3 className="flex items-center gap-2 text-sm font-extrabold text-ark-900">
+                  <KeyRound className="h-4 w-4 text-indigo-600" />
+                  {ad.partnerLoginsTitle}
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                    {(store.partnerAccounts || []).length}
+                  </span>
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left text-xs">
+                  <thead className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <tr>
+                      <th className="px-5 py-3">{ad.colUser}</th>
+                      <th className="px-4 py-3">{ad.colEmail}</th>
+                      <th className="px-4 py-3">{ad.colStatus}</th>
+                      <th className="px-4 py-3">{ad.colLogins}</th>
+                      <th className="px-4 py-3">{ad.colRegistered}</th>
+                      <th className="px-5 py-3">{ad.colLastLogin}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {(store.partnerAccounts || []).length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={6}
+                          className="px-6 py-8 text-center text-slate-400"
+                        >
+                          {ad.noPartnerAccountsYet}
+                        </td>
+                      </tr>
+                    ) : (
+                      (store.partnerAccounts || []).map((acc) => (
+                        <tr key={acc.id} className="hover:bg-slate-50/70">
+                          <td className="px-5 py-3">
+                            <p className="font-bold text-ark-900">
+                              {acc.partnerName}
+                            </p>
+                            {acc.partnerSlug && (
+                              <Link
+                                href={`/network/${acc.partnerSlug}`}
+                                className="font-mono text-[10px] font-semibold text-sea-600 hover:underline"
+                              >
+                                /network/{acc.partnerSlug}
+                              </Link>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[11px] font-semibold text-indigo-800">
+                            {acc.email}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                                acc.archivedAt
+                                  ? "border-amber-200 bg-amber-50 text-amber-800"
+                                  : acc.partnerActive
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                  : "border-slate-200 bg-slate-100 text-slate-600"
+                              }`}
+                            >
+                              {acc.archivedAt
+                                ? ad.statusArchived
+                                : ad.statusActive}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 font-bold text-ark-900">
+                            {acc.loginCount || 0}
+                          </td>
+                          <td className="px-4 py-3 text-slate-500">
+                            {formatDate(acc.createdAt)}
+                          </td>
+                          <td className="px-5 py-3 text-slate-600">
+                            <p>{formatDateTime(acc.lastLoginAt)}</p>
+                            {acc.lastLoginIp && (
+                              <p className="font-mono text-[10px] text-slate-400">
+                                {acc.lastLoginIp}
+                              </p>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Append-Only Registration & Login Audit Trail */}
+            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+                <h3 className="flex items-center gap-2 text-sm font-extrabold text-ark-900">
+                  <History className="h-4 w-4 text-sea-600" />
+                  {ad.authAuditTitle}
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                    {filteredAuthLogs.length}
+                  </span>
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: "all", label: ad.filterAllActors },
+                    { id: "customer", label: ad.filterCustomers },
+                    { id: "partner", label: ad.filterPartners },
+                    { id: "super_admin", label: ad.filterAdmin },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setAuthLogFilter(f.id)}
+                      className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                        authLogFilter === f.id
+                          ? "bg-ark-950 text-white"
+                          : "border border-slate-200 bg-slate-50 text-slate-600 hover:border-sea-300"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] text-left text-xs">
+                  <thead className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <tr>
+                      <th className="px-5 py-3">{ad.colTimestamp}</th>
+                      <th className="px-4 py-3">{ad.colActor}</th>
+                      <th className="px-4 py-3">{ad.colEvent}</th>
+                      <th className="px-4 py-3">{ad.colUser}</th>
+                      <th className="px-4 py-3">{ad.colEmail}</th>
+                      <th className="px-5 py-3">{ad.colIpDevice}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredAuthLogs.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={6}
+                          className="px-6 py-8 text-center text-slate-400"
+                        >
+                          {ad.noAuthLogsYet}
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredAuthLogs.map((log) => (
+                        <tr key={log.id} className="hover:bg-slate-50/70">
+                          <td className="whitespace-nowrap px-5 py-3 font-mono text-[11px] text-slate-500">
+                            {formatDateTime(log.createdAt)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-ark-900">
+                              {log.actorType}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold ${
+                                AUTH_EVENT_STYLES[log.eventType] ||
+                                "border-slate-200 bg-slate-50 text-slate-600"
+                              }`}
+                            >
+                              {log.eventType}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-ark-900">
+                            {log.fullName || "—"}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[11px] text-slate-700">
+                            {log.email || "—"}
+                          </td>
+                          <td className="px-5 py-3 text-[11px] text-slate-500">
+                            <p className="font-mono">{log.ipAddress || "—"}</p>
+                            {log.userAgent && (
+                              <p className="max-w-[220px] truncate text-[10px] text-slate-400">
+                                {log.userAgent}
+                              </p>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         )}
       </main>

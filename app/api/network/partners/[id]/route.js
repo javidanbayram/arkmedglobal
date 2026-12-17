@@ -6,6 +6,7 @@ import {
 } from "../../../../../lib/db";
 import {
   getPartnerSessionFromRequest,
+  getRequestAuditMeta,
   isSuperAdminRequest,
 } from "../../../../../lib/auth";
 
@@ -64,7 +65,8 @@ export async function DELETE(request, context) {
       );
     }
     const { id } = await context.params;
-    deletePartnerInDb(id);
+    const reqMeta = getRequestAuditMeta(request);
+    deletePartnerInDb(id, reqMeta);
     return NextResponse.json({
       state: getFullNetworkState({ isSuperAdmin: true }),
     });

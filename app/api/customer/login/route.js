@@ -3,6 +3,7 @@ import { authenticateCustomerAccount } from "../../../../lib/db";
 import {
   CUSTOMER_COOKIE,
   buildCookieOptions,
+  getRequestAuditMeta,
   signSessionToken,
 } from "../../../../lib/auth";
 
@@ -12,7 +13,12 @@ export const dynamic = "force-dynamic";
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
-    const result = authenticateCustomerAccount(body.email, body.password);
+    const reqMeta = getRequestAuditMeta(request);
+    const result = authenticateCustomerAccount(
+      body.email,
+      body.password,
+      reqMeta
+    );
     if (result.status !== "ok") {
       return NextResponse.json(
         { error: result.error || "Invalid email or password." },
@@ -28,6 +34,7 @@ export async function POST(request) {
 
     const res = NextResponse.json({
       authenticated: true,
+      sessionToken: token,
       customer: result.customer,
       interactions: result.interactions,
       pointEvents: result.pointEvents,
@@ -35,7 +42,7 @@ export async function POST(request) {
       reviews: result.reviews,
       leaderboard: result.leaderboard,
     });
-    res.cookies.set(CUSTOMER_COOKIE, token, buildCookieOptions());
+    res.cookies.set(CUSTOMER_COOKIE, token, buildCookieOptions(undefined, request));
     return res;
   } catch (err) {
     return NextResponse.json(

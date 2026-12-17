@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createApplicationInDb, getFullNetworkState } from "../../../../lib/db";
 import {
   getPartnerSessionFromRequest,
+  getRequestAuditMeta,
   isSuperAdminRequest,
 } from "../../../../lib/auth";
 
@@ -17,7 +18,8 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-    const application = createApplicationInDb(body);
+    const reqMeta = getRequestAuditMeta(request);
+    const application = createApplicationInDb(body, reqMeta);
     const isSuperAdmin = isSuperAdminRequest(request);
     const partnerSession = getPartnerSessionFromRequest(request);
     const state = getFullNetworkState({

@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: arkmed-global
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ARKMED_DATA_DIR
+        value: /var/data/arkmed
+      - key: ARKMED_UPLOADS_DIR
+        value: /var/data/arkmed/uploads
+      - key: ARKMED_ADMIN_PASSCODE
+        value: arkmed2026
+      - key: ARKMED_CORS_ORIGINS
+        value: https://javeedan.me,https://javidanbayram.github.io,https://arkmed.az
+    disk:
+      name: arkmed-persistent-data
+      mountPath: /var/data/arkmed
+      sizeGB: 5
+

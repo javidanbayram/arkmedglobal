@@ -3,6 +3,7 @@ import { getFullNetworkState, resetDatabaseToSeed } from "../../../lib/db";
 import {
   getCustomerSessionFromRequest,
   getPartnerSessionFromRequest,
+  getRequestAuditMeta,
   isSuperAdminRequest,
 } from "../../../lib/auth";
 
@@ -47,7 +48,8 @@ export async function POST(request) {
           { status: 403 }
         );
       }
-      const state = resetDatabaseToSeed();
+      const reqMeta = getRequestAuditMeta(request);
+      const state = resetDatabaseToSeed(reqMeta);
       return NextResponse.json({
         ...state,
         auth: {

@@ -40,5 +40,11 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# runtime session secret
+# persistent runtime database, WAL files, automatic backups & session secret
+# (untracked so future git pull / code updates NEVER overwrite live user or partner data)
 database/.session-secret
+database/*.sqlite
+database/*.sqlite-wal
+database/*.sqlite-shm
+database/*.sqlite-journal
+database/backups/

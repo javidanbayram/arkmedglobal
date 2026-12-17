@@ -6,7 +6,10 @@ import {
   restoreApplicationInDb,
   updateApplicationCommercialTermsInDb,
 } from "../../../../../lib/db";
-import { isSuperAdminRequest } from "../../../../../lib/auth";
+import {
+  getRequestAuditMeta,
+  isSuperAdminRequest,
+} from "../../../../../lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,15 +45,20 @@ export async function PATCH(request, context) {
     }
 
     if (body.action === "approve") {
-      const partner = approveApplicationInDb(id, {
-        slug: body.slug,
-        verifiedBadge: body.verifiedBadge,
-        featured: body.featured,
-        adminNote: body.adminNote,
-        commissionRate: body.commissionRate,
-        clientDiscountRate: body.clientDiscountRate,
-        outreachNotes: body.outreachNotes,
-      });
+      const reqMeta = getRequestAuditMeta(request);
+      const partner = approveApplicationInDb(
+        id,
+        {
+          slug: body.slug,
+          verifiedBadge: body.verifiedBadge,
+          featured: body.featured,
+          adminNote: body.adminNote,
+          commissionRate: body.commissionRate,
+          clientDiscountRate: body.clientDiscountRate,
+          outreachNotes: body.outreachNotes,
+        },
+        reqMeta
+      );
       if (!partner) {
         return NextResponse.json(
           { error: "Application not found" },
