@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowLeft, Stethoscope } from "lucide-react";
 import PartnerProfileClient from "./network/[slug]/PartnerProfileClient";
+import { useAppLang } from "../lib/langStore";
+import { getPortalT } from "../lib/portalTranslations";
 
 function getNetworkSlugFromLocation() {
   if (typeof window === "undefined") return null;
@@ -25,6 +27,9 @@ function getNetworkSlugFromLocation() {
 const subscribeNoop = () => () => {};
 
 export default function NotFound() {
+  const [lang] = useAppLang();
+  const pt = getPortalT(lang);
+
   const dynamicSlug = useSyncExternalStore(
     subscribeNoop,
     getNetworkSlugFromLocation,
@@ -41,10 +46,10 @@ export default function NotFound() {
         <Stethoscope className="h-8 w-8" />
       </span>
       <h1 className="mt-5 text-2xl font-extrabold text-ark-900">
-        Page Not Found
+        {pt.common.pageNotFound}
       </h1>
       <p className="mt-2 max-w-md text-sm text-slate-500">
-        The page you are looking for doesn&apos;t exist or has moved.
+        {pt.common.pageNotFoundSub}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link
@@ -52,16 +57,15 @@ export default function NotFound() {
           className="inline-flex items-center gap-2 rounded-full bg-ark-950 px-6 py-3 text-xs font-bold text-white shadow-lg hover:bg-sea-600"
         >
           <ArrowLeft className="h-4 w-4" />
-          ArkMed Network
+          {pt.common.arkmedNetwork}
         </Link>
         <Link
           href="/"
           className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-3 text-xs font-bold text-ark-900 hover:bg-slate-100"
         >
-          Main Website
+          {pt.common.mainWebsite}
         </Link>
       </div>
     </div>
   );
 }
-

@@ -7,6 +7,7 @@ import logoMarkLight from "../public/logo-mark-light.png";
 import logoFullLight from "../public/logo-full-light.png";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { LANGUAGES, TRANSLATIONS } from "./translations";
+import { NETWORK_TRANSLATIONS } from "./network/networkTranslations";
 import { LanguageSwitcher, useAppLang } from "../lib/langStore";
 import {
   getCountryFlag,
@@ -419,11 +420,11 @@ function Navbar() {
 
             <Link
               href="/account"
-              title="ArkMed Customer Account & Leaderboard"
+              title={t.nav.account}
               className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1.5 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50"
             >
               <Users className="h-3.5 w-3.5 text-sea-600" />
-              <span className="hidden xl:inline">Account</span>
+              <span className="hidden xl:inline">{t.nav.account}</span>
             </Link>
 
             <a
@@ -1982,7 +1983,8 @@ function WorldMap() {
 }
 
 function GlobalReach() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const ntTypes = (NETWORK_TRANSLATIONS[lang] || NETWORK_TRANSLATIONS.en).typeLabels;
   const networkStore = useNetworkStore();
   const approvedPartners = useMemo(() => {
     const active = (networkStore.partners || []).filter(
@@ -2059,7 +2061,7 @@ function GlobalReach() {
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
             <div className="text-center sm:text-left">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-sea-300">
-                ArkMed Network · Live Verified Directory
+                {t.network.liveDirectory}
               </p>
               <h3 className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
                 {t.network.trustedBy}
@@ -2070,7 +2072,7 @@ function GlobalReach() {
               href="/network"
               className="inline-flex items-center gap-2 rounded-full bg-sea-500 px-5 py-2.5 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-all hover:scale-105 hover:bg-sea-400"
             >
-              <span>Explore ArkMed Network</span>
+              <span>{t.network.exploreNetwork}</span>
               <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>
@@ -2101,7 +2103,7 @@ function GlobalReach() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1 rounded-full bg-sea-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sea-300">
                         <BadgeCheck className="h-3 w-3" />
-                        {partner.type}
+                        {ntTypes[partner.type] || partner.type}
                       </span>
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300">
                         <Star className="h-3 w-3 fill-amber-300" />

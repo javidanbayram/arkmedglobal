@@ -13,6 +13,8 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
+import { useAppLang } from "../lib/langStore";
+import { getPortalT } from "../lib/portalTranslations";
 import { getCountryFlag, getInitials } from "../lib/networkStore";
 import { POINT_RULES, getCustomerTier } from "../lib/gamification";
 
@@ -23,6 +25,8 @@ export function LeaderboardTable({
   currentCustomerId = null,
   compact = false,
 }) {
+  const [lang] = useAppLang();
+  const pt = getPortalT(lang);
   const rows = compact ? leaderboard.slice(0, 8) : leaderboard;
 
   return (
@@ -30,6 +34,7 @@ export function LeaderboardTable({
       {rows.map((entry) => {
         const isMe = currentCustomerId && entry.id === currentCustomerId;
         const tier = getCustomerTier(entry.points);
+        const tierLabel = pt.tiers[tier.id] || tier.name;
         const flag = getCountryFlag(entry.country);
 
         const rankBadge =
@@ -74,13 +79,13 @@ export function LeaderboardTable({
                   </span>
                   {isMe && (
                     <span className="rounded-full bg-ark-950 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-sea-300">
-                      You
+                      {pt.common.you}
                     </span>
                   )}
                   <span
                     className={`hidden rounded-full border px-2 py-0.5 text-[10px] font-bold sm:inline-flex ${tier.badgeCls}`}
                   >
-                    {tier.name}
+                    {tierLabel}
                   </span>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
@@ -108,7 +113,9 @@ export function LeaderboardTable({
               <span className="font-mono text-xs font-black text-ark-900">
                 {entry.points}
               </span>
-              <span className="text-[10px] font-bold text-slate-500">pts</span>
+              <span className="text-[10px] font-bold text-slate-500">
+                {pt.common.pts}
+              </span>
             </div>
           </div>
         );
@@ -123,6 +130,10 @@ export default function LeaderboardModal({
   onClose,
   onOpenAuth,
 }) {
+  const [lang] = useAppLang();
+  const pt = getPortalT(lang);
+  const lb = pt.leaderboard;
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -146,11 +157,9 @@ export default function LeaderboardModal({
             </span>
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-sea-300">
-                ArkMed Rewards Gamification
+                {lb.eyebrow}
               </p>
-              <h2 className="text-lg font-extrabold sm:text-xl">
-                Community Health Leaderboard
-              </h2>
+              <h2 className="text-lg font-extrabold sm:text-xl">{lb.title}</h2>
             </div>
           </div>
           <button
@@ -168,31 +177,31 @@ export default function LeaderboardModal({
             {[
               {
                 icon: UserPlus,
-                label: "Follow Doctor",
+                label: lb.followDoctor,
                 pts: POINT_RULES.follow.points,
                 cls: "text-sea-600",
               },
               {
                 icon: CalendarCheck,
-                label: "Consultation",
+                label: lb.consultation,
                 pts: POINT_RULES.consult.points,
                 cls: "text-emerald-600",
               },
               {
                 icon: Bookmark,
-                label: "Save Partner",
+                label: lb.savePartner,
                 pts: POINT_RULES.save.points,
                 cls: "text-amber-600",
               },
               {
                 icon: Heart,
-                label: "Like Partner",
+                label: lb.likePartner,
                 pts: POINT_RULES.like.points,
                 cls: "text-rose-500",
               },
               {
                 icon: Award,
-                label: "Write Review",
+                label: lb.writeReview,
                 pts: POINT_RULES.review.points,
                 cls: "text-indigo-600",
               },
@@ -208,7 +217,7 @@ export default function LeaderboardModal({
                     {item.label}
                   </p>
                   <p className="font-mono text-xs font-black text-ark-900">
-                    +{item.pts} pts
+                    +{item.pts} {pt.common.pts}
                   </p>
                 </div>
               );
@@ -225,22 +234,22 @@ export default function LeaderboardModal({
           {customer ? (
             <>
               <span className="text-xs font-bold text-ark-900">
-                Your Rank:{" "}
+                {lb.yourRank}{" "}
                 <span className="text-sea-700">#{customer.rank || "—"}</span> ·{" "}
-                <span className="font-mono">{customer.points} pts</span>
+                <span className="font-mono">
+                  {customer.points} {pt.common.pts}
+                </span>
               </span>
               <Link
                 href="/account"
                 className="rounded-full bg-ark-950 px-5 py-2 text-xs font-bold text-white hover:bg-sea-600"
               >
-                Open My Personal Profile →
+                {lb.openMyProfile}
               </Link>
             </>
           ) : (
             <>
-              <span className="text-xs text-slate-600">
-                Create a free account to earn points and climb the leaderboard!
-              </span>
+              <span className="text-xs text-slate-600">{lb.joinPrompt}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -249,7 +258,7 @@ export default function LeaderboardModal({
                 }}
                 className="cursor-pointer rounded-full bg-ark-950 px-5 py-2 text-xs font-bold text-white hover:bg-sea-600"
               >
-                Join &amp; Claim +10 pts
+                {lb.joinClaim}
               </button>
             </>
           )}
@@ -258,4 +267,3 @@ export default function LeaderboardModal({
     </motion.div>
   );
 }
-

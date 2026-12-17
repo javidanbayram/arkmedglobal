@@ -42,6 +42,9 @@ import {
 
 import logoMarkLight from "../../../public/logo-mark-light.png";
 import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
+import { getPortalT } from "../../../lib/portalTranslations";
+import { NETWORK_TRANSLATIONS } from "../networkTranslations";
+import { PartnerPortalQrCard } from "../../../components/PartnerQrCode";
 import {
   COUNTRIES,
   SPECIALTIES,
@@ -68,43 +71,16 @@ const LANGUAGE_OPTIONS = [
   "Spanish",
 ];
 
-const FIELD_LABELS = {
-  name: "Partner Name",
-  title: "Title / Tagline",
-  specialty: "Primary Specialty",
-  expertise: "Areas of Expertise",
-  experienceYears: "Experience (Years)",
-  bedsCount: "Hospital Beds",
-  specialistsCount: "Specialists Count",
-  country: "Country",
-  city: "City",
-  address: "Clinic / Hospital Address",
-  phone: "Phone / WhatsApp",
-  website: "Website",
-  languages: "Languages Spoken",
-  accreditation: "Accreditation",
-  licenseNumber: "License Number",
-  consultationFee: "First Consultation",
-  responseTime: "Typical Response Time",
-  bio: "Clinical Bio",
-  avatar: "Profile Photo / Logo",
-  coverImage: "Cover Banner",
-  gallery: "Facility Gallery",
-};
-
 const TYPE_META = {
   doctor: {
-    label: "Doctor",
     icon: Stethoscope,
     cls: "bg-sky-500/20 text-sky-200 border-sky-400/30",
   },
   clinic: {
-    label: "Clinic",
     icon: Building2,
     cls: "bg-sea-500/20 text-sea-200 border-sea-400/30",
   },
   hospital: {
-    label: "Hospital",
     icon: Hospital,
     cls: "bg-amber-500/20 text-amber-200 border-amber-400/30",
   },
@@ -134,7 +110,8 @@ function buildDraftFromPartner(p) {
     expertise: Array.isArray(p.expertise) ? [...p.expertise] : [],
     experienceYears: String(p.experienceYears ?? 5),
     bedsCount: p.bedsCount != null ? String(p.bedsCount) : "",
-    specialistsCount: p.specialistsCount != null ? String(p.specialistsCount) : "",
+    specialistsCount:
+      p.specialistsCount != null ? String(p.specialistsCount) : "",
     country: p.country || "Azerbaijan",
     city: p.city || "",
     address: p.address || "",
@@ -152,9 +129,10 @@ function buildDraftFromPartner(p) {
   };
 }
 
-function renderDiffValue(field, val) {
+function renderDiffValue(field, val, commonT) {
   if (field === "avatar" || field === "coverImage") {
-    if (!val) return <span className="italic text-slate-400">None</span>;
+    if (!val)
+      return <span className="italic text-slate-400">{commonT.none}</span>;
     return (
       /* eslint-disable-next-line @next/next/no-img-element */
       <img
@@ -167,7 +145,7 @@ function renderDiffValue(field, val) {
   if (field === "gallery") {
     const arr = Array.isArray(val) ? val : [];
     if (arr.length === 0)
-      return <span className="italic text-slate-400">No photos</span>;
+      return <span className="italic text-slate-400">{commonT.noPhotos}</span>;
     return (
       <div className="flex flex-wrap gap-1.5">
         {arr.map((src, idx) => (
@@ -186,18 +164,21 @@ function renderDiffValue(field, val) {
     return val.length > 0 ? val.join(", ") : "—";
   }
   if (val === null || val === undefined || val === "") {
-    return <span className="italic text-slate-400">Empty</span>;
+    return <span className="italic text-slate-400">{commonT.empty}</span>;
   }
   return String(val);
 }
 
 export default function PartnerPortalPage() {
   const [lang, setLang] = useAppLang();
+  const pt = getPortalT(lang);
+  const pp = pt.partner;
+  const nt = NETWORK_TRANSLATIONS[lang] || NETWORK_TRANSLATIONS.en;
+
   const [loadingSession, setLoadingSession] = useState(true);
-  const [portal, setPortal] = useState(null); // { partner, account, updateRequests, inquiries }
+  const [portal, setPortal] = useState(null);
   const [draft, setDraft] = useState(null);
 
-  // Login form state
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [showPwd, setShowPwd] = useState(false);
@@ -205,7 +186,6 @@ export default function PartnerPortalPage() {
   const [loginError, setLoginError] = useState("");
   const [loginStatusCode, setLoginStatusCode] = useState(null);
 
-  // Dashboard UI state
   const [activeTab, setActiveTab] = useState("edit");
   const [expertiseInput, setExpertiseInput] = useState("");
   const [partnerNote, setPartnerNote] = useState("");
@@ -337,7 +317,7 @@ export default function PartnerPortalPage() {
     e.preventDefault();
     if (!draft || !partner || submittingUpdate) return;
     if (changedFieldList.length === 0) {
-      setFormError("Modify at least one field before submitting an update request.");
+      setFormError(pp.errNoChanges);
       return;
     }
 
@@ -362,9 +342,7 @@ export default function PartnerPortalPage() {
         });
       }
       setPartnerNote("");
-      showToast(
-        `Update request ${res?.request?.id || ""} sent to ArkMed Super Admin for approval!`
-      );
+      showToast(`${res?.request?.id || ""} ${pp.sentToast}`);
       setActiveTab("history");
     } catch (err) {
       setFormError(err.message || "Failed to submit update request.");
@@ -379,16 +357,14 @@ export default function PartnerPortalPage() {
         <div className="text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-sea-400 border-t-transparent" />
           <p className="mt-3 text-xs font-semibold text-slate-300">
-            Verifying Partner Portal session...
+            {pp.verifying}
           </p>
         </div>
       </div>
     );
   }
 
-  /* ------------------------------------------------------------------------ */
-  /*  Partner Login Screen                                                    */
-  /* ------------------------------------------------------------------------ */
+  /* Partner Login Screen */
   if (!partner || !draft) {
     return (
       <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ark-950 p-6 font-sans text-white antialiased">
@@ -419,59 +395,54 @@ export default function PartnerPortalPage() {
               <span className="text-lg font-extrabold tracking-tight">
                 Ark<span className="text-sea-300">MED</span>{" "}
                 <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-                  Partner
+                  {pp.badge}
                 </span>
               </span>
             </Link>
             <LanguageSwitcher lang={lang} setLang={setLang} dark />
           </div>
 
-          <h1 className="mt-6 text-2xl font-extrabold">
-            Partner Account Portal
-          </h1>
+          <h1 className="mt-6 text-2xl font-extrabold">{pp.loginTitle}</h1>
           <p className="mt-2 text-xs leading-relaxed text-slate-300">
-            For approved <strong>Doctors, Clinics &amp; Hospitals</strong> in
-            the ArkMed Network. Sign in with the email and password you
-            registered during onboarding to manage your dedicated profile and
-            submit update requests.
+            {pp.loginSub}
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Registered Partner Email
+                {pp.emailLabel}
               </label>
               <div className="relative mt-1.5">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="email"
                   required
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder="doctor@clinic.az"
-                  className="w-full rounded-xl border border-white/15 bg-white/10 py-3 pl-10 pr-4 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
+                  className="w-full rounded-xl border border-white/15 bg-white/10 py-3 pe-4 ps-10 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
                 />
               </div>
             </div>
 
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Password
+                {pp.passwordLabel}
               </label>
               <div className="relative mt-1.5">
-                <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type={showPwd ? "text" : "password"}
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="Enter your account password"
-                  className="w-full rounded-xl border border-white/15 bg-white/10 py-3 pl-10 pr-10 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
+                  placeholder={pp.passwordPh}
+                  className="w-full rounded-xl border border-white/15 bg-white/10 py-3 pe-10 ps-10 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPwd((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-white"
+                  className="absolute end-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-white"
                 >
                   {showPwd ? (
                     <EyeOff className="h-4 w-4" />
@@ -502,7 +473,7 @@ export default function PartnerPortalPage() {
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-sea-500 py-3 text-sm font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-colors hover:bg-sea-400 disabled:opacity-60"
             >
               <ShieldCheck className="h-4 w-4" />
-              {loggingIn ? "Signing In..." : "Sign In to My Partner Account"}
+              {loggingIn ? pp.signingIn : pp.signInBtn}
             </button>
           </form>
 
@@ -512,7 +483,7 @@ export default function PartnerPortalPage() {
               className="inline-flex items-center gap-1 font-semibold text-sea-300 hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              ArkMed Network
+              {pt.common.arkmedNetwork}
             </Link>
             <Link
               href="/network/agreement"
@@ -520,7 +491,7 @@ export default function PartnerPortalPage() {
               rel="noopener noreferrer"
               className="text-slate-400 hover:text-white"
             >
-              Partner Agreement
+              {pp.agreementLink}
             </Link>
           </div>
         </motion.div>
@@ -528,38 +499,34 @@ export default function PartnerPortalPage() {
     );
   }
 
-  /* ------------------------------------------------------------------------ */
-  /*  Authenticated Partner Account Dashboard                                 */
-  /* ------------------------------------------------------------------------ */
+  /* Authenticated Partner Account Dashboard */
   const meta = TYPE_META[partner.type] || TYPE_META.doctor;
   const TypeIcon = meta.icon;
+  const typeLabel = nt.typeLabels[partner.type] || partner.type;
   const flag = getCountryFlag(partner.country);
   const { avg, count } = getPartnerRating(partner);
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans antialiased">
-      {/* Top Partner Header */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ark-950 text-white shadow-lg">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link href="/network" className="flex items-center gap-2">
-              <Image
-                src={logoMarkLight}
-                alt="ArkMED"
-                width={700}
-                height={477}
-                className="h-8 w-auto"
-              />
-              <div>
-                <span className="text-base font-extrabold tracking-tight">
-                  Ark<span className="text-sea-300">MED</span>
-                </span>
-                <span className="ml-2 rounded-full bg-sea-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sea-300">
-                  Partner Portal
-                </span>
-              </div>
-            </Link>
-          </div>
+          <Link href="/network" className="flex items-center gap-2">
+            <Image
+              src={logoMarkLight}
+              alt="ArkMED"
+              width={700}
+              height={477}
+              className="h-8 w-auto"
+            />
+            <div>
+              <span className="text-base font-extrabold tracking-tight">
+                Ark<span className="text-sea-300">MED</span>
+              </span>
+              <span className="ms-2 rounded-full bg-sea-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sea-300">
+                {pp.portalBadge}
+              </span>
+            </div>
+          </Link>
 
           <div className="flex flex-wrap items-center gap-2">
             <LanguageSwitcher lang={lang} setLang={setLang} dark />
@@ -569,7 +536,7 @@ export default function PartnerPortalPage() {
               className="inline-flex items-center gap-1.5 rounded-full border border-sea-400/40 bg-sea-500/15 px-3.5 py-1.5 text-xs font-bold text-sea-200 transition-colors hover:bg-sea-500/25"
             >
               <Globe2 className="h-3.5 w-3.5" />
-              View Live Profile
+              {pp.viewLiveProfile}
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
 
@@ -579,14 +546,13 @@ export default function PartnerPortalPage() {
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Sign Out
+              {pt.common.signOut}
             </button>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {/* Partner Identity & Commercial Terms Card */}
         <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
           <div className="bg-gradient-to-r from-ark-950 via-ark-900 to-sea-900 p-6 text-white sm:p-7">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
@@ -610,7 +576,7 @@ export default function PartnerPortalPage() {
                       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${meta.cls}`}
                     >
                       <TypeIcon className="h-3 w-3" />
-                      {meta.label}
+                      {typeLabel}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200">
                       <BadgeCheck className="h-3 w-3" />
@@ -629,12 +595,12 @@ export default function PartnerPortalPage() {
               <div className="flex flex-col items-start gap-2 md:items-end">
                 <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 font-mono text-[11px] text-slate-200">
                   <Lock className="h-3 w-3 text-sea-300" />
-                  Login: {portal.account?.email || partner.email}
+                  {pp.loginTag} {portal.account?.email || partner.email}
                 </div>
                 <div className="flex items-center gap-3 text-xs text-slate-300">
                   <span className="inline-flex items-center gap-1">
                     <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                    {avg.toFixed(1)} ({count} reviews)
+                    {avg.toFixed(1)} ({count} {nt.card.reviews})
                   </span>
                   <span>·</span>
                   <span className="font-mono text-sea-300">
@@ -645,64 +611,66 @@ export default function PartnerPortalPage() {
             </div>
           </div>
 
-          {/* Commercial Discount & Governance Notice Strip */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/70 px-6 py-4">
             <div className="flex flex-wrap items-center gap-2.5">
               {partner.clientDiscountRate != null ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-emerald-800">
                   <Tag className="h-3.5 w-3.5 text-emerald-600" />
-                  ArkMed Client Discount: {partner.clientDiscountRate}% OFF for
-                  ArkMed-referred clients
+                  {pp.discountActive} {partner.clientDiscountRate}
+                  {pp.discountSuffix}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600">
                   <Tag className="h-3.5 w-3.5 text-slate-400" />
-                  ArkMed Client Discount: Managed by Super Admin
+                  {pp.discountManaged}
                 </span>
               )}
 
               {partner.commissionRate != null && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-800">
                   <Percent className="h-3.5 w-3.5 text-indigo-600" />
-                  Agreed ArkMed Commission: {partner.commissionRate}%
+                  {pp.commissionAgreed} {partner.commissionRate}%
                 </span>
               )}
             </div>
 
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
               <ShieldCheck className="h-4 w-4 text-sea-600" />
-              All profile edits require ArkMed Super Admin approval before going
-              live
+              {pp.approvalGovernanceNote}
             </span>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
+        {/* Partner-Only Branded ArkMed QR Code Card & High-Res PNG Downloader */}
+        <div className="mt-6">
+          <PartnerPortalQrCard partner={partner} />
+        </div>
+
         <div className="mt-7 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-4">
           {[
             {
               id: "edit",
-              label: "Edit My Profile",
+              label: pp.tabEdit,
               icon: Edit3,
               badge:
                 changedFieldList.length > 0
-                  ? `${changedFieldList.length} edited`
+                  ? `${changedFieldList.length} ${pp.editedWord}`
                   : null,
               highlight: changedFieldList.length > 0,
             },
             {
               id: "history",
-              label: "Approval Requests",
+              label: pp.tabHistory,
               icon: FileCheck2,
               badge:
                 pendingUpdatesCount > 0
-                  ? `${pendingUpdatesCount} pending`
+                  ? `${pendingUpdatesCount} ${pp.pendingWord}`
                   : String(updateRequests.length),
               highlight: pendingUpdatesCount > 0,
             },
             {
               id: "inquiries",
-              label: "Inquiries & Reviews",
+              label: pp.tabInquiries,
               icon: Inbox,
               badge: String(inquiries.length + (partner.reviews?.length || 0)),
               highlight: false,
@@ -741,17 +709,12 @@ export default function PartnerPortalPage() {
           })}
         </div>
 
-        {/* TAB 1: Edit Profile (Sends Approval Request to Super Admin) */}
         {activeTab === "edit" && (
           <form onSubmit={handleSubmitUpdate} className="mt-6 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 shrink-0 text-amber-600" />
-                <span>
-                  Any change you submit here is sent automatically to the{" "}
-                  <strong>ArkMed Super Admin</strong> for verification. Your
-                  live public profile updates immediately once approved.
-                </span>
+                <span>{pp.editBanner}</span>
               </div>
               {changedFieldList.length > 0 && (
                 <button
@@ -763,21 +726,21 @@ export default function PartnerPortalPage() {
                   className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-300 bg-white px-3 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
                 >
                   <RotateCcw className="h-3 w-3" />
-                  Revert Unsaved ({changedFieldList.length})
+                  {pp.revertUnsaved} ({changedFieldList.length})
                 </button>
               )}
             </div>
 
-            {/* Section A: Core Identity */}
+            {/* Section A */}
             <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
               <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                1. Identity &amp; Clinical Credentials
+                {pp.sec1}
               </p>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Display Name *
+                    {pp.displayName}
                   </label>
                   <input
                     type="text"
@@ -791,7 +754,7 @@ export default function PartnerPortalPage() {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Title / Headline *
+                    {pp.titleHeadline}
                   </label>
                   <input
                     type="text"
@@ -808,7 +771,7 @@ export default function PartnerPortalPage() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Primary Specialty
+                    {pp.primarySpecialty}
                   </label>
                   <select
                     value={draft.specialty}
@@ -826,7 +789,7 @@ export default function PartnerPortalPage() {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Years of Experience
+                    {pp.yearsExp}
                   </label>
                   <input
                     type="number"
@@ -844,7 +807,7 @@ export default function PartnerPortalPage() {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Typical Response Time
+                    {pp.responseTime}
                   </label>
                   <input
                     type="text"
@@ -863,7 +826,7 @@ export default function PartnerPortalPage() {
                   {partner.type === "hospital" && (
                     <div>
                       <label className="text-[11px] font-bold text-slate-600">
-                        Total Hospital Beds
+                        {pp.totalBeds}
                       </label>
                       <input
                         type="number"
@@ -878,7 +841,7 @@ export default function PartnerPortalPage() {
                   )}
                   <div>
                     <label className="text-[11px] font-bold text-slate-600">
-                      Number of Specialists
+                      {pp.numSpecialists}
                     </label>
                     <input
                       type="number"
@@ -896,10 +859,9 @@ export default function PartnerPortalPage() {
                 </div>
               )}
 
-              {/* Expertise tags */}
               <div>
                 <label className="text-[11px] font-bold text-slate-600">
-                  Procedures &amp; Expertise Tags
+                  {pp.proceduresTags}
                 </label>
                 <div className="mt-1 flex gap-2">
                   <input
@@ -919,7 +881,7 @@ export default function PartnerPortalPage() {
                         setExpertiseInput("");
                       }
                     }}
-                    placeholder="Add procedure or specialty tag..."
+                    placeholder={pp.addTagPh}
                     className="flex-1 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2 text-xs outline-none focus:border-sea-500 focus:bg-white"
                   />
                   <button
@@ -937,7 +899,7 @@ export default function PartnerPortalPage() {
                     className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-ark-950 px-3.5 py-2 text-xs font-bold text-white hover:bg-sea-600"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add
+                    {pp.addBtn}
                   </button>
                 </div>
                 {draft.expertise.length > 0 && (
@@ -969,7 +931,7 @@ export default function PartnerPortalPage() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Accreditations
+                    {pp.accreditations}
                   </label>
                   <input
                     type="text"
@@ -982,7 +944,7 @@ export default function PartnerPortalPage() {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    License Number
+                    {pp.licenseNum}
                   </label>
                   <input
                     type="text"
@@ -995,7 +957,7 @@ export default function PartnerPortalPage() {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    First Consultation Fee / Policy
+                    {pp.consultFeePolicy}
                   </label>
                   <input
                     type="text"
@@ -1013,7 +975,7 @@ export default function PartnerPortalPage() {
 
               <div>
                 <label className="text-[11px] font-bold text-slate-600">
-                  Languages Spoken
+                  {pp.languagesSpoken}
                 </label>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {LANGUAGE_OPTIONS.map((l) => {
@@ -1045,7 +1007,7 @@ export default function PartnerPortalPage() {
 
               <div>
                 <label className="text-[11px] font-bold text-slate-600">
-                  Clinical Bio &amp; Overview
+                  {pp.clinicalBio}
                 </label>
                 <textarea
                   rows={4}
@@ -1058,16 +1020,16 @@ export default function PartnerPortalPage() {
               </div>
             </div>
 
-            {/* Section B: Contact & Location */}
+            {/* Section B */}
             <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
               <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                2. Contact &amp; Location
+                {pp.sec2}
               </p>
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Country
+                    {pp.country}
                   </label>
                   <select
                     value={draft.country}
@@ -1085,7 +1047,7 @@ export default function PartnerPortalPage() {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    City
+                    {pp.city}
                   </label>
                   <input
                     type="text"
@@ -1098,7 +1060,7 @@ export default function PartnerPortalPage() {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Phone / WhatsApp
+                    {pp.phoneWhatsapp}
                   </label>
                   <input
                     type="tel"
@@ -1114,7 +1076,7 @@ export default function PartnerPortalPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Full Street Address
+                    {pp.streetAddress}
                   </label>
                   <input
                     type="text"
@@ -1127,7 +1089,7 @@ export default function PartnerPortalPage() {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Website URL
+                    {pp.websiteUrl}
                   </label>
                   <input
                     type="url"
@@ -1142,16 +1104,16 @@ export default function PartnerPortalPage() {
               </div>
             </div>
 
-            {/* Section C: Photos */}
+            {/* Section C */}
             <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
               <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                3. Photos &amp; Visual Assets (Saved to your folder on approval)
+                {pp.sec3}
               </p>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-4">
                   <p className="text-xs font-bold text-ark-900">
-                    Profile Photo / Logo
+                    {pp.profilePhotoLogo}
                   </p>
                   <input
                     ref={avatarInputRef}
@@ -1174,7 +1136,7 @@ export default function PartnerPortalPage() {
                           onClick={() =>
                             setDraft((p) => ({ ...p, avatar: "" }))
                           }
-                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-rose-500 text-white"
+                          className="absolute -end-1.5 -top-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-rose-500 text-white"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -1190,14 +1152,14 @@ export default function PartnerPortalPage() {
                       onClick={() => avatarInputRef.current?.click()}
                       className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-ark-900 hover:border-sea-400 hover:bg-sea-50"
                     >
-                      {draft.avatar ? "Change Photo" : "Upload Photo"}
+                      {draft.avatar ? pp.changePhoto : pp.uploadPhoto}
                     </button>
                   </div>
                 </div>
 
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-4">
                   <p className="text-xs font-bold text-ark-900">
-                    Cover Banner Photo
+                    {pp.coverBannerPhoto}
                   </p>
                   <input
                     ref={coverInputRef}
@@ -1222,7 +1184,7 @@ export default function PartnerPortalPage() {
                           onClick={() =>
                             setDraft((p) => ({ ...p, coverImage: "" }))
                           }
-                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-rose-500 text-white"
+                          className="absolute -end-1.5 -top-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-rose-500 text-white"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -1238,7 +1200,7 @@ export default function PartnerPortalPage() {
                       onClick={() => coverInputRef.current?.click()}
                       className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-ark-900 hover:border-sea-400 hover:bg-sea-50"
                     >
-                      {draft.coverImage ? "Change Cover" : "Upload Cover"}
+                      {draft.coverImage ? pp.changeCover : pp.uploadCover}
                     </button>
                   </div>
                 </div>
@@ -1247,7 +1209,7 @@ export default function PartnerPortalPage() {
               <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-bold text-ark-900">
-                    Facility / Certificates Gallery ({draft.gallery.length}/4)
+                    {pp.facilityGallery} ({draft.gallery.length}/4)
                   </p>
                   <input
                     ref={galleryInputRef}
@@ -1264,7 +1226,7 @@ export default function PartnerPortalPage() {
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sea-300 bg-sea-50 px-3.5 py-2 text-xs font-bold text-sea-800 hover:bg-sea-100 disabled:opacity-50"
                   >
                     <ImagePlus className="h-3.5 w-3.5" />
-                    Add Gallery Photos
+                    {pp.addGalleryPhotos}
                   </button>
                 </div>
                 {draft.gallery.length > 0 && (
@@ -1285,7 +1247,7 @@ export default function PartnerPortalPage() {
                               gallery: p.gallery.filter((_, i) => i !== idx),
                             }))
                           }
-                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-rose-500 text-white"
+                          className="absolute -end-1.5 -top-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-rose-500 text-white"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -1296,18 +1258,17 @@ export default function PartnerPortalPage() {
               </div>
             </div>
 
-            {/* Submit Update Request Bar */}
+            {/* Submit Bar */}
             <div className="space-y-4 rounded-3xl border border-sea-200 bg-white p-6 shadow-xs">
               <div>
                 <label className="text-[11px] font-bold text-slate-600">
-                  Note for ArkMed Super Admin (optional — explain what you
-                  updated)
+                  {pp.noteForAdminLabel}
                 </label>
                 <input
                   type="text"
                   value={partnerNote}
                   onChange={(e) => setPartnerNote(e.target.value)}
-                  placeholder="e.g., Updated clinic phone number and added new JCI certificate photo..."
+                  placeholder={pp.noteForAdminPh}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
                 />
               </div>
@@ -1323,17 +1284,14 @@ export default function PartnerPortalPage() {
                   {changedFieldList.length > 0 ? (
                     <span>
                       <strong className="text-ark-900">
-                        {changedFieldList.length} field
-                        {changedFieldList.length === 1 ? "" : "s"} modified:
+                        {changedFieldList.length} {pp.fieldsModified}
                       </strong>{" "}
                       {changedFieldList
-                        .map((k) => FIELD_LABELS[k] || k)
+                        .map((k) => pt.fieldLabels[k] || k)
                         .join(", ")}
                     </span>
                   ) : (
-                    <span>
-                      Edit any field above to create an approval request.
-                    </span>
+                    <span>{pp.editAnyHint}</span>
                   )}
                 </div>
 
@@ -1347,28 +1305,23 @@ export default function PartnerPortalPage() {
                   className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-ark-950 px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-ark-950/20 transition-all hover:bg-sea-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  {submittingUpdate
-                    ? "Submitting Request..."
-                    : "Submit Changes for Super Admin Approval"}
+                  {submittingUpdate ? pp.submittingReq : pp.submitForApproval}
                 </button>
               </div>
             </div>
           </form>
         )}
 
-        {/* TAB 2: Profile Update Requests History */}
         {activeTab === "history" && (
           <div className="mt-6 space-y-4">
             {updateRequests.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
                 <FileCheck2 className="mx-auto h-10 w-10 text-sea-400" />
                 <h3 className="mt-3 text-base font-extrabold text-ark-900">
-                  No profile update requests yet
+                  {pp.emptyHistoryTitle}
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">
-                  Whenever you edit your profile in the &ldquo;Edit My
-                  Profile&rdquo; tab, a request is sent to ArkMed Super Admin
-                  and tracked here.
+                  {pp.emptyHistorySub}
                 </p>
               </div>
             ) : (
@@ -1401,24 +1354,26 @@ export default function PartnerPortalPage() {
                           <Clock className="h-3 w-3" />
                         )}
                         {req.status === "pending"
-                          ? "Pending Super Admin Review"
-                          : req.status}
+                          ? pp.pendingSuperAdmin
+                          : req.status === "approved"
+                          ? pt.common.approved
+                          : pt.common.rejected}
                       </span>
                       <span className="text-xs text-slate-500">
-                        Submitted {formatDate(req.submittedAt)}
+                        {pp.submittedOn} {formatDate(req.submittedAt)}
                       </span>
                     </div>
 
                     {req.reviewedAt && (
                       <span className="text-xs text-slate-400">
-                        Reviewed {formatDate(req.reviewedAt)}
+                        {pp.reviewedOn} {formatDate(req.reviewedAt)}
                       </span>
                     )}
                   </div>
 
                   {req.partnerNote && (
                     <p className="mt-3 rounded-xl bg-slate-50 px-3.5 py-2 text-xs text-slate-600">
-                      <strong>Your note:</strong> {req.partnerNote}
+                      <strong>{pp.yourNote}</strong> {req.partnerNote}
                     </p>
                   )}
 
@@ -1430,30 +1385,38 @@ export default function PartnerPortalPage() {
                           : "bg-emerald-50 text-emerald-800"
                       }`}
                     >
-                      <strong>ArkMed Super Admin note:</strong> {req.adminNote}
+                      <strong>{pp.superAdminNote}</strong> {req.adminNote}
                     </p>
                   )}
 
                   <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full text-start text-xs">
                       <thead className="bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                         <tr>
-                          <th className="px-4 py-2.5">Field</th>
-                          <th className="px-4 py-2.5">Previous Value</th>
-                          <th className="px-4 py-2.5">Requested Change</th>
+                          <th className="px-4 py-2.5">{pp.colField}</th>
+                          <th className="px-4 py-2.5">{pp.colPrevious}</th>
+                          <th className="px-4 py-2.5">{pp.colRequested}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {(req.changedFields || []).map((field) => (
                           <tr key={field}>
                             <td className="px-4 py-3 font-bold text-ark-900">
-                              {FIELD_LABELS[field] || field}
+                              {pt.fieldLabels[field] || field}
                             </td>
                             <td className="px-4 py-3 text-slate-500">
-                              {renderDiffValue(field, req.previous?.[field])}
+                              {renderDiffValue(
+                                field,
+                                req.previous?.[field],
+                                pt.common
+                              )}
                             </td>
                             <td className="px-4 py-3 font-semibold text-sea-800">
-                              {renderDiffValue(field, req.proposed?.[field])}
+                              {renderDiffValue(
+                                field,
+                                req.proposed?.[field],
+                                pt.common
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -1466,17 +1429,16 @@ export default function PartnerPortalPage() {
           </div>
         )}
 
-        {/* TAB 3: Patient Inquiries & Reviews */}
         {activeTab === "inquiries" && (
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
               <h3 className="flex items-center gap-2 text-sm font-extrabold text-ark-900">
                 <Inbox className="h-4 w-4 text-sea-600" />
-                Patient Consultation Inquiries ({inquiries.length})
+                {pp.patientInquiriesTitle} ({inquiries.length})
               </h3>
               {inquiries.length === 0 ? (
                 <p className="py-8 text-center text-xs text-slate-400">
-                  No direct consultation requests received yet.
+                  {pp.noInquiries}
                 </p>
               ) : (
                 inquiries.map((inq) => (
@@ -1513,11 +1475,11 @@ export default function PartnerPortalPage() {
             <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
               <h3 className="flex items-center gap-2 text-sm font-extrabold text-ark-900">
                 <MessageSquare className="h-4 w-4 text-sea-600" />
-                Patient Reviews ({partner.reviews?.length || 0})
+                {pp.patientReviewsTitle} ({partner.reviews?.length || 0})
               </h3>
               {!partner.reviews || partner.reviews.length === 0 ? (
                 <p className="py-8 text-center text-xs text-slate-400">
-                  No patient reviews posted yet.
+                  {pp.noReviews}
                 </p>
               ) : (
                 partner.reviews.map((rev) => (
@@ -1550,14 +1512,13 @@ export default function PartnerPortalPage() {
         )}
       </main>
 
-      {/* Toast */}
       <AnimatePresence>
         {toast && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-ark-950 px-5 py-3 text-xs font-bold text-white shadow-2xl"
+            className="fixed bottom-6 end-6 z-50 flex items-center gap-2 rounded-2xl bg-ark-950 px-5 py-3 text-xs font-bold text-white shadow-2xl"
           >
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             {toast}
@@ -1567,4 +1528,3 @@ export default function PartnerPortalPage() {
     </div>
   );
 }
-

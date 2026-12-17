@@ -47,8 +47,10 @@ import {
 import logoMark from "../../../public/logo-mark.png";
 import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
 import { NETWORK_TRANSLATIONS } from "../networkTranslations";
+import { getPortalT } from "../../../lib/portalTranslations";
 import CustomerAuthModal from "../../../components/CustomerAuthModal";
 import LeaderboardModal from "../../../components/LeaderboardModal";
+import { ProfileQrBadge } from "../../../components/PartnerQrCode";
 import {
   AUTH_REQUIRED_MESSAGE,
   COVER_THEMES,
@@ -105,6 +107,7 @@ export default function PartnerProfileClient({ slug }) {
   const store = useNetworkStore();
   const [lang, setLang] = useAppLang();
   const nt = NETWORK_TRANSLATIONS[lang] || NETWORK_TRANSLATIONS.en;
+  const pt = getPortalT(lang);
 
   const [reviewAuthor, setReviewAuthor] = useState("");
   const [reviewProcedure, setReviewProcedure] = useState("");
@@ -135,7 +138,7 @@ export default function PartnerProfileClient({ slug }) {
   const requireCustomerAuth = () => {
     if (customer) return true;
     setAuthModalState({
-      warningMessage: AUTH_REQUIRED_MESSAGE,
+      warningMessage: pt.authModal.warningDefault,
       initialTab: "register",
     });
     return false;
@@ -170,14 +173,14 @@ export default function PartnerProfileClient({ slug }) {
           <Stethoscope className="h-8 w-8" />
         </span>
         <h1 className="mt-5 text-2xl font-extrabold text-ark-900">
-          Partner Profile Not Found
+          {pt.common.profileNotFound}
         </h1>
         <p className="mt-2 max-w-md text-sm text-slate-500">
-          We couldn&apos;t find a published ArkMed Network profile for{" "}
+          {pt.common.profileNotFoundSub}{" "}
           <span className="font-mono font-bold text-ark-900">
             /network/{slug}
           </span>
-          . It may still be awaiting verification.
+          {pt.common.profileNotFoundTail}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
@@ -185,13 +188,13 @@ export default function PartnerProfileClient({ slug }) {
             className="inline-flex items-center gap-2 rounded-full bg-ark-950 px-6 py-3 text-xs font-bold text-white shadow-lg hover:bg-sea-600"
           >
             <ArrowLeft className="h-4 w-4" />
-            Explore ArkMed Network
+            {pt.common.exploreNetwork}
           </Link>
           <Link
             href="/"
             className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-3 text-xs font-bold text-ark-900 hover:bg-slate-100"
           >
-            Main Website
+            {pt.common.mainWebsite}
           </Link>
         </div>
       </div>
@@ -241,14 +244,16 @@ export default function PartnerProfileClient({ slug }) {
     try {
       const res = await toggleFollowPartner(partner.id);
       if (res?.active) {
-        showToast(`+${POINT_RULES.follow.points} pts! Following ${partner.name}`);
+        showToast(
+          `+${POINT_RULES.follow.points} ${pt.common.pts}! ${pt.toasts.following} ${partner.name}`
+        );
       } else {
-        showToast(`Unfollowed ${partner.name}`);
+        showToast(`${pt.toasts.unfollowed} ${partner.name}`);
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
         setAuthModalState({
-          warningMessage: AUTH_REQUIRED_MESSAGE,
+          warningMessage: pt.authModal.warningDefault,
           initialTab: "register",
         });
       }
@@ -260,14 +265,16 @@ export default function PartnerProfileClient({ slug }) {
     try {
       const res = await toggleLikePartner(partner.id);
       if (res?.active) {
-        showToast(`+${POINT_RULES.like.points} pts! Liked ${partner.name}`);
+        showToast(
+          `+${POINT_RULES.like.points} ${pt.common.pts}! ${pt.toasts.liked} ${partner.name}`
+        );
       } else {
-        showToast(`Removed like from ${partner.name}`);
+        showToast(`${pt.toasts.removedLike} ${partner.name}`);
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
         setAuthModalState({
-          warningMessage: AUTH_REQUIRED_MESSAGE,
+          warningMessage: pt.authModal.warningDefault,
           initialTab: "register",
         });
       }
@@ -279,14 +286,16 @@ export default function PartnerProfileClient({ slug }) {
     try {
       const res = await toggleBookmarkPartner(partner.id);
       if (res?.active) {
-        showToast(`+${POINT_RULES.save.points} pts! Saved ${partner.name}`);
+        showToast(
+          `+${POINT_RULES.save.points} ${pt.common.pts}! ${pt.toasts.savedToProfile} ${partner.name}`
+        );
       } else {
-        showToast(`Removed ${partner.name} from saved`);
+        showToast(`${pt.toasts.removedSaved} ${partner.name}`);
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
         setAuthModalState({
-          warningMessage: AUTH_REQUIRED_MESSAGE,
+          warningMessage: pt.authModal.warningDefault,
           initialTab: "register",
         });
       }
@@ -310,13 +319,15 @@ export default function PartnerProfileClient({ slug }) {
       setReviewRating(5);
       setReviewSuccess(true);
       if (created?.pointsAwarded) {
-        showToast(`+${created.pointsAwarded} pts! Thanks for your review!`);
+        showToast(
+          `+${created.pointsAwarded} ${pt.common.pts}! ${pt.toasts.reviewThanks}`
+        );
       }
       setTimeout(() => setReviewSuccess(false), 3000);
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
         setAuthModalState({
-          warningMessage: AUTH_REQUIRED_MESSAGE,
+          warningMessage: pt.authModal.warningDefault,
           initialTab: "register",
         });
       }
@@ -340,7 +351,7 @@ export default function PartnerProfileClient({ slug }) {
       if (inq) {
         setConsultSentId(inq.id);
         showToast(
-          `+${inq.pointsAwarded || POINT_RULES.consult.points} pts! Consultation request sent to ${partner.name}!`
+          `+${inq.pointsAwarded || POINT_RULES.consult.points} ${pt.common.pts}! ${pt.toasts.consultSent} ${partner.name}!`
         );
       }
       setConsultName("");
@@ -350,7 +361,7 @@ export default function PartnerProfileClient({ slug }) {
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
         setAuthModalState({
-          warningMessage: AUTH_REQUIRED_MESSAGE,
+          warningMessage: pt.authModal.warningDefault,
           initialTab: "register",
         });
       }
@@ -370,7 +381,7 @@ export default function PartnerProfileClient({ slug }) {
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50"
             >
               <ArrowLeft className="h-3.5 w-3.5 text-sea-600" />
-              <span>ArkMed Network</span>
+              <span>{pt.common.arkmedNetwork}</span>
             </Link>
 
             <Link
@@ -399,7 +410,7 @@ export default function PartnerProfileClient({ slug }) {
               {copied ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  <span className="text-emerald-700">Copied!</span>
+                  <span className="text-emerald-700">{pt.common.copied}</span>
                 </>
               ) : (
                 <>
@@ -417,7 +428,7 @@ export default function PartnerProfileClient({ slug }) {
               className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 md:inline-flex"
             >
               <Trophy className="h-3.5 w-3.5 text-amber-600" />
-              <span>Leaderboard</span>
+              <span>{pt.common.leaderboard}</span>
             </button>
 
             {customer ? (
@@ -432,7 +443,7 @@ export default function PartnerProfileClient({ slug }) {
                   {customer.name.split(" ")[0]}
                 </span>
                 <span className="rounded-full bg-amber-400/25 px-1.5 py-0.5 font-mono text-[10px] font-black text-amber-800">
-                  {customer.points} pts
+                  {customer.points} {pt.common.pts}
                 </span>
               </Link>
             ) : (
@@ -447,7 +458,7 @@ export default function PartnerProfileClient({ slug }) {
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sea-300 bg-sea-50 px-3 py-1.5 text-xs font-bold text-sea-800 hover:bg-sea-100"
               >
                 <User className="h-3.5 w-3.5 text-sea-600" />
-                <span className="hidden sm:inline">My Account</span>
+                <span className="hidden sm:inline">{pt.common.myAccount}</span>
               </button>
             )}
 
@@ -603,57 +614,61 @@ export default function PartnerProfileClient({ slug }) {
               </div>
             </div>
 
-            {/* Social Interaction Controls */}
-            <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
-              <button
-                type="button"
-                onClick={handleLikeClick}
-                className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-bold transition-all ${
-                  liked
-                    ? "border-rose-200 bg-rose-50 text-rose-600"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-rose-200 hover:text-rose-500"
-                }`}
-              >
-                <Heart className={`h-4 w-4 ${liked ? "fill-current" : ""}`} />
-                <span>{partner.likes || 0}</span>
-              </button>
+            {/* Social Interaction Controls + Scannable Linktree QR Badge */}
+            <div className="flex flex-wrap items-center gap-3.5 lg:justify-end">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleLikeClick}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-bold transition-all ${
+                    liked
+                      ? "border-rose-200 bg-rose-50 text-rose-600"
+                      : "border-slate-200 bg-white text-slate-700 hover:border-rose-200 hover:text-rose-500"
+                  }`}
+                >
+                  <Heart className={`h-4 w-4 ${liked ? "fill-current" : ""}`} />
+                  <span>{partner.likes || 0}</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={handleFollowClick}
-                className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold shadow-sm transition-all ${
-                  followed
-                    ? "border border-sea-300 bg-sea-50 text-sea-700"
-                    : "bg-ark-950 text-white hover:bg-sea-600"
-                }`}
-              >
-                {followed ? (
-                  <>
-                    <UserCheck className="h-4 w-4" />
-                    {nt.card.following} ({partner.followers || 0})
-                  </>
-                ) : (
-                  <>
-                    <UserPlus className="h-4 w-4" />
-                    {nt.card.follow} ({partner.followers || 0})
-                  </>
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleFollowClick}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold shadow-sm transition-all ${
+                    followed
+                      ? "border border-sea-300 bg-sea-50 text-sea-700"
+                      : "bg-ark-950 text-white hover:bg-sea-600"
+                  }`}
+                >
+                  {followed ? (
+                    <>
+                      <UserCheck className="h-4 w-4" />
+                      {nt.card.following} ({partner.followers || 0})
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="h-4 w-4" />
+                      {nt.card.follow} ({partner.followers || 0})
+                    </>
+                  )}
+                </button>
 
-              <button
-                type="button"
-                onClick={handleBookmarkClick}
-                aria-label="Save partner"
-                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-all ${
-                  bookmarked
-                    ? "border-sea-400 bg-sea-50 text-sea-600"
-                    : "border-slate-200 bg-white text-slate-500 hover:border-sea-300"
-                }`}
-              >
-                <Bookmark
-                  className={`h-4 w-4 ${bookmarked ? "fill-current" : ""}`}
-                />
-              </button>
+                <button
+                  type="button"
+                  onClick={handleBookmarkClick}
+                  aria-label="Save partner"
+                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-all ${
+                    bookmarked
+                      ? "border-sea-400 bg-sea-50 text-sea-600"
+                      : "border-slate-200 bg-white text-slate-500 hover:border-sea-300"
+                  }`}
+                >
+                  <Bookmark
+                    className={`h-4 w-4 ${bookmarked ? "fill-current" : ""}`}
+                  />
+                </button>
+              </div>
+
+              <ProfileQrBadge partner={partner} />
             </div>
           </div>
 
@@ -667,28 +682,29 @@ export default function PartnerProfileClient({ slug }) {
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-900 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white">
                       <Lock className="h-3 w-3 text-sea-300" />
                       {isSuperAdminViewer
-                        ? "Super Admin View"
-                        : "Partner Admin View"}
+                        ? pt.commercialBanner.superAdminView
+                        : pt.commercialBanner.partnerAdminView}
                     </span>
 
                     {partner.clientDiscountRate != null && (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100/90 px-3.5 py-1 text-xs font-extrabold text-emerald-900">
                         <Tag className="h-3.5 w-3.5 text-emerald-700" />
-                        {partner.clientDiscountRate}% Discount for Clients
-                        Coming Through ArkMed
+                        {partner.clientDiscountRate}
+                        {pt.commercialBanner.discountLabel}
                       </span>
                     )}
 
                     {partner.commissionRate != null && (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white px-3 py-1 text-xs font-bold text-indigo-900">
                         <Percent className="h-3.5 w-3.5 text-indigo-600" />
-                        Partner Commission: {partner.commissionRate}%
+                        {pt.commercialBanner.commissionLabel}{" "}
+                        {partner.commissionRate}%
                       </span>
                     )}
 
                     {isSuperAdminViewer && netArkMedShare != null && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-ark-900">
-                        ArkMed Net Share: {netArkMedShare}%
+                        {pt.commercialBanner.netShareLabel} {netArkMedShare}%
                       </span>
                     )}
                   </div>
@@ -698,14 +714,16 @@ export default function PartnerProfileClient({ slug }) {
                     className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-ark-900 hover:underline"
                   >
                     {isSuperAdminViewer
-                      ? "Manage in Super Admin"
-                      : "Edit in Partner Portal"}
+                      ? pt.commercialBanner.manageInSuperAdmin
+                      : pt.commercialBanner.editInPartnerPortal}
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
                 {isSuperAdminViewer && partner.outreachNotes && (
                   <p className="mt-2 text-[11px] text-slate-600">
-                    <strong className="text-indigo-950">Internal Note:</strong>{" "}
+                    <strong className="text-indigo-950">
+                      {pt.commercialBanner.internalNote}
+                    </strong>{" "}
                     {partner.outreachNotes}
                   </p>
                 )}
@@ -750,7 +768,7 @@ export default function PartnerProfileClient({ slug }) {
                     <Phone className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold">Direct Call</p>
+                    <p className="text-xs font-extrabold">{pt.common.callDirect}</p>
                     <p dir="ltr" className="truncate text-[11px] text-slate-500">
                       {partner.phone}
                     </p>
@@ -772,7 +790,7 @@ export default function PartnerProfileClient({ slug }) {
                     <MessageSquare className="h-5 w-5" />
                   </span>
                   <div>
-                    <p className="text-xs font-extrabold">WhatsApp Desk</p>
+                    <p className="text-xs font-extrabold">{pt.common.whatsappChat}</p>
                     <p className="text-[11px] text-emerald-700">
                       {nt.profile.repliesIn} {partner.responseTime || "~2 hrs"}
                     </p>
@@ -794,7 +812,7 @@ export default function PartnerProfileClient({ slug }) {
                     <Globe2 className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold">Official Website</p>
+                    <p className="text-xs font-extrabold">{pt.common.visitWebsite}</p>
                     <p className="truncate text-[11px] text-slate-500">
                       {partner.website.replace(/^https?:\/\//, "")}
                     </p>
@@ -1230,7 +1248,8 @@ export default function PartnerProfileClient({ slug }) {
                       {partner.consultationFee}
                     </span>
                     <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-200">
-                      +{POINT_RULES.consult.points} pts reward
+                      +{POINT_RULES.consult.points} {pt.common.pts}{" "}
+                      {pt.toasts.consultRewardBadge}
                     </span>
                   </div>
                     <h3 className="mt-2.5 text-lg font-extrabold">
@@ -1291,13 +1310,13 @@ export default function PartnerProfileClient({ slug }) {
           <section className="mt-14">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-extrabold text-ark-900 sm:text-xl">
-                More Verified Partners on ArkMed Network
+                {pt.common.moreVerifiedPartners}
               </h2>
               <Link
                 href="/network"
                 className="inline-flex items-center gap-1 text-xs font-bold text-sea-600 hover:text-ark-900"
               >
-                View All
+                {pt.common.exploreAll}
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -1372,8 +1391,8 @@ export default function PartnerProfileClient({ slug }) {
             onSuccess={(res, mode) =>
               showToast(
                 mode === "register"
-                  ? `Welcome ${res.customer.name}! +${POINT_RULES.signup.points} pts awarded!`
-                  : `Signed in as ${res.customer.name} (${res.customer.points} pts)`
+                  ? `${pt.authModal.welcomeToast} ${res.customer.name}! +${POINT_RULES.signup.points} ${pt.authModal.awardedToast}`
+                  : `${pt.authModal.signedInAs} ${res.customer.name} (${res.customer.points} ${pt.common.pts})`
               )
             }
           />

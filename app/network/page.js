@@ -52,6 +52,7 @@ import {
 import logoMark from "../../public/logo-mark.png";
 import { LanguageSwitcher, useAppLang } from "../../lib/langStore";
 import { NETWORK_TRANSLATIONS } from "./networkTranslations";
+import { getPortalT } from "../../lib/portalTranslations";
 import CustomerAuthModal from "../../components/CustomerAuthModal";
 import LeaderboardModal from "../../components/LeaderboardModal";
 import {
@@ -616,7 +617,7 @@ function CompareModal({ partners, nt, onClose, onRemove }) {
 /*  Partner Application Modal (Doctor / Clinic / Hospital)                     */
 /* -------------------------------------------------------------------------- */
 
-function ApplicationModal({ nt, onClose }) {
+function ApplicationModal({ nt, pt, onClose }) {
   const [type, setType] = useState("doctor");
   const [name, setName] = useState("");
   const [customSlug, setCustomSlug] = useState("");
@@ -712,25 +713,19 @@ function ApplicationModal({ nt, onClose }) {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !phone.trim() || submitting) return;
     if (password.length < 6) {
-      setUploadError(
-        "Please create a Partner Portal password of at least 6 characters."
-      );
+      setUploadError(pt.applyExtra.errPwdShort);
       return;
     }
     if (password !== confirmPassword) {
-      setUploadError("Passwords do not match. Please verify both fields.");
+      setUploadError(pt.applyExtra.errPwdMismatch);
       return;
     }
     if (!privacyAccepted) {
-      setUploadError(
-        "Please accept the ArkMed Partner Agreement & Privacy Policy before submitting."
-      );
+      setUploadError(pt.applyExtra.errPrivacy);
       return;
     }
     if (!agreementSignature.trim()) {
-      setUploadError(
-        "Please enter your full legal name in the electronic signature box."
-      );
+      setUploadError(pt.applyExtra.errSignature);
       return;
     }
 
@@ -845,22 +840,21 @@ function ApplicationModal({ nt, onClose }) {
               <div className="mx-auto mt-4 max-w-md rounded-2xl border border-slate-200 bg-slate-50 p-4 text-start text-xs text-slate-600">
                 <p className="flex items-center gap-1.5 font-extrabold text-ark-900">
                   <KeyRound className="h-3.5 w-3.5 text-sea-600" />
-                  Your ArkMed Partner Portal Login
+                  {pt.applyExtra.submittedPortalTitle}
                 </p>
                 <p className="mt-1 leading-relaxed">
-                  Once ArkMed Super Admin approves your application, sign in at{" "}
+                  {pt.applyExtra.submittedPortalPre}{" "}
                   <Link
                     href="/partner"
                     className="font-bold text-sea-700 underline"
                   >
                     /partner
                   </Link>{" "}
-                  using{" "}
+                  {pt.applyExtra.submittedPortalMid}{" "}
                   <span className="font-mono font-bold text-ark-900">
                     {submittedApp.email}
                   </span>{" "}
-                  and the password you created to manage your profile and submit
-                  updates.
+                  {pt.applyExtra.submittedPortalPost}
                 </p>
               </div>
 
@@ -870,7 +864,7 @@ function ApplicationModal({ nt, onClose }) {
                   className="inline-flex items-center gap-1.5 rounded-full border border-sea-300 bg-sea-50 px-5 py-3 text-xs font-bold text-sea-800 transition-colors hover:bg-sea-100"
                 >
                   <LogIn className="h-3.5 w-3.5" />
-                  Partner Portal
+                  {pt.common.partnerPortal}
                 </Link>
                 <button
                   type="button"
@@ -995,7 +989,7 @@ function ApplicationModal({ nt, onClose }) {
                 {/* Custom Linktree URL handle */}
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Personal ArkMed Network URL Handle
+                    {pt.applyExtra.urlHandleLabel}
                   </label>
                   <div
                     dir="ltr"
@@ -1231,7 +1225,7 @@ function ApplicationModal({ nt, onClose }) {
                     <label className="text-[11px] font-bold text-slate-600">
                       {nt.apply.emailLabel}{" "}
                       <span className="font-semibold text-sea-600">
-                        (Also your Partner Portal Login)
+                        {pt.applyExtra.portalLoginTag}
                       </span>
                     </label>
                     <input
@@ -1263,21 +1257,19 @@ function ApplicationModal({ nt, onClose }) {
                   <div className="flex items-center justify-between gap-2">
                     <p className="flex items-center gap-1.5 text-xs font-extrabold text-ark-900">
                       <Lock className="h-3.5 w-3.5 text-sea-600" />
-                      Partner Portal Login Credentials
+                      {pt.applyExtra.portalCredsTitle}
                     </p>
                     <span className="rounded-full bg-sea-50 px-2.5 py-0.5 text-[10px] font-bold text-sea-700">
-                      Activated on Super Admin Approval
+                      {pt.applyExtra.portalCredsBadge}
                     </span>
                   </div>
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Create a password for your personal ArkMed Partner account.
-                    After approval, logging in with your email and this password
-                    always opens your profile dashboard.
+                    {pt.applyExtra.portalCredsSub}
                   </p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <div>
                       <label className="text-[11px] font-bold text-slate-600">
-                        Account Password *
+                        {pt.applyExtra.passwordLabel}
                       </label>
                       <div className="relative mt-1">
                         <input
@@ -1286,7 +1278,7 @@ function ApplicationModal({ nt, onClose }) {
                           minLength={6}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          placeholder="Minimum 6 characters"
+                          placeholder={pt.applyExtra.passwordPh}
                           className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pe-9 ps-3.5 text-xs text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
                         />
                         <button
@@ -1305,7 +1297,7 @@ function ApplicationModal({ nt, onClose }) {
                     </div>
                     <div>
                       <label className="text-[11px] font-bold text-slate-600">
-                        Confirm Password *
+                        {pt.applyExtra.confirmPasswordLabel}
                       </label>
                       <input
                         type={showPassword ? "text" : "password"}
@@ -1313,7 +1305,7 @@ function ApplicationModal({ nt, onClose }) {
                         minLength={6}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Re-enter password"
+                        placeholder={pt.applyExtra.confirmPasswordPh}
                         className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
                       />
                     </div>
@@ -1548,7 +1540,7 @@ function ApplicationModal({ nt, onClose }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-ark-900">
                     <FileText className="h-3.5 w-3.5 text-sea-600" />
-                    5. Privacy Policy &amp; Partner Agreement Consent
+                    {pt.applyExtra.step5Title}
                   </p>
                   <Link
                     href="/network/agreement"
@@ -1557,16 +1549,13 @@ function ApplicationModal({ nt, onClose }) {
                     className="inline-flex items-center gap-1.5 rounded-full border border-sea-300 bg-white px-3.5 py-1.5 text-[11px] font-bold text-sea-800 shadow-2xs transition-colors hover:border-sea-500 hover:bg-sea-50"
                   >
                     <FileText className="h-3.5 w-3.5 text-sea-600" />
-                    Open Sample Partner Agreement &amp; Privacy Policy
+                    {pt.applyExtra.openSampleDoc}
                     <ExternalLink className="h-3 w-3" />
                   </Link>
                 </div>
 
                 <p className="text-xs leading-relaxed text-slate-600">
-                  Please review our sample Partner Agreement &amp; Privacy Policy
-                  (opens as a separate document window). All initial profiles and
-                  any future edits submitted via your Partner Portal are reviewed
-                  by the ArkMed Super Admin before publication.
+                  {pt.applyExtra.step5Sub}
                 </p>
 
                 <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 transition-colors hover:border-sea-400">
@@ -1578,32 +1567,30 @@ function ApplicationModal({ nt, onClose }) {
                     className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-sea-600"
                   />
                   <span className="text-xs leading-relaxed text-slate-700">
-                    I have read and accept the{" "}
+                    {pt.applyExtra.checkboxPre}{" "}
                     <Link
                       href="/network/agreement"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-bold text-sea-700 underline hover:text-ark-900"
                     >
-                      ArkMed Partner Agreement &amp; Privacy Policy
+                      {pt.applyExtra.checkboxLink}
                     </Link>{" "}
-                    and consent to credential verification, commercial terms
-                    onboarding, and Super Admin approval of profile updates. *
+                    {pt.applyExtra.checkboxPost}
                   </span>
                 </label>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
                   <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
                     <PenTool className="h-3.5 w-3.5 text-sea-600" />
-                    Electronic Signature (Type your full legal name or
-                    authorized clinic representative) *
+                    {pt.applyExtra.signatureLabel}
                   </label>
                   <input
                     type="text"
                     required
                     value={agreementSignature}
                     onChange={(e) => setAgreementSignature(e.target.value)}
-                    placeholder={name || "e.g., Dr. Leyla Mammadova"}
+                    placeholder={name || "Dr. Leyla Mammadova"}
                     className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
                   />
                   {agreementSignature.trim() && (
@@ -1612,7 +1599,7 @@ function ApplicationModal({ nt, onClose }) {
                         {agreementSignature.trim()}
                       </span>
                       <span className="font-mono text-[10px] font-semibold text-sea-700">
-                        Signed electronically ·{" "}
+                        {pt.applyExtra.signedElectronically} ·{" "}
                         {new Date().toISOString().slice(0, 10)}
                       </span>
                     </div>
@@ -1658,6 +1645,7 @@ export default function ArkMedNetworkPage() {
   const store = useNetworkStore();
   const [lang, setLang] = useAppLang();
   const nt = NETWORK_TRANSLATIONS[lang] || NETWORK_TRANSLATIONS.en;
+  const pt = getPortalT(lang);
 
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -1778,7 +1766,7 @@ export default function ArkMedNetworkPage() {
   const requireCustomerAuth = () => {
     if (customer) return true;
     setAuthModalState({
-      warningMessage: AUTH_REQUIRED_MESSAGE,
+      warningMessage: pt.authModal.warningDefault,
       initialTab: "register",
     });
     return false;
@@ -1789,14 +1777,18 @@ export default function ArkMedNetworkPage() {
     try {
       const res = await toggleFollowPartner(partner.id);
       if (res?.active) {
-        showToast(`+${POINT_RULES.follow.points} pts! Following ${partner.name}`);
+        showToast(
+          `+${POINT_RULES.follow.points} ${pt.common.pts}! ${pt.toasts.following} ${partner.name}`
+        );
       } else {
-        showToast(`Unfollowed ${partner.name} (-${POINT_RULES.follow.points} pts)`);
+        showToast(
+          `${pt.toasts.unfollowed} ${partner.name} (-${POINT_RULES.follow.points} ${pt.common.pts})`
+        );
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
         setAuthModalState({
-          warningMessage: AUTH_REQUIRED_MESSAGE,
+          warningMessage: pt.authModal.warningDefault,
           initialTab: "register",
         });
       }
@@ -1808,14 +1800,16 @@ export default function ArkMedNetworkPage() {
     try {
       const res = await toggleLikePartner(partner.id);
       if (res?.active) {
-        showToast(`+${POINT_RULES.like.points} pts! Liked ${partner.name}`);
+        showToast(
+          `+${POINT_RULES.like.points} ${pt.common.pts}! ${pt.toasts.liked} ${partner.name}`
+        );
       } else {
-        showToast(`Removed like from ${partner.name}`);
+        showToast(`${pt.toasts.removedLike} ${partner.name}`);
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
         setAuthModalState({
-          warningMessage: AUTH_REQUIRED_MESSAGE,
+          warningMessage: pt.authModal.warningDefault,
           initialTab: "register",
         });
       }
@@ -1827,14 +1821,16 @@ export default function ArkMedNetworkPage() {
     try {
       const res = await toggleBookmarkPartner(partner.id);
       if (res?.active) {
-        showToast(`+${POINT_RULES.save.points} pts! Saved ${partner.name} to your profile`);
+        showToast(
+          `+${POINT_RULES.save.points} ${pt.common.pts}! ${pt.toasts.savedToProfile} ${partner.name}`
+        );
       } else {
-        showToast(`Removed ${partner.name} from saved list`);
+        showToast(`${pt.toasts.removedSaved} ${partner.name}`);
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
         setAuthModalState({
-          warningMessage: AUTH_REQUIRED_MESSAGE,
+          warningMessage: pt.authModal.warningDefault,
           initialTab: "register",
         });
       }
@@ -1926,11 +1922,11 @@ export default function ArkMedNetworkPage() {
             <button
               type="button"
               onClick={() => setLeaderboardOpen(true)}
-              title="ArkMed Community Leaderboard"
+              title={pt.common.leaderboard}
               className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs font-bold text-amber-800 transition-colors hover:border-amber-300 hover:bg-amber-100"
             >
               <Trophy className="h-3.5 w-3.5 text-amber-600" />
-              <span className="hidden xl:inline">Leaderboard</span>
+              <span className="hidden xl:inline">{pt.common.leaderboard}</span>
             </button>
 
             {customer ? (
@@ -1945,7 +1941,7 @@ export default function ArkMedNetworkPage() {
                   {customer.name.split(" ")[0]}
                 </span>
                 <span className="rounded-full bg-amber-400/25 px-1.5 py-0.5 font-mono text-[10px] font-black text-amber-800">
-                  {customer.points} pts
+                  {customer.points} {pt.common.pts}
                 </span>
               </Link>
             ) : (
@@ -1960,7 +1956,7 @@ export default function ArkMedNetworkPage() {
                 className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-sea-300 bg-sea-50 px-3.5 py-2 text-xs font-bold text-sea-800 transition-colors hover:bg-sea-100"
               >
                 <User className="h-3.5 w-3.5 text-sea-600" />
-                <span className="hidden sm:inline">My Account</span>
+                <span className="hidden sm:inline">{pt.common.myAccount}</span>
               </button>
             )}
 
@@ -1969,7 +1965,7 @@ export default function ArkMedNetworkPage() {
               className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50 md:inline-flex"
             >
               <LogIn className="h-3.5 w-3.5 text-sea-600" />
-              <span>Partner Login</span>
+              <span>{pt.common.partnerLogin}</span>
             </Link>
 
             <button
@@ -2035,7 +2031,7 @@ export default function ArkMedNetworkPage() {
                   className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/15 px-5 py-2.5 text-xs font-extrabold text-amber-200 backdrop-blur-md transition-all hover:bg-amber-400/25 sm:text-sm"
                 >
                   <Trophy className="h-4 w-4 text-amber-300" />
-                  Leaderboard &amp; Rewards
+                  {pt.common.leaderboardRewards}
                 </button>
               </div>
             </div>
@@ -2372,7 +2368,11 @@ export default function ArkMedNetworkPage() {
       {/* Modals */}
       <AnimatePresence>
         {applyOpen && (
-          <ApplicationModal nt={nt} onClose={() => setApplyOpen(false)} />
+          <ApplicationModal
+            nt={nt}
+            pt={pt}
+            onClose={() => setApplyOpen(false)}
+          />
         )}
       </AnimatePresence>
 
@@ -2414,8 +2414,8 @@ export default function ArkMedNetworkPage() {
             onSuccess={(res, mode) =>
               showToast(
                 mode === "register"
-                  ? `Welcome ${res.customer.name}! +${POINT_RULES.signup.points} pts awarded!`
-                  : `Signed in as ${res.customer.name} (${res.customer.points} pts)`
+                  ? `${pt.authModal.welcomeToast} ${res.customer.name}! +${POINT_RULES.signup.points} ${pt.authModal.awardedToast}`
+                  : `${pt.authModal.signedInAs} ${res.customer.name} (${res.customer.points} ${pt.common.pts})`
               )
             }
           />

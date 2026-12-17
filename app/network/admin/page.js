@@ -49,6 +49,8 @@ import {
 
 import logoMarkLight from "../../../public/logo-mark-light.png";
 import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
+import { getPortalT } from "../../../lib/portalTranslations";
+import { NETWORK_TRANSLATIONS } from "../networkTranslations";
 import { exportToCsv, exportToExcelXlsx } from "../../../lib/excelExport";
 import {
   approveApplication,
@@ -186,11 +188,14 @@ function formatDate(iso) {
 
 function ApplicationReviewCard({
   app,
+  pt,
+  ntTypes,
   onApproved,
   onRejected,
   onRestored,
   onSaveCommercial,
 }) {
+  const ad = pt.admin;
   const [slug, setSlug] = useState(app.slug || slugifyHandle(app.name));
   const [badge, setBadge] = useState(
     app.type === "hospital"
@@ -262,14 +267,14 @@ function ApplicationReviewCard({
                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${typeMeta.cls}`}
               >
                 <TypeIcon className="h-3 w-3" />
-                {typeMeta.label}
+                {ntTypes[app.type] || typeMeta.label}
               </span>
               <span
                 className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
                   STATUS_STYLES[app.status] || STATUS_STYLES.pending
                 }`}
               >
-                {app.status}
+                {pt.common[app.status] || app.status}
               </span>
             </div>
 
@@ -295,7 +300,7 @@ function ApplicationReviewCard({
             onClick={() => setExpanded((v) => !v)}
             className="cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-ark-900 hover:border-sea-300 hover:bg-sea-50"
           >
-            {expanded ? "Hide Details" : "Inspect Application"}
+            {expanded ? ad.hideDetails : ad.inspectApp}
           </button>
         </div>
       </div>
@@ -315,7 +320,7 @@ function ApplicationReviewCard({
               <div className="space-y-4">
                 <div>
                   <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                    Clinical Bio & Overview
+                    {ad.bioOverview}
                   </p>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-700 sm:text-sm">
                     {app.bio || "No bio provided."}
@@ -390,27 +395,27 @@ function ApplicationReviewCard({
                   <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-xs">
                     <p className="flex items-center gap-1.5 font-extrabold text-emerald-900">
                       <PenTool className="h-3.5 w-3.5 text-emerald-600" />
-                      Privacy &amp; Agreement Signed
+                      {ad.privacySigned}
                     </p>
                     <p className="mt-1 font-serif text-sm italic font-semibold text-ark-900">
                       {app.agreementSignature || app.name}
                     </p>
                     <p className="mt-0.5 text-[11px] text-emerald-700">
-                      Accepted {formatDate(app.privacyAcceptedAt || app.submittedAt)}
+                      {ad.acceptedOn} {formatDate(app.privacyAcceptedAt || app.submittedAt)}
                     </p>
                   </div>
                   <div className="rounded-2xl border border-sky-200/80 bg-sky-50/60 p-3.5 text-xs">
                     <p className="flex items-center gap-1.5 font-extrabold text-sky-900">
                       <KeyRound className="h-3.5 w-3.5 text-sky-600" />
-                      Partner Portal Account
+                      {ad.portalAccount}
                     </p>
                     <p className="mt-1 truncate font-mono text-[11px] font-bold text-ark-900">
                       {app.email}
                     </p>
                     <p className="mt-0.5 text-[11px] text-sky-700">
                       {app.hasAccountCredentials
-                        ? "Encrypted password saved · activates on approval"
-                        : "Default portal login will be provisioned"}
+                        ? ad.pwdSavedActiveOnApprove
+                        : ad.defaultLoginNote}
                     </p>
                   </div>
                 </div>
@@ -419,7 +424,7 @@ function ApplicationReviewCard({
                 {(app.coverImage || (app.gallery && app.gallery.length > 0)) && (
                   <div>
                     <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                      Submitted Photos
+                      {ad.submittedPhotos}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-2.5">
                       {app.coverImage && (
@@ -450,12 +455,12 @@ function ApplicationReviewCard({
                   <>
                     <div className="space-y-4">
                       <p className="text-xs font-extrabold uppercase tracking-wider text-ark-900">
-                        Verification & Publishing Options
+                        {ad.verificationOpts}
                       </p>
 
                       <div>
                         <label className="text-[11px] font-bold text-slate-600">
-                          Dedicated Profile URL Slug
+                          {ad.slugLabel}
                         </label>
                         <div className="mt-1 flex items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 focus-within:border-sea-500">
                           <span className="border-r border-slate-200 px-2.5 py-2 font-mono text-[10px] font-semibold text-slate-500">
@@ -478,7 +483,7 @@ function ApplicationReviewCard({
 
                       <div>
                         <label className="text-[11px] font-bold text-slate-600">
-                          Assign Verification Badge
+                          {ad.badgeLabel}
                         </label>
                         <select
                           value={badge}
@@ -496,10 +501,10 @@ function ApplicationReviewCard({
                       <label className="flex cursor-pointer items-center justify-between rounded-xl border border-sea-200/80 bg-sea-50/50 px-3.5 py-2.5">
                         <div>
                           <p className="text-xs font-bold text-ark-900">
-                            Feature on Main Website & Network
+                            {ad.featureMainTitle}
                           </p>
                           <p className="text-[11px] text-slate-500">
-                            Pin in featured partner cards on `/` and `/network`
+                            {ad.featureMainSub}
                           </p>
                         </div>
                         <input
@@ -515,22 +520,20 @@ function ApplicationReviewCard({
                         <div className="flex items-center justify-between gap-2">
                           <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">
                             <Percent className="h-3.5 w-3.5 text-indigo-600" />
-                            Commercial Negotiation (Super Admin Only)
+                            {ad.commercialTitle}
                           </p>
                           <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[9px] font-extrabold uppercase text-indigo-700">
-                            Private
+                            {ad.privateTag}
                           </span>
                         </div>
                         <p className="text-[11px] leading-relaxed text-slate-600">
-                          Enter the commission % agreed during your call with
-                          this partner, and the % discount ArkMed will offer to
-                          referred clients from our share.
+                          {ad.commercialDesc}
                         </p>
 
                         <div className="grid gap-2.5 sm:grid-cols-2">
                           <div>
                             <label className="text-[11px] font-bold text-indigo-950">
-                              Partner Commission to ArkMed (%)
+                              {ad.commissionInput}
                             </label>
                             <div className="relative mt-1">
                               <input
@@ -542,10 +545,10 @@ function ApplicationReviewCard({
                                 onChange={(e) =>
                                   setCommissionRate(e.target.value)
                                 }
-                                placeholder="e.g. 20"
-                                className="w-full rounded-xl border border-indigo-200 bg-white py-2 pl-3 pr-7 text-xs font-bold text-ark-900 outline-none focus:border-indigo-500"
+                                placeholder="20"
+                                className="w-full rounded-xl border border-indigo-200 bg-white py-2 pe-7 ps-3 text-xs font-bold text-ark-900 outline-none focus:border-indigo-500"
                               />
-                              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                              <span className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
                                 %
                               </span>
                             </div>
@@ -553,7 +556,7 @@ function ApplicationReviewCard({
 
                           <div>
                             <label className="text-[11px] font-bold text-emerald-950">
-                              ArkMed Client Discount (%)
+                              {ad.discountInput}
                             </label>
                             <div className="relative mt-1">
                               <input
@@ -565,10 +568,10 @@ function ApplicationReviewCard({
                                 onChange={(e) =>
                                   setClientDiscountRate(e.target.value)
                                 }
-                                placeholder="e.g. 10"
-                                className="w-full rounded-xl border border-emerald-200 bg-white py-2 pl-3 pr-7 text-xs font-bold text-emerald-900 outline-none focus:border-emerald-500"
+                                placeholder="10"
+                                className="w-full rounded-xl border border-emerald-200 bg-white py-2 pe-7 ps-3 text-xs font-bold text-emerald-900 outline-none focus:border-emerald-500"
                               />
-                              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                              <span className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
                                 %
                               </span>
                             </div>
@@ -584,26 +587,23 @@ function ApplicationReviewCard({
                             }`}
                           >
                             {discountExceedsCommission ? (
-                              <span>
-                                Warning: Client discount ({discNum}%) exceeds
-                                partner commission ({commNum}%).
-                              </span>
+                              <span>{ad.discountWarn}</span>
                             ) : (
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span>
-                                  Commission:{" "}
+                                  {ad.commissionShort}{" "}
                                   <strong className="text-indigo-900">
                                     {commNum ?? 0}%
                                   </strong>
                                 </span>
                                 <span>
-                                  Client Discount:{" "}
+                                  {ad.clientDiscountShort}{" "}
                                   <strong className="text-emerald-700">
-                                    {discNum ?? 0}% OFF
+                                    {discNum ?? 0}%
                                   </strong>
                                 </span>
                                 <span>
-                                  ArkMed Net:{" "}
+                                  {ad.arkmedNetShort}{" "}
                                   <strong className="text-ark-900">
                                     {netShare ?? 0}%
                                   </strong>
@@ -615,13 +615,13 @@ function ApplicationReviewCard({
 
                         <div>
                           <label className="text-[11px] font-bold text-indigo-950">
-                            Partner Call / Outreach Notes
+                            {ad.outreachLabel}
                           </label>
                           <textarea
                             rows={2}
                             value={outreachNotes}
                             onChange={(e) => setOutreachNotes(e.target.value)}
-                            placeholder="Log call notes, agreed commission terms, contact person..."
+                            placeholder={ad.outreachPh}
                             className="mt-1 w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500"
                           />
                         </div>
@@ -650,21 +650,19 @@ function ApplicationReviewCard({
                           className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-indigo-300 bg-white px-3 py-2 text-[11px] font-bold text-indigo-800 transition-colors hover:bg-indigo-100 disabled:opacity-50"
                         >
                           <Save className="h-3.5 w-3.5" />
-                          {savingDraft
-                            ? "Saving Negotiation..."
-                            : "Save Commercial Terms Draft (Before Approval)"}
+                          {savingDraft ? ad.savingDraftBtn : ad.saveDraftBtn}
                         </button>
                       </div>
 
                       <div>
                         <label className="text-[11px] font-bold text-slate-600">
-                          Internal Review Note (optional)
+                          {ad.internalNoteLabel}
                         </label>
                         <textarea
                           rows={2}
                           value={note}
                           onChange={(e) => setNote(e.target.value)}
-                          placeholder="License verified, credentials confirmed..."
+                          placeholder={ad.internalNotePh}
                           className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-sea-500"
                         />
                       </div>
@@ -693,7 +691,7 @@ function ApplicationReviewCard({
                         className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-600/20 transition-all hover:bg-emerald-500"
                       >
                         <CheckCircle2 className="h-4 w-4" />
-                        Approve, Publish &amp; Activate Partner Login
+                        {ad.approveActivateBtn}
                       </button>
 
                       <button
@@ -702,7 +700,7 @@ function ApplicationReviewCard({
                         className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100"
                       >
                         <XCircle className="h-4 w-4" />
-                        Reject Application
+                        {ad.rejectAppBtn}
                       </button>
                     </div>
                   </>
@@ -783,7 +781,8 @@ function ApplicationReviewCard({
 /*  Profile Update Request Review Card (Partner Portal -> Super Admin Queue)  */
 /* -------------------------------------------------------------------------- */
 
-function ProfileUpdateRequestCard({ req, onApprove, onReject }) {
+function ProfileUpdateRequestCard({ req, pt, ntTypes, onApprove, onReject }) {
+  const ad = pt.admin;
   const [adminNote, setAdminNote] = useState(req.adminNote || "");
   const [busy, setBusy] = useState(false);
   const typeMeta = TYPE_STYLES[req.partnerType] || TYPE_STYLES.doctor;
@@ -811,14 +810,14 @@ function ProfileUpdateRequestCard({ req, onApprove, onReject }) {
             className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${typeMeta.cls}`}
           >
             <TypeIcon className="h-3 w-3" />
-            {typeMeta.label}
+            {ntTypes[req.partnerType] || typeMeta.label}
           </span>
           <span
             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
               STATUS_STYLES[req.status] || STATUS_STYLES.pending
             }`}
           >
-            {req.status}
+            {pt.common[req.status] || req.status}
           </span>
           <h3 className="text-sm font-extrabold text-ark-900 sm:text-base">
             {req.partnerName}
@@ -841,26 +840,26 @@ function ProfileUpdateRequestCard({ req, onApprove, onReject }) {
 
       {req.partnerNote && (
         <div className="mt-3 rounded-2xl border border-sea-200/80 bg-sea-50/50 px-4 py-2.5 text-xs text-slate-700">
-          <strong className="text-ark-900">Partner Note:</strong>{" "}
+          <strong className="text-ark-900">{ad.partnerNoteLabel}</strong>{" "}
           {req.partnerNote}
         </div>
       )}
 
       {/* Side-by-side Diff Table */}
       <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200">
-        <table className="w-full text-left text-xs">
+        <table className="w-full text-start text-xs">
           <thead className="bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
             <tr>
-              <th className="px-4 py-2.5">Modified Field</th>
-              <th className="px-4 py-2.5">Current Live Value</th>
-              <th className="px-4 py-2.5">Requested New Value</th>
+              <th className="px-4 py-2.5">{ad.colModField}</th>
+              <th className="px-4 py-2.5">{ad.colCurrentLive}</th>
+              <th className="px-4 py-2.5">{ad.colRequestedNew}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {(req.changedFields || []).map((field) => (
               <tr key={field}>
                 <td className="px-4 py-3 font-bold text-ark-900">
-                  {UPDATE_FIELD_LABELS[field] || field}
+                  {pt.fieldLabels[field] || UPDATE_FIELD_LABELS[field] || field}
                 </td>
                 <td className="px-4 py-3 text-slate-500">
                   {renderDiffVal(field, req.previous?.[field])}
@@ -878,13 +877,13 @@ function ProfileUpdateRequestCard({ req, onApprove, onReject }) {
         <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-end">
           <div className="flex-1">
             <label className="text-[11px] font-bold text-slate-600">
-              Super Admin Review Note (visible to partner in their portal)
+              {ad.reviewNoteLabel}
             </label>
             <input
               type="text"
               value={adminNote}
               onChange={(e) => setAdminNote(e.target.value)}
-              placeholder="Optional approval confirmation or reason for rejection..."
+              placeholder={ad.reviewNotePh}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs outline-none focus:border-sea-500 focus:bg-white"
             />
           </div>
@@ -903,7 +902,7 @@ function ProfileUpdateRequestCard({ req, onApprove, onReject }) {
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-50"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Approve &amp; Apply
+              {ad.approveApplyBtn}
             </button>
             <button
               type="button"
@@ -919,7 +918,7 @@ function ProfileUpdateRequestCard({ req, onApprove, onReject }) {
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
             >
               <XCircle className="h-3.5 w-3.5" />
-              Reject
+              {ad.rejectBtn}
             </button>
           </div>
         </div>
@@ -941,7 +940,8 @@ function ProfileUpdateRequestCard({ req, onApprove, onReject }) {
 /*  Inline Commercial Terms Editor for Published Partners (Super Admin Only)  */
 /* -------------------------------------------------------------------------- */
 
-function PartnerCommercialEditor({ partner, onSaved }) {
+function PartnerCommercialEditor({ partner, pt, onSaved }) {
+  const ad = pt.admin;
   const [open, setOpen] = useState(false);
   const [comm, setComm] = useState(
     partner.commissionRate != null ? String(partner.commissionRate) : ""
@@ -965,15 +965,17 @@ function PartnerCommercialEditor({ partner, onSaved }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-800">
             <Percent className="h-3 w-3" />
-            Commission: {commVal != null ? `${commVal}%` : "Not set"}
+            {ad.commissionShort}{" "}
+            {commVal != null ? `${commVal}%` : ad.notSet}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
             <Tag className="h-3 w-3" />
-            ArkMed Discount: {discVal != null ? `${discVal}% OFF` : "Not set"}
+            {ad.clientDiscountShort}{" "}
+            {discVal != null ? `${discVal}%` : ad.notSet}
           </span>
           {netVal != null && (
             <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">
-              Net: {netVal}%
+              {ad.arkmedNetShort} {netVal}%
             </span>
           )}
         </div>
@@ -983,7 +985,7 @@ function PartnerCommercialEditor({ partner, onSaved }) {
           className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-ark-900"
         >
           <Edit3 className="h-3 w-3" />
-          {open ? "Close" : "Edit Rates"}
+          {open ? ad.close : ad.editRates}
         </button>
       </div>
 
@@ -1062,6 +1064,9 @@ function PartnerCommercialEditor({ partner, onSaved }) {
 export default function NetworkAdminPage() {
   const store = useNetworkStore();
   const [lang, setLang] = useAppLang();
+  const pt = getPortalT(lang);
+  const ad = pt.admin;
+  const ntTypes = (NETWORK_TRANSLATIONS[lang] || NETWORK_TRANSLATIONS.en).typeLabels;
   const [localUnlocked, setLocalUnlocked] = useState(false);
   const [passcode, setPasscode] = useState("");
   const [authError, setAuthError] = useState("");
@@ -1513,46 +1518,38 @@ export default function NetworkAdminPage() {
               <span className="text-lg font-extrabold tracking-tight">
                 Ark<span className="text-sea-300">MED</span>{" "}
                 <span className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-                  Admin
+                  {ad.adminBadge}
                 </span>
               </span>
             </Link>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sea-500/20 text-sea-300">
-              <Lock className="h-4 w-4" />
-            </span>
+            <LanguageSwitcher lang={lang} setLang={setLang} dark />
           </div>
 
-          <h1 className="mt-6 text-2xl font-extrabold">
-            ArkMed Network Admin Panel
-          </h1>
+          <h1 className="mt-6 text-2xl font-extrabold">{ad.panelTitle}</h1>
           <p className="mt-2 text-xs leading-relaxed text-slate-300">
-            Review incoming doctor, clinic, and hospital applications. Approved
-            partners automatically publish to <strong>ArkMed Network</strong>{" "}
-            and the main website.
+            {ad.panelSub}
           </p>
 
           {pendingApps.length > 0 && (
             <div className="mt-4 flex items-center gap-2 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-xs font-semibold text-amber-200">
               <Clock className="h-4 w-4 shrink-0" />
-              {pendingApps.length} pending partner{" "}
-              {pendingApps.length === 1 ? "application" : "applications"}{" "}
-              awaiting review
+              {pendingApps.length} {ad.pendingAwait}
             </div>
           )}
 
           <form onSubmit={handleLogin} className="mt-6 space-y-3">
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Admin Passcode
+                {ad.passcodeLabel}
               </label>
               <div className="relative mt-1.5">
-                <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="password"
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="Enter passcode (arkmed2026)"
-                  className="w-full rounded-xl border border-white/15 bg-white/10 py-3 pl-10 pr-4 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
+                  placeholder={ad.passcodePh}
+                  className="w-full rounded-xl border border-white/15 bg-white/10 py-3 pe-4 ps-10 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
                 />
               </div>
             </div>
@@ -1566,7 +1563,7 @@ export default function NetworkAdminPage() {
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-sea-500 py-3 text-sm font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-colors hover:bg-sea-400"
             >
               <ShieldCheck className="h-4 w-4" />
-              Unlock Admin Dashboard
+              {ad.unlockBtn}
             </button>
           </form>
 
@@ -1577,14 +1574,14 @@ export default function NetworkAdminPage() {
               onClick={handleQuickDemoAccess}
               className="cursor-pointer font-bold text-sea-300 hover:text-white disabled:opacity-50"
             >
-              Quick Demo Access →
+              {ad.quickDemo}
             </button>
             <Link
               href="/network"
               className="inline-flex items-center gap-1 text-slate-400 hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Network
+              {ad.backToNetwork}
             </Link>
           </div>
         </motion.div>
@@ -1610,8 +1607,8 @@ export default function NetworkAdminPage() {
                 <span className="text-base font-extrabold tracking-tight">
                   Ark<span className="text-sea-300">MED</span> Network
                 </span>
-                <span className="ml-2 rounded-full bg-sea-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sea-300">
-                  Admin Panel
+                <span className="ms-2 rounded-full bg-sea-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sea-300">
+                  {ad.adminBadge}
                 </span>
               </div>
             </Link>
@@ -1625,7 +1622,7 @@ export default function NetworkAdminPage() {
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:border-sea-400/50 hover:bg-white/10"
             >
               <Globe2 className="h-3.5 w-3.5 text-sea-300" />
-              Live ArkMed Network
+              {ad.liveNetwork}
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
 
@@ -1633,7 +1630,7 @@ export default function NetworkAdminPage() {
               href="/"
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white"
             >
-              Main Website
+              {pt.common.mainWebsite}
             </Link>
 
             <button
@@ -1642,11 +1639,11 @@ export default function NetworkAdminPage() {
                 resetNetworkStore();
                 showToast("Demo data restored to default seed state.");
               }}
-              title="Reset demo data"
+              title={ad.resetDemo}
               className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-slate-400 hover:border-white/25 hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Reset Demo</span>
+              <span className="hidden sm:inline">{ad.resetDemo}</span>
             </button>
 
             <button
@@ -1655,7 +1652,7 @@ export default function NetworkAdminPage() {
               className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Lock
+              {ad.lock}
             </button>
           </div>
         </div>
@@ -1667,20 +1664,20 @@ export default function NetworkAdminPage() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
             <span className="inline-flex items-center gap-1.5 font-bold text-ark-900">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              SQLite Database:
+              {ad.dbLabel}
               <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-sea-800">
                 {store.storageMeta?.databaseFile || "database/arkmed.sqlite"}
               </code>
             </span>
             <span className="inline-flex items-center gap-1.5 font-bold text-ark-900">
-              Partner Assets Folder:
+              {ad.assetsLabel}
               <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-sea-800">
                 {store.storageMeta?.uploadsDir || "public/uploads/network/<partner-slug>/"}
               </code>
             </span>
           </div>
           <span className="text-[11px] font-semibold text-slate-400">
-            Auto-synced backend storage
+            {ad.autoSynced}
           </span>
         </div>
 
@@ -1689,7 +1686,7 @@ export default function NetworkAdminPage() {
           <div className="rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
-                Pending Requests
+                {ad.kpiPending}
               </span>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                 <Clock className="h-4 w-4" />
@@ -1699,14 +1696,14 @@ export default function NetworkAdminPage() {
               {pendingApps.length}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Awaiting medical board approval
+              {ad.kpiPendingSub}
             </p>
           </div>
 
           <div className="rounded-3xl border border-sea-200 bg-gradient-to-br from-sea-50/70 to-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-sea-700">
-                Live Partners
+                {ad.kpiLive}
               </span>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sea-100 text-sea-700">
                 <BadgeCheck className="h-4 w-4" />
@@ -1717,16 +1714,16 @@ export default function NetworkAdminPage() {
             </p>
             <p className="mt-1 text-xs text-slate-500">
               {(store.partners || []).filter((p) => p.type === "doctor").length}{" "}
-              doctors ·{" "}
+              {ntTypes.doctor} ·{" "}
               {(store.partners || []).filter((p) => p.type !== "doctor").length}{" "}
-              clinics & hospitals
+              {ntTypes.clinic} / {ntTypes.hospital}
             </p>
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Patient Reviews
+                {ad.kpiReviews}
               </span>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-ark-900">
                 <MessageSquare className="h-4 w-4" />
@@ -1736,14 +1733,14 @@ export default function NetworkAdminPage() {
               {allReviews.length}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Across all published profiles
+              {ad.kpiReviewsSub}
             </p>
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Consult Inquiries
+                {ad.kpiInquiries}
               </span>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-ark-900">
                 <Inbox className="h-4 w-4" />
@@ -1753,7 +1750,7 @@ export default function NetworkAdminPage() {
               {(store.inquiries || []).length}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Direct patient requests logged
+              {ad.kpiInquiriesSub}
             </p>
           </div>
         </div>
@@ -1763,34 +1760,34 @@ export default function NetworkAdminPage() {
           {[
             {
               id: "applications",
-              label: "Partner Applications",
+              label: ad.tabApps,
               count: pendingApps.length,
               highlight: pendingApps.length > 0,
             },
             {
               id: "updates",
-              label: "Profile Updates",
+              label: ad.tabUpdates,
               count: pendingUpdates.length,
               highlight: pendingUpdates.length > 0,
             },
             {
               id: "partners",
-              label: "Published Partners",
+              label: ad.tabPartners,
               count: (store.partners || []).length,
             },
             {
               id: "export",
-              label: "Categorize & Excel Export",
+              label: ad.tabExport,
               count: (store.partners || []).length,
             },
             {
               id: "reviews",
-              label: "Reviews Moderation",
+              label: ad.tabReviews,
               count: allReviews.length,
             },
             {
               id: "inquiries",
-              label: "Patient Inquiries",
+              label: ad.tabInquiries,
               count: (store.inquiries || []).length,
             },
           ].map((t) => {
@@ -1829,12 +1826,12 @@ export default function NetworkAdminPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { id: "pending", label: `Pending (${pendingApps.length})` },
-                  { id: "approved", label: `Approved (${approvedApps.length})` },
-                  { id: "rejected", label: `Rejected (${rejectedApps.length})` },
+                  { id: "pending", label: `${pt.common.pending} (${pendingApps.length})` },
+                  { id: "approved", label: `${pt.common.approved} (${approvedApps.length})` },
+                  { id: "rejected", label: `${pt.common.rejected} (${rejectedApps.length})` },
                   {
                     id: "all",
-                    label: `All (${(store.applications || []).length})`,
+                    label: `${pt.common.all} (${(store.applications || []).length})`,
                   },
                 ].map((f) => (
                   <button
@@ -1888,6 +1885,8 @@ export default function NetworkAdminPage() {
                     <ApplicationReviewCard
                       key={app.id}
                       app={app}
+                      pt={pt}
+                      ntTypes={ntTypes}
                       onApproved={handleApprove}
                       onRejected={handleReject}
                       onRestored={handleRestore}
@@ -1906,12 +1905,12 @@ export default function NetworkAdminPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { id: "pending", label: `Pending (${pendingUpdates.length})` },
-                  { id: "approved", label: `Approved (${approvedUpdates.length})` },
-                  { id: "rejected", label: `Rejected (${rejectedUpdates.length})` },
+                  { id: "pending", label: `${pt.common.pending} (${pendingUpdates.length})` },
+                  { id: "approved", label: `${pt.common.approved} (${approvedUpdates.length})` },
+                  { id: "rejected", label: `${pt.common.rejected} (${rejectedUpdates.length})` },
                   {
                     id: "all",
-                    label: `All (${(store.updateRequests || []).length})`,
+                    label: `${pt.common.all} (${(store.updateRequests || []).length})`,
                   },
                 ].map((f) => (
                   <button
@@ -1960,6 +1959,8 @@ export default function NetworkAdminPage() {
                     <ProfileUpdateRequestCard
                       key={req.id}
                       req={req}
+                      pt={pt}
+                      ntTypes={ntTypes}
                       onApprove={handleApproveProfileUpdate}
                       onReject={handleRejectProfileUpdate}
                     />
@@ -1980,8 +1981,8 @@ export default function NetworkAdminPage() {
                   type="text"
                   value={partnerSearch}
                   onChange={(e) => setPartnerSearch(e.target.value)}
-                  placeholder="Search published partners..."
-                  className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-xs outline-none focus:border-sea-400"
+                  placeholder={ad.searchPartnersPh}
+                  className="w-full rounded-full border border-slate-200 bg-white py-2.5 pe-4 ps-10 text-xs outline-none focus:border-sea-400"
                 />
               </div>
 
@@ -1992,7 +1993,7 @@ export default function NetworkAdminPage() {
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sea-300 bg-sea-50 px-4 py-2 text-xs font-bold text-sea-800 hover:bg-sea-100"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5" />
-                  Export Doctors (.xlsx)
+                  {ad.exportDoctors}
                 </button>
                 <button
                   type="button"
@@ -2000,7 +2001,7 @@ export default function NetworkAdminPage() {
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-500"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Export All (.xlsx)
+                  {ad.exportAll}
                 </button>
               </div>
             </div>
@@ -2100,6 +2101,7 @@ export default function NetworkAdminPage() {
 
                     <PartnerCommercialEditor
                       partner={p}
+                      pt={pt}
                       onSaved={handleUpdatePartnerCommercial}
                     />
 
@@ -2122,7 +2124,7 @@ export default function NetworkAdminPage() {
                           }`}
                         >
                           <Sparkles className="h-3 w-3" />
-                          {p.featured ? "Featured on Main" : "Feature"}
+                          {p.featured ? ad.featuredOnMain : ad.featureBtn}
                         </button>
 
                         <button
@@ -2140,12 +2142,12 @@ export default function NetworkAdminPage() {
                           {p.active === false ? (
                             <>
                               <Eye className="h-3 w-3" />
-                              Unhide
+                              {ad.unhideBtn}
                             </>
                           ) : (
                             <>
                               <EyeOff className="h-3 w-3" />
-                              Pause
+                              {ad.pauseBtn}
                             </>
                           )}
                         </button>
@@ -2160,7 +2162,7 @@ export default function NetworkAdminPage() {
                         className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100"
                       >
                         <Trash2 className="h-3 w-3" />
-                        Remove
+                        {ad.removeBtn}
                       </button>
                     </div>
                   </div>

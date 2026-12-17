@@ -10,57 +10,21 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import logoMark from "../../../public/logo-mark.png";
-
-const AGREEMENT_SECTIONS = [
-  {
-    num: "1",
-    title: "Scope of ArkMed Network Partnership",
-    body: [
-      "This Partner Agreement & Privacy Policy ('Agreement') governs participation in the ArkMed Global Healthcare Network ('ArkMed Network') by licensed individual physicians, medical clinics, and accredited hospitals ('Partner').",
-      "By completing the ArkMed Network registration form and digitally signing this Agreement, Partner applies for publication on the ArkMed Network directory, dedicated Linktree-style partner profile (/network/<handle>), and partner showcase on the main ArkMed platform.",
-    ],
-  },
-  {
-    num: "2",
-    title: "Super Admin Verification & Ongoing Profile Governance",
-    body: [
-      "Initial publication requires verification of medical credentials, institutional accreditation, and commercial terms by the ArkMed Super Admin medical board.",
-      "Once approved, Partner receives private access to the ArkMed Partner Portal (/partner) using the registered email address and password. Any subsequent modification to Partner's profile information—including credentials, specialties, pricing notes, bio, contact details, or photos—generates an automated approval request sent to the ArkMed Super Admin. Changes take effect publicly only after Super Admin approval.",
-    ],
-  },
-  {
-    num: "3",
-    title: "Referral Commission & ArkMed Client Discount Policy",
-    body: [
-      "Prior to final approval, ArkMed's partnerships team contacts Partner directly to confirm the agreed referral commission percentage payable by Partner to ArkMed for patients referred through ArkMed.",
-      "ArkMed may elect to allocate a portion of its earned commission share as a dedicated client discount (for example, offering a 5%–10% discount out of a 20% agreed commission) to international patients booking via ArkMed. Commercial commission percentages are confidential and accessible solely to ArkMed Super Admin and authorized Partner administration.",
-    ],
-  },
-  {
-    num: "4",
-    title: "Data Privacy, Patient Confidentiality & Security",
-    body: [
-      "ArkMed processes Partner registration data, credentials, uploaded visual assets, and patient consultation inquiries strictly for network operations, medical tourism coordination, and regulatory compliance.",
-      "Partner agrees to safeguard all patient consultation inquiries received through ArkMed in accordance with applicable healthcare confidentiality and international data protection standards (GDPR and local medical privacy regulations). Partner must keep Partner Portal login credentials confidential and notify ArkMed immediately of any unauthorized access.",
-    ],
-  },
-  {
-    num: "5",
-    title: "Electronic Consent, Term & Termination",
-    body: [
-      "By checking the consent box and entering an authorized full legal name as an electronic signature on the ArkMed registration form, Partner confirms that all submitted information is truthful, accurate, and legally binding.",
-      "Either party may request suspension or removal from the ArkMed Network upon written notice, subject to honoring ongoing patient care commitments and previously confirmed referral settlements.",
-    ],
-  },
-];
+import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
+import { getPortalT } from "../../../lib/portalTranslations";
 
 export default function PartnerAgreementPage() {
+  const [lang, setLang] = useAppLang();
+  const pt = getPortalT(lang);
+  const ag = pt.agreement;
+
   const handleDownloadFile = () => {
+    const dir = lang === "ar" ? "rtl" : "ltr";
     const html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}" dir="${dir}">
 <head>
 <meta charset="utf-8" />
-<title>ArkMed Global — Partner Agreement & Privacy Policy (v2.1)</title>
+<title>ArkMed Global — ${ag.title}</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 820px; margin: 40px auto; padding: 0 24px; color: #0f172a; line-height: 1.65; }
   h1 { color: #0c2641; margin-bottom: 4px; }
@@ -71,20 +35,22 @@ export default function PartnerAgreementPage() {
 </style>
 </head>
 <body>
-  <h1>ArkMed Global — Partner Agreement &amp; Privacy Policy</h1>
-  <div class="meta">Document Reference: ARK-LEGAL-2026-V2.1 · Effective Date: 2026 · Headquarters: Baku, Azerbaijan</div>
-  ${AGREEMENT_SECTIONS.map(
-    (s) =>
-      `<h2>${s.num}. ${s.title}</h2>${s.body.map((p) => `<p>${p}</p>`).join("")}`
-  ).join("\n  ")}
-  <div class="footer">ArkMed Global Healthcare Coordination · Electronic Acceptance &amp; Digital Signature Sample Copy</div>
+  <h1>ArkMed Global — ${ag.title}</h1>
+  <div class="meta">ARK-LEGAL-2026-V2.1 · ${ag.footerLeft}</div>
+  ${ag.sections
+    .map(
+      (s) =>
+        `<h2>${s.num}. ${s.title}</h2>${s.body.map((p) => `<p>${p}</p>`).join("")}`
+    )
+    .join("\n  ")}
+  <div class="footer">${ag.footerLeft} · ${ag.footerRight}</div>
 </body>
 </html>`;
     const blob = new Blob([html], { type: "text/html;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "ArkMed-Partner-Agreement-and-Privacy-Policy.html";
+    a.download = `ArkMed-Partner-Agreement-${lang.toUpperCase()}.html`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -100,17 +66,18 @@ export default function PartnerAgreementPage() {
           className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-ark-900 shadow-xs transition-colors hover:border-sea-400 hover:bg-sea-50"
         >
           <ArrowLeft className="h-3.5 w-3.5 text-sea-600" />
-          Back to ArkMed Network
+          {ag.backToNetwork}
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
+          <LanguageSwitcher lang={lang} setLang={setLang} />
           <button
             type="button"
             onClick={handleDownloadFile}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sea-300 bg-sea-50 px-4 py-2 text-xs font-bold text-sea-800 transition-colors hover:bg-sea-100"
           >
             <Download className="h-3.5 w-3.5" />
-            Download Copy (.html)
+            {ag.downloadCopy}
           </button>
           <button
             type="button"
@@ -118,7 +85,7 @@ export default function PartnerAgreementPage() {
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ark-950 px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-sea-600"
           >
             <Printer className="h-3.5 w-3.5" />
-            Print / Save PDF
+            {ag.printPdf}
           </button>
         </div>
       </div>
@@ -139,10 +106,10 @@ export default function PartnerAgreementPage() {
               </div>
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-sea-300 print:text-sea-700">
-                  ArkMed Global · Official Sample Document
+                  {ag.eyebrow}
                 </p>
                 <h1 className="mt-0.5 text-xl font-extrabold sm:text-2xl">
-                  Partner Agreement &amp; Privacy Policy
+                  {ag.title}
                 </h1>
               </div>
             </div>
@@ -152,14 +119,12 @@ export default function PartnerAgreementPage() {
             </span>
           </div>
           <p className="mt-4 max-w-2xl text-xs leading-relaxed text-slate-300 print:text-slate-600">
-            Applies to all Doctors, Clinics, and Hospitals registering on the
-            ArkMed Network. Please review carefully before signing electronically
-            in the registration form.
+            {ag.intro}
           </p>
         </div>
 
         <div className="space-y-7 px-8 py-8 sm:px-10 sm:py-10">
-          {AGREEMENT_SECTIONS.map((sec) => (
+          {ag.sections.map((sec) => (
             <section key={sec.num} className="space-y-2.5">
               <h2 className="flex items-center gap-2.5 text-base font-extrabold text-ark-900">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sea-100 font-mono text-xs font-black text-sea-800">
@@ -182,26 +147,18 @@ export default function PartnerAgreementPage() {
                 <ShieldCheck className="h-5 w-5" />
               </span>
               <div className="text-xs leading-relaxed text-slate-600">
-                <p className="font-extrabold text-ark-900">
-                  Electronic Acceptance &amp; Audit Trail
-                </p>
-                <p className="mt-1">
-                  Your digital acceptance checkbox, typed legal signature, and
-                  submission timestamp are recorded alongside your ArkMed Partner
-                  application in our secure database. You may close this tab and
-                  return to the registration form to sign and submit.
-                </p>
+                <p className="font-extrabold text-ark-900">{ag.auditTitle}</p>
+                <p className="mt-1">{ag.auditBody}</p>
               </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-5 text-[11px] text-slate-400">
-            <span>ArkMed Global Healthcare Coordination · Baku, Azerbaijan</span>
-            <span>Version 2.1 · Sample Partner Legal Agreement</span>
+            <span>{ag.footerLeft}</span>
+            <span>{ag.footerRight}</span>
           </div>
         </div>
       </article>
     </div>
   );
 }
-

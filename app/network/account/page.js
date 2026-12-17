@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Award,
-  BadgeCheck,
   Bookmark,
   CalendarCheck,
   CheckCircle2,
@@ -17,7 +16,6 @@ import {
   Globe2,
   Heart,
   History,
-  KeyRound,
   LogOut,
   Mail,
   MapPin,
@@ -35,11 +33,10 @@ import {
 
 import logoMarkLight from "../../../public/logo-mark-light.png";
 import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
+import { getPortalT } from "../../../lib/portalTranslations";
+import { NETWORK_TRANSLATIONS } from "../networkTranslations";
 import { LeaderboardTable } from "../../../components/LeaderboardModal";
-import {
-  POINT_RULES,
-  getCustomerTier,
-} from "../../../lib/gamification";
+import { POINT_RULES, getCustomerTier } from "../../../lib/gamification";
 import {
   COUNTRIES,
   fetchCustomerMe,
@@ -71,7 +68,7 @@ function formatDate(iso) {
   }
 }
 
-function PartnerMiniCard({ partner, onRemove, removeLabel }) {
+function PartnerMiniCard({ partner, pt, ntTypes, onRemove, removeLabel }) {
   const { avg, count } = getPartnerRating(partner);
   const flag = getCountryFlag(partner.country);
   return (
@@ -91,8 +88,8 @@ function PartnerMiniCard({ partner, onRemove, removeLabel }) {
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full bg-sea-50 px-2 py-0.5 text-[10px] font-bold capitalize text-sea-800">
-              {partner.type}
+            <span className="rounded-full bg-sea-50 px-2 py-0.5 text-[10px] font-bold text-sea-800">
+              {ntTypes[partner.type] || partner.type}
             </span>
             <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-600">
               <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
@@ -111,12 +108,12 @@ function PartnerMiniCard({ partner, onRemove, removeLabel }) {
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
         <Link
           href={`/network/${partner.slug}`}
           className="inline-flex items-center gap-1 rounded-full bg-ark-950 px-3.5 py-1.5 text-[11px] font-bold text-white hover:bg-sea-600"
         >
-          Open Profile
+          {pt.common.openProfile}
           <ArrowUpRight className="h-3 w-3" />
         </Link>
         <div className="flex items-center gap-2">
@@ -124,7 +121,7 @@ function PartnerMiniCard({ partner, onRemove, removeLabel }) {
             href={`/network/${partner.slug}#consult`}
             className="rounded-full border border-sea-300 bg-sea-50 px-3 py-1.5 text-[11px] font-bold text-sea-800 hover:bg-sea-100"
           >
-            Consult (+10 pts)
+            {pt.account.consultBtn}
           </Link>
           {onRemove && (
             <button
@@ -144,10 +141,16 @@ function PartnerMiniCard({ partner, onRemove, removeLabel }) {
 export default function CustomerAccountPage() {
   const store = useNetworkStore();
   const [lang, setLang] = useAppLang();
+  const pt = getPortalT(lang);
+  const at = pt.account;
+  const am = pt.authModal;
+  const lb = pt.leaderboard;
+  const ntTypes = (NETWORK_TRANSLATIONS[lang] || NETWORK_TRANSLATIONS.en)
+    .typeLabels;
+
   const [loading, setLoading] = useState(true);
   const [portal, setPortal] = useState(null);
 
-  // Auth form state
   const [authTab, setAuthTab] = useState("register");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -159,7 +162,6 @@ export default function CustomerAccountPage() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
 
-  // Dashboard tabs & edit form
   const [activeTab, setActiveTab] = useState("following");
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
@@ -263,8 +265,8 @@ export default function CustomerAccountPage() {
       setPassword("");
       showToast(
         authTab === "register"
-          ? `Welcome ${res.customer.name}! +${POINT_RULES.signup.points} pts awarded!`
-          : `Welcome back, ${res.customer.name}!`
+          ? `${am.welcomeToast} ${res.customer.name}! +${POINT_RULES.signup.points} ${am.awardedToast}`
+          : `${am.signedInAs} ${res.customer.name}!`
       );
     } catch (err) {
       setAuthError(err.message || "Could not authenticate.");
@@ -291,7 +293,7 @@ export default function CustomerAccountPage() {
         bio: editBio,
       });
       syncPortalState(res);
-      showToast("Personal profile updated!");
+      showToast(at.profileUpdatedToast);
     } catch (err) {
       showToast(err.message || "Could not update profile.");
     } finally {
@@ -314,16 +316,14 @@ export default function CustomerAccountPage() {
         <div className="text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-sea-400 border-t-transparent" />
           <p className="mt-3 text-xs font-semibold text-slate-300">
-            Loading your ArkMed profile...
+            {at.loading}
           </p>
         </div>
       </div>
     );
   }
 
-  /* ------------------------------------------------------------------------ */
-  /*  Customer Sign Up / Sign In View                                         */
-  /* ------------------------------------------------------------------------ */
+  /* Customer Sign Up / Sign In View */
   if (!customer) {
     return (
       <div className="min-h-screen bg-ark-950 px-4 py-8 font-sans text-white antialiased sm:px-6">
@@ -340,7 +340,7 @@ export default function CustomerAccountPage() {
               <span className="text-lg font-extrabold tracking-tight">
                 Ark<span className="text-sea-300">MED</span>{" "}
                 <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-                  Member
+                  {at.memberBadge}
                 </span>
               </span>
             </Link>
@@ -351,13 +351,12 @@ export default function CustomerAccountPage() {
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-white/10"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                ArkMed Network
+                {pt.common.arkmedNetwork}
               </Link>
             </div>
           </div>
 
           <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1.05fr_1fr]">
-            {/* Auth Card */}
             <motion.div
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
@@ -366,17 +365,13 @@ export default function CustomerAccountPage() {
             >
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/15 px-3 py-1 text-[11px] font-bold text-amber-200">
                 <Trophy className="h-3.5 w-3.5" />
-                ArkMed Customer Rewards &amp; Personal Profile
+                {at.heroPill}
               </span>
               <h1 className="mt-4 text-2xl font-extrabold sm:text-3xl">
-                {authTab === "register"
-                  ? "Create Your Customer Account"
-                  : "Sign In to Your Profile"}
+                {authTab === "register" ? at.createTitle : at.signInTitle}
               </h1>
               <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                Follow verified doctors &amp; hospitals, save favorites, request
-                direct medical consultations, and earn points on the ArkMed
-                Leaderboard.
+                {at.heroSub}
               </p>
 
               <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-white/10 p-1">
@@ -392,7 +387,7 @@ export default function CustomerAccountPage() {
                       : "text-slate-300 hover:text-white"
                   }`}
                 >
-                  Create Account (+{POINT_RULES.signup.points} pts)
+                  {am.tabRegister} (+{POINT_RULES.signup.points} {pt.common.pts})
                 </button>
                 <button
                   type="button"
@@ -406,7 +401,7 @@ export default function CustomerAccountPage() {
                       : "text-slate-300 hover:text-white"
                   }`}
                 >
-                  Sign In
+                  {am.tabLogin}
                 </button>
               </div>
 
@@ -414,14 +409,14 @@ export default function CustomerAccountPage() {
                 {authTab === "register" && (
                   <div>
                     <label className="text-[11px] font-bold text-slate-300">
-                      Full Name *
+                      {am.fullName}
                     </label>
                     <input
                       type="text"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g., Leyla Aliyeva"
+                      placeholder={am.fullNamePh}
                       className="mt-1 w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
                     />
                   </div>
@@ -429,21 +424,21 @@ export default function CustomerAccountPage() {
 
                 <div>
                   <label className="text-[11px] font-bold text-slate-300">
-                    Email Address *
+                    {am.email}
                   </label>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@email.com"
+                    placeholder={am.emailPh}
                     className="mt-1 w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
                   />
                 </div>
 
                 <div>
                   <label className="text-[11px] font-bold text-slate-300">
-                    Password *
+                    {am.password}
                   </label>
                   <div className="relative mt-1">
                     <input
@@ -452,13 +447,17 @@ export default function CustomerAccountPage() {
                       minLength={6}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Minimum 6 characters"
-                      className="w-full rounded-xl border border-white/15 bg-white/10 py-2.5 pl-3.5 pr-10 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
+                      placeholder={
+                        authTab === "register"
+                          ? am.passwordPhRegister
+                          : am.passwordPhLogin
+                      }
+                      className="w-full rounded-xl border border-white/15 bg-white/10 py-2.5 pe-10 ps-3.5 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPwd((v) => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-white"
+                      className="absolute end-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-white"
                     >
                       {showPwd ? (
                         <EyeOff className="h-4 w-4" />
@@ -473,7 +472,7 @@ export default function CustomerAccountPage() {
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div>
                       <label className="text-[11px] font-bold text-slate-300">
-                        Phone
+                        {am.phoneOpt}
                       </label>
                       <input
                         type="tel"
@@ -485,7 +484,7 @@ export default function CustomerAccountPage() {
                     </div>
                     <div>
                       <label className="text-[11px] font-bold text-slate-300">
-                        Country
+                        {am.country}
                       </label>
                       <select
                         value={country}
@@ -501,7 +500,7 @@ export default function CustomerAccountPage() {
                     </div>
                     <div>
                       <label className="text-[11px] font-bold text-slate-300">
-                        City
+                        {am.city}
                       </label>
                       <input
                         type="text"
@@ -527,10 +526,10 @@ export default function CustomerAccountPage() {
                 >
                   <UserPlus className="h-4 w-4" />
                   {authBusy
-                    ? "Please wait..."
+                    ? am.pleaseWait
                     : authTab === "register"
-                    ? "Create Customer Account (+10 pts)"
-                    : "Sign In to My Account"}
+                    ? `${am.submitRegister} +${POINT_RULES.signup.points} ${pt.common.pts}`
+                    : am.submitLogin}
                 </button>
               </form>
             </motion.div>
@@ -540,10 +539,10 @@ export default function CustomerAccountPage() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-extrabold uppercase tracking-wider text-sea-600">
-                    ArkMed Gamification
+                    {at.gamificationEyebrow}
                   </p>
                   <h2 className="mt-0.5 text-lg font-extrabold text-ark-900">
-                    Community Leaderboard
+                    {at.communityLeaderboard}
                   </h2>
                 </div>
                 <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
@@ -553,12 +552,12 @@ export default function CustomerAccountPage() {
 
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {[
-                  { label: "Sign Up", pts: POINT_RULES.signup.points },
-                  { label: "Follow Doctor", pts: POINT_RULES.follow.points },
-                  { label: "Consultation", pts: POINT_RULES.consult.points },
-                  { label: "Save Partner", pts: POINT_RULES.save.points },
-                  { label: "Like Partner", pts: POINT_RULES.like.points },
-                  { label: "Write Review", pts: POINT_RULES.review.points },
+                  { label: lb.signUp, pts: POINT_RULES.signup.points },
+                  { label: lb.followDoctor, pts: POINT_RULES.follow.points },
+                  { label: lb.consultation, pts: POINT_RULES.consult.points },
+                  { label: lb.savePartner, pts: POINT_RULES.save.points },
+                  { label: lb.likePartner, pts: POINT_RULES.like.points },
+                  { label: lb.writeReview, pts: POINT_RULES.review.points },
                 ].map((r) => (
                   <div
                     key={r.label}
@@ -582,15 +581,16 @@ export default function CustomerAccountPage() {
     );
   }
 
-  /* ------------------------------------------------------------------------ */
-  /*  Authenticated Customer Personal Profile & Gamification Dashboard        */
-  /* ------------------------------------------------------------------------ */
+  /* Authenticated Customer Personal Profile & Gamification Dashboard */
   const tier = getCustomerTier(customer.points);
+  const tierName = pt.tiers[tier.id] || tier.name;
+  const nextTierName = tier.nextTier
+    ? pt.tiers[tier.nextTier.id] || tier.nextTier.name
+    : null;
   const flag = getCountryFlag(customer.country);
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans antialiased">
-      {/* Header */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ark-950 text-white shadow-lg">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link href="/network" className="flex items-center gap-2">
@@ -605,8 +605,8 @@ export default function CustomerAccountPage() {
               <span className="text-base font-extrabold tracking-tight">
                 Ark<span className="text-sea-300">MED</span>
               </span>
-              <span className="ml-2 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200">
-                My Profile
+              <span className="ms-2 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200">
+                {at.myProfileBadge}
               </span>
             </div>
           </Link>
@@ -619,7 +619,7 @@ export default function CustomerAccountPage() {
               className="inline-flex items-center gap-1.5 rounded-full border border-sea-400/40 bg-sea-500/15 px-3.5 py-1.5 text-xs font-bold text-sea-200 hover:bg-sea-500/25"
             >
               <Globe2 className="h-3.5 w-3.5" />
-              Explore Doctors
+              {at.exploreDoctors}
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
 
@@ -629,14 +629,13 @@ export default function CustomerAccountPage() {
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Sign Out
+              {pt.common.signOut}
             </button>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {/* Profile + Gamification Hero Card */}
         <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
           <div className="grid gap-6 bg-gradient-to-r from-ark-950 via-ark-900 to-sea-900 p-6 text-white sm:p-8 lg:grid-cols-[1.25fr_1fr]">
             <div className="flex items-start gap-4">
@@ -649,11 +648,11 @@ export default function CustomerAccountPage() {
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${tier.badgeCls}`}
                   >
                     <Award className="h-3 w-3" />
-                    {tier.name}
+                    {tierName}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200">
                     <Trophy className="h-3 w-3" />
-                    Rank #{customer.rank || 1}
+                    {pt.common.rank} #{customer.rank || 1}
                   </span>
                 </div>
                 <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
@@ -677,26 +676,27 @@ export default function CustomerAccountPage() {
               </div>
             </div>
 
-            {/* Gamification Points & Tier Progress Panel */}
             <div className="rounded-2xl border border-white/15 bg-white/[0.08] p-5 backdrop-blur-md">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-sea-200">
-                  ArkMed Reward Points
+                  {at.rewardPointsTitle}
                 </span>
                 <span className="inline-flex items-center gap-1 font-mono text-2xl font-black text-amber-300">
                   <Sparkles className="h-5 w-5" />
                   {customer.points}
-                  <span className="text-xs font-bold text-slate-300">pts</span>
+                  <span className="text-xs font-bold text-slate-300">
+                    {pt.common.pts}
+                  </span>
                 </span>
               </div>
 
               <div className="mt-3">
                 <div className="flex items-center justify-between text-[11px] text-slate-300">
-                  <span>{tier.name}</span>
+                  <span>{tierName}</span>
                   <span>
-                    {tier.nextTier
-                      ? `${tier.pointsToNext} pts to ${tier.nextTier.name}`
-                      : "Max Tier Reached!"}
+                    {nextTierName
+                      ? `${tier.pointsToNext} ${at.ptsToNext} ${nextTierName}`
+                      : at.maxTier}
                   </span>
                 </div>
                 <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/15">
@@ -709,10 +709,10 @@ export default function CustomerAccountPage() {
 
               <div className="mt-4 grid grid-cols-4 gap-2 text-center">
                 {[
-                  { label: "Following", val: followedPartners.length },
-                  { label: "Saved", val: savedPartners.length },
-                  { label: "Liked", val: likedPartners.length },
-                  { label: "Consults", val: inquiries.length },
+                  { label: at.statFollowing, val: followedPartners.length },
+                  { label: at.statSaved, val: savedPartners.length },
+                  { label: at.statLiked, val: likedPartners.length },
+                  { label: at.statConsults, val: inquiries.length },
                 ].map((stat) => (
                   <div
                     key={stat.label}
@@ -730,51 +730,72 @@ export default function CustomerAccountPage() {
             </div>
           </div>
 
-          {/* Points Rules Quick Reminder Strip */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-6 py-3 text-xs">
-            <span className="font-extrabold text-ark-900">
-              Earn more points:
-            </span>
+            <span className="font-extrabold text-ark-900">{at.earnMore}</span>
             <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
-              <span>Follow a doctor: <strong className="text-sea-700">+5 pts</strong></span>
-              <span>Request consultation: <strong className="text-emerald-700">+10 pts</strong></span>
-              <span>Save partner: <strong className="text-amber-700">+5 pts</strong></span>
-              <span>Like partner: <strong className="text-rose-600">+3 pts</strong></span>
-              <span>Write review: <strong className="text-indigo-700">+15 pts</strong></span>
+              <span>
+                {lb.followDoctor}:{" "}
+                <strong className="text-sea-700">
+                  +{POINT_RULES.follow.points} {pt.common.pts}
+                </strong>
+              </span>
+              <span>
+                {lb.consultation}:{" "}
+                <strong className="text-emerald-700">
+                  +{POINT_RULES.consult.points} {pt.common.pts}
+                </strong>
+              </span>
+              <span>
+                {lb.savePartner}:{" "}
+                <strong className="text-amber-700">
+                  +{POINT_RULES.save.points} {pt.common.pts}
+                </strong>
+              </span>
+              <span>
+                {lb.likePartner}:{" "}
+                <strong className="text-rose-600">
+                  +{POINT_RULES.like.points} {pt.common.pts}
+                </strong>
+              </span>
+              <span>
+                {lb.writeReview}:{" "}
+                <strong className="text-indigo-700">
+                  +{POINT_RULES.review.points} {pt.common.pts}
+                </strong>
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Section Tabs */}
         <div className="mt-7 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-4">
           {[
             {
               id: "following",
-              label: "Followed Doctors & Hospitals",
+              label: at.tabFollowing,
               icon: UserCheck,
               count: followedPartners.length,
             },
             {
               id: "saved",
-              label: "Saved & Liked",
+              label: at.tabSaved,
               icon: Bookmark,
               count: savedPartners.length + likedPartners.length,
             },
             {
               id: "consults",
-              label: "My Consultations",
+              label: at.tabConsults,
               icon: CalendarCheck,
               count: inquiries.length,
             },
             {
               id: "leaderboard",
-              label: "Leaderboard & Points",
+              label: at.tabLeaderboard,
               icon: Trophy,
               count: leaderboard.length,
             },
             {
               id: "settings",
-              label: "Profile Settings",
+              label: at.tabSettings,
               icon: Settings,
               count: null,
             },
@@ -810,24 +831,22 @@ export default function CustomerAccountPage() {
           })}
         </div>
 
-        {/* TAB 1: Followed Doctors & Hospitals */}
         {activeTab === "following" && (
           <div className="mt-6">
             {followedPartners.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
                 <Stethoscope className="mx-auto h-10 w-10 text-sea-400" />
                 <h3 className="mt-3 text-base font-extrabold text-ark-900">
-                  You aren&apos;t following any doctors or hospitals yet
+                  {at.emptyFollowingTitle}
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">
-                  Follow specialists on ArkMed Network to stay updated and earn{" "}
-                  <strong>+5 pts</strong> for each follow!
+                  {at.emptyFollowingSub}
                 </p>
                 <Link
                   href="/network"
                   className="mt-5 inline-flex items-center gap-2 rounded-full bg-ark-950 px-6 py-2.5 text-xs font-bold text-white hover:bg-sea-600"
                 >
-                  Explore ArkMed Network
+                  {pt.common.exploreNetwork}
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
@@ -837,7 +856,9 @@ export default function CustomerAccountPage() {
                   <PartnerMiniCard
                     key={p.id}
                     partner={p}
-                    removeLabel="Unfollow"
+                    pt={pt}
+                    ntTypes={ntTypes}
+                    removeLabel={at.unfollow}
                     onRemove={() => handleRemoveInteraction(p.id, "follow")}
                   />
                 ))}
@@ -846,18 +867,16 @@ export default function CustomerAccountPage() {
           </div>
         )}
 
-        {/* TAB 2: Saved & Liked */}
         {activeTab === "saved" && (
           <div className="mt-6 space-y-8">
             <div>
               <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-ark-900">
                 <Bookmark className="h-4 w-4 text-sea-600" />
-                Saved / Bookmarked Partners ({savedPartners.length})
+                {at.savedHeading} ({savedPartners.length})
               </h3>
               {savedPartners.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-xs text-slate-400">
-                  Bookmark doctors or clinics on ArkMed Network (+5 pts each) to
-                  compare them here.
+                  {at.emptySaved}
                 </p>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2">
@@ -865,7 +884,9 @@ export default function CustomerAccountPage() {
                     <PartnerMiniCard
                       key={p.id}
                       partner={p}
-                      removeLabel="Unsave"
+                      pt={pt}
+                      ntTypes={ntTypes}
+                      removeLabel={at.unsave}
                       onRemove={() => handleRemoveInteraction(p.id, "save")}
                     />
                   ))}
@@ -876,12 +897,11 @@ export default function CustomerAccountPage() {
             <div>
               <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-ark-900">
                 <Heart className="h-4 w-4 text-rose-500" />
-                Liked / Endorsed Partners ({likedPartners.length})
+                {at.likedHeading} ({likedPartners.length})
               </h3>
               {likedPartners.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-xs text-slate-400">
-                  Like partners you trust (+3 pts each) to build your favorites
-                  list.
+                  {at.emptyLiked}
                 </p>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2">
@@ -889,7 +909,9 @@ export default function CustomerAccountPage() {
                     <PartnerMiniCard
                       key={p.id}
                       partner={p}
-                      removeLabel="Unlike"
+                      pt={pt}
+                      ntTypes={ntTypes}
+                      removeLabel={at.unlike}
                       onRemove={() => handleRemoveInteraction(p.id, "like")}
                     />
                   ))}
@@ -899,24 +921,22 @@ export default function CustomerAccountPage() {
           </div>
         )}
 
-        {/* TAB 3: My Consultations */}
         {activeTab === "consults" && (
           <div className="mt-6 space-y-3">
             {inquiries.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
                 <CalendarCheck className="mx-auto h-10 w-10 text-emerald-400" />
                 <h3 className="mt-3 text-base font-extrabold text-ark-900">
-                  No consultation requests yet
+                  {at.emptyConsultsTitle}
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">
-                  Reach out to any doctor or hospital on ArkMed Network to book
-                  a review and earn <strong>+10 pts</strong>!
+                  {at.emptyConsultsSub}
                 </p>
                 <Link
                   href="/network"
                   className="mt-5 inline-flex items-center gap-2 rounded-full bg-ark-950 px-6 py-2.5 text-xs font-bold text-white hover:bg-sea-600"
                 >
-                  Browse Doctors &amp; Hospitals
+                  {at.browseDoctors}
                 </Link>
               </div>
             ) : (
@@ -936,7 +956,7 @@ export default function CustomerAccountPage() {
                           {inq.partnerName}
                         </span>
                         <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                          +10 pts earned
+                          {at.consultEarnedBadge}
                         </span>
                       </div>
                       <span className="text-xs text-slate-400">
@@ -952,7 +972,7 @@ export default function CustomerAccountPage() {
                           href={`/network/${partner.slug}`}
                           className="inline-flex items-center gap-1 text-xs font-bold text-sea-600 hover:underline"
                         >
-                          View {partner.name}
+                          {at.viewPartner} {partner.name}
                           <ArrowUpRight className="h-3.5 w-3.5" />
                         </Link>
                       </div>
@@ -964,21 +984,18 @@ export default function CustomerAccountPage() {
           </div>
         )}
 
-        {/* TAB 4: Leaderboard & Points Activity Log */}
         {activeTab === "leaderboard" && (
           <div className="mt-6 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
             <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-extrabold text-ark-900">
-                    ArkMed Community Leaderboard
+                    {lb.title}
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    Ranked by engagement points across doctors &amp; consultations
-                  </p>
+                  <p className="text-xs text-slate-500">{at.leaderboardSub}</p>
                 </div>
                 <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-800">
-                  Your Rank: #{customer.rank || 1}
+                  {lb.yourRank} #{customer.rank || 1}
                 </span>
               </div>
 
@@ -991,12 +1008,11 @@ export default function CustomerAccountPage() {
             <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
               <h3 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ark-900">
                 <History className="h-4 w-4 text-sea-600" />
-                Your Points Activity ({customer.points} pts)
+                {at.pointsActivity} ({customer.points} {pt.common.pts})
               </h3>
               {pointEvents.length === 0 ? (
                 <p className="py-8 text-center text-xs text-slate-400">
-                  Start following doctors or requesting consultations to see your
-                  points log here!
+                  {at.emptyActivity}
                 </p>
               ) : (
                 <div className="space-y-2.5">
@@ -1020,7 +1036,8 @@ export default function CustomerAccountPage() {
                             : "bg-slate-200 text-slate-600"
                         }`}
                       >
-                        {ev.points >= 0 ? `+${ev.points}` : ev.points} pts
+                        {ev.points >= 0 ? `+${ev.points}` : ev.points}{" "}
+                        {pt.common.pts}
                       </span>
                     </div>
                   ))}
@@ -1030,7 +1047,6 @@ export default function CustomerAccountPage() {
           </div>
         )}
 
-        {/* TAB 5: Profile Settings */}
         {activeTab === "settings" && (
           <form
             onSubmit={handleSaveProfile}
@@ -1038,13 +1054,13 @@ export default function CustomerAccountPage() {
           >
             <h3 className="flex items-center gap-2 text-base font-extrabold text-ark-900">
               <User className="h-4 w-4 text-sea-600" />
-              Personal Profile Settings
+              {at.settingsTitle}
             </h3>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-[11px] font-bold text-slate-600">
-                  Full Name *
+                  {am.fullName}
                 </label>
                 <input
                   type="text"
@@ -1056,15 +1072,15 @@ export default function CustomerAccountPage() {
               </div>
               <div>
                 <label className="text-[11px] font-bold text-slate-600">
-                  Phone / WhatsApp
+                  {am.phoneOpt}
                 </label>
                 <div className="relative mt-1">
-                  <Phone className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Phone className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <input
                     type="tel"
                     value={editPhone}
                     onChange={(e) => setEditPhone(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-9 pr-3.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pe-3.5 ps-9 text-xs outline-none focus:border-sea-500 focus:bg-white"
                   />
                 </div>
               </div>
@@ -1073,7 +1089,7 @@ export default function CustomerAccountPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-[11px] font-bold text-slate-600">
-                  Country
+                  {am.country}
                 </label>
                 <select
                   value={editCountry}
@@ -1089,7 +1105,7 @@ export default function CustomerAccountPage() {
               </div>
               <div>
                 <label className="text-[11px] font-bold text-slate-600">
-                  City
+                  {am.city}
                 </label>
                 <input
                   type="text"
@@ -1102,13 +1118,13 @@ export default function CustomerAccountPage() {
 
             <div>
               <label className="text-[11px] font-bold text-slate-600">
-                Personal Health Interests / Bio
+                {at.bioLabel}
               </label>
               <textarea
                 rows={3}
                 value={editBio}
                 onChange={(e) => setEditBio(e.target.value)}
-                placeholder="Share what specialties or destinations you are exploring..."
+                placeholder={at.bioPh}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
               />
             </div>
@@ -1119,20 +1135,19 @@ export default function CustomerAccountPage() {
               className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-ark-950 px-6 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-sea-600 disabled:opacity-60"
             >
               <Save className="h-3.5 w-3.5" />
-              {savingProfile ? "Saving..." : "Save Profile Changes"}
+              {savingProfile ? pt.common.saving : at.saveProfileBtn}
             </button>
           </form>
         )}
       </main>
 
-      {/* Toast */}
       <AnimatePresence>
         {toast && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-ark-950 px-5 py-3 text-xs font-bold text-white shadow-2xl"
+            className="fixed bottom-6 end-6 z-50 flex items-center gap-2 rounded-2xl bg-ark-950 px-5 py-3 text-xs font-bold text-white shadow-2xl"
           >
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             {toast}
@@ -1142,4 +1157,3 @@ export default function CustomerAccountPage() {
     </div>
   );
 }
-

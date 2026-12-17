@@ -15,8 +15,9 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
+import { useAppLang } from "../lib/langStore";
+import { getPortalT } from "../lib/portalTranslations";
 import {
-  AUTH_REQUIRED_MESSAGE,
   COUNTRIES,
   POINT_RULES,
   loginCustomer,
@@ -26,11 +27,15 @@ import {
 const EASE = [0.22, 1, 0.36, 1];
 
 export default function CustomerAuthModal({
-  warningMessage = AUTH_REQUIRED_MESSAGE,
+  warningMessage,
   initialTab = "register",
   onClose,
   onSuccess,
 }) {
+  const [lang] = useAppLang();
+  const pt = getPortalT(lang);
+  const am = pt.authModal;
+
   const [tab, setTab] = useState(initialTab);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -41,6 +46,9 @@ export default function CustomerAuthModal({
   const [showPwd, setShowPwd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  const resolvedWarning =
+    warningMessage === undefined ? am.warningDefault : warningMessage;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -92,12 +100,10 @@ export default function CustomerAuthModal({
             <div>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-sea-300">
                 <Trophy className="h-3.5 w-3.5 text-amber-300" />
-                ArkMed Customer Account &amp; Rewards
+                {am.eyebrow}
               </span>
               <h2 className="mt-1 text-lg font-extrabold sm:text-xl">
-                {tab === "register"
-                  ? "Create Your Free ArkMed Account"
-                  : "Sign In to Your ArkMed Account"}
+                {tab === "register" ? am.titleRegister : am.titleLogin}
               </h2>
             </div>
             <button
@@ -110,10 +116,10 @@ export default function CustomerAuthModal({
             </button>
           </div>
 
-          {warningMessage && (
+          {resolvedWarning && (
             <div className="mt-3.5 flex items-center gap-2.5 rounded-2xl border border-amber-400/45 bg-amber-400/15 px-3.5 py-2.5 text-xs font-bold text-amber-100">
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
-              <span>{warningMessage}</span>
+              <span>{resolvedWarning}</span>
             </div>
           )}
         </div>
@@ -133,7 +139,7 @@ export default function CustomerAuthModal({
                   : "text-slate-600 hover:text-ark-900"
               }`}
             >
-              Create Account (+{POINT_RULES.signup.points} pts)
+              {am.tabRegister} (+{POINT_RULES.signup.points} {pt.common.pts})
             </button>
             <button
               type="button"
@@ -147,7 +153,7 @@ export default function CustomerAuthModal({
                   : "text-slate-600 hover:text-ark-900"
               }`}
             >
-              Sign In
+              {am.tabLogin}
             </button>
           </div>
 
@@ -155,13 +161,19 @@ export default function CustomerAuthModal({
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sea-200/80 bg-sea-50/60 px-3.5 py-2.5 text-[11px] font-semibold text-ark-900">
             <span className="inline-flex items-center gap-1 font-extrabold text-sea-800">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              Earn Points:
+              {am.earnPoints}
             </span>
-            <span>Follow +{POINT_RULES.follow.points}</span>
-            <span>Save +{POINT_RULES.save.points}</span>
-            <span>Like +{POINT_RULES.like.points}</span>
+            <span>
+              {am.followPts} +{POINT_RULES.follow.points}
+            </span>
+            <span>
+              {am.savePts} +{POINT_RULES.save.points}
+            </span>
+            <span>
+              {am.likePts} +{POINT_RULES.like.points}
+            </span>
             <span className="font-extrabold text-emerald-700">
-              Consult +{POINT_RULES.consult.points}
+              {am.consultPts} +{POINT_RULES.consult.points}
             </span>
           </div>
 
@@ -169,17 +181,17 @@ export default function CustomerAuthModal({
             {tab === "register" && (
               <div>
                 <label className="text-[11px] font-bold text-slate-600">
-                  Full Name *
+                  {am.fullName}
                 </label>
                 <div className="relative mt-1">
-                  <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <User className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g., Leyla Aliyeva"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-9 pr-3.5 text-xs text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
+                    placeholder={am.fullNamePh}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pe-3.5 ps-9 text-xs text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
                   />
                 </div>
               </div>
@@ -187,27 +199,27 @@ export default function CustomerAuthModal({
 
             <div>
               <label className="text-[11px] font-bold text-slate-600">
-                Email Address *
+                {am.email}
               </label>
               <div className="relative mt-1">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@email.com"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-9 pr-3.5 text-xs text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
+                  placeholder={am.emailPh}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pe-3.5 ps-9 text-xs text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
                 />
               </div>
             </div>
 
             <div>
               <label className="text-[11px] font-bold text-slate-600">
-                Password *
+                {am.password}
               </label>
               <div className="relative mt-1">
-                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <KeyRound className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type={showPwd ? "text" : "password"}
                   required
@@ -216,15 +228,15 @@ export default function CustomerAuthModal({
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={
                     tab === "register"
-                      ? "Create password (min 6 characters)"
-                      : "Enter your password"
+                      ? am.passwordPhRegister
+                      : am.passwordPhLogin
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-9 pr-9 text-xs text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pe-9 ps-9 text-xs text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPwd((v) => !v)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-ark-900"
+                  className="absolute end-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-ark-900"
                 >
                   {showPwd ? (
                     <EyeOff className="h-4 w-4" />
@@ -239,22 +251,22 @@ export default function CustomerAuthModal({
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Phone (optional)
+                    {am.phoneOpt}
                   </label>
                   <div className="relative mt-1">
-                    <Phone className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <Phone className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                     <input
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+994 50..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-8 pr-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pe-2.5 ps-8 text-xs outline-none focus:border-sea-500 focus:bg-white"
                     />
                   </div>
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    Country
+                    {am.country}
                   </label>
                   <select
                     value={country}
@@ -270,7 +282,7 @@ export default function CustomerAuthModal({
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-600">
-                    City
+                    {am.city}
                   </label>
                   <input
                     type="text"
@@ -296,10 +308,10 @@ export default function CustomerAuthModal({
             >
               <UserPlus className="h-4 w-4 text-sea-300" />
               {busy
-                ? "Please wait..."
+                ? am.pleaseWait
                 : tab === "register"
-                ? "Create Customer Account & Claim +10 pts"
-                : "Sign In to My Account"}
+                ? `${am.submitRegister} +${POINT_RULES.signup.points} ${pt.common.pts}`
+                : am.submitLogin}
             </button>
           </form>
         </div>
@@ -307,4 +319,3 @@ export default function CustomerAuthModal({
     </motion.div>
   );
 }
-

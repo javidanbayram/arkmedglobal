@@ -48,6 +48,7 @@ export const TRANSLATIONS = {
       live: "24/7 Live",
       getStarted: "Get Started",
       mobileConcierge: "24/7 Global Concierge",
+      account: "Account",
     },
     hero: {
       badge: "Global Healthcare Opportunities",
@@ -404,6 +405,8 @@ export const TRANSLATIONS = {
       partnerClinicsLabel: "Partner clinics",
       tapPrompt: "Tap a dot or country to explore.",
       trustedBy: "Trusted by leading healthcare partners",
+      liveDirectory: "ArkMed Network · Live Verified Directory",
+      exploreNetwork: "Explore ArkMed Network",
       locations: {
         az: { country: "Azerbaijan", city: "Baku", focus: "Global HQ · Main Office & Operations Hub" },
         tr: { country: "Türkiye", city: "Istanbul", focus: "Medical Tourism & JCI Hospital Hub" },
@@ -566,6 +569,7 @@ export const TRANSLATIONS = {
       live: "24/7 Canlı",
       getStarted: "Başlayın",
       mobileConcierge: "24/7 Qlobal Konsyerj",
+      account: "Hesab",
     },
     hero: {
       badge: "Qlobal Səhiyyə İmkanları",
@@ -922,6 +926,8 @@ export const TRANSLATIONS = {
       partnerClinicsLabel: "Tərəfdaş klinikalar",
       tapPrompt: "Ətraflı məlumat üçün nöqtəyə və ya ölkəyə toxunun.",
       trustedBy: "Aparıcı səhiyyə tərəfdaşlarının seçimi",
+      liveDirectory: "ArkMed Network · Təsdiqlənmiş Canlı Kataloq",
+      exploreNetwork: "ArkMed Network-ü Kəşf Et",
       locations: {
         az: { country: "Azərbaycan", city: "Bakı", focus: "Baş Ofis · Qlobal İdarəetmə və Konsyerj Mərkəzi" },
         tr: { country: "Türkiyə", city: "İstanbul", focus: "Tibbi Turizm və JCI Xəstəxana Mərkəzi" },
@@ -1084,6 +1090,7 @@ export const TRANSLATIONS = {
       live: "24/7 Онлайн",
       getStarted: "Начать",
       mobileConcierge: "24/7 Глобальный консьерж",
+      account: "Аккаунт",
     },
     hero: {
       badge: "Возможности глобального здравоохранения",
@@ -1440,6 +1447,8 @@ export const TRANSLATIONS = {
       partnerClinicsLabel: "Клиник-партнеров",
       tapPrompt: "Нажмите на точку или страну, чтобы узнать детали.",
       trustedBy: "Нам доверяют ведущие медицинские партнеры",
+      liveDirectory: "ArkMed Network · Проверенный каталог",
+      exploreNetwork: "Перейти в ArkMed Network",
       locations: {
         az: { country: "Азербайджан", city: "Баку", focus: "Главный офис · Глобальный центр управления" },
         tr: { country: "Турция", city: "Стамбул", focus: "Медтуризм и хаб JCI-госпиталей" },
@@ -1602,6 +1611,7 @@ export const TRANSLATIONS = {
       live: "مباشر 24/7",
       getStarted: "ابدأ الآن",
       mobileConcierge: "كونسيرج عالمي 24/7",
+      account: "حسابي",
     },
     hero: {
       badge: "فرص الرعاية الصحية العالمية",
@@ -1958,6 +1968,8 @@ export const TRANSLATIONS = {
       partnerClinicsLabel: "العيادات الشريكة",
       tapPrompt: "اضغط على أي نقطة أو دولة لاستكشاف التفاصيل.",
       trustedBy: "موثوقون من قِبل أبرز شركاء الرعاية الصحية",
+      liveDirectory: "شبكة ArkMed · دليل الشركاء المعتمدين",
+      exploreNetwork: "استكشف شبكة ArkMed",
       locations: {
         az: { country: "أذربيجان", city: "باكو", focus: "المقر الرئيسي العالمي ومركز العمليات" },
         tr: { country: "تركيا", city: "إسطنبول", focus: "مركز السياحة العلاجية ومستشفيات JCI" },
