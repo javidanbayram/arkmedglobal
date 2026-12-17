@@ -9,23 +9,28 @@ const PROXY_FILE = path.join(ROOT, "proxy.js");
 const PROXY_BAK = path.join(ROOT, ".cpanel-tmp-proxy.js");
 const OUT_DIR = path.join(ROOT, "out");
 
-const HTACCESS = `Options -MultiViews
+const HTACCESS = `Options -MultiViews -Indexes
+DirectorySlash Off
 RewriteEngine On
 RewriteBase /
 
-# Serve existing files and folders directly
-RewriteCond %{REQUEST_FILENAME} -f [OR]
-RewriteCond %{REQUEST_FILENAME} -d
+# 1. Serve existing files directly (JS, CSS, images, HTML, etc.)
+RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 
-# Clean static HTML routes (e.g. /network -> /network.html or /network/index.html)
-RewriteCond %{REQUEST_FILENAME}.html -f
-RewriteRule ^(.*)$ $1.html [L]
+# 2. Root path -> index.html
+RewriteRule ^$ /index.html [L]
 
-# Dynamic newly-approved partner profiles (/network/<any-new-slug>) -> client profile shell
+# 3. Clean URLs (strip optional trailing slash) -> matching .html file
+#    Handles /network, /network/, /admin, /partner, /account, /network/admin, etc.
+#    even when a folder with the same name exists!
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^(.+?)/?$ /$1.html [L]
+
+# 4. Dynamic newly-approved partner profiles (/network/<any-new-slug>) -> profile shell
 RewriteRule ^network/([^/]+)/?$ /network/leylamammadova.html [L]
 
-# Fallback 404
+# 5. Custom 404 fallback
 ErrorDocument 404 /404.html
 `;
 

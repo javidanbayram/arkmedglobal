@@ -40,6 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# cpanel export archive
+arkmed-cpanel-public_html.zip
+
 # persistent runtime database, WAL files, automatic backups & session secret
 # (untracked so future git pull / code updates NEVER overwrite live user or partner data)
 database/.session-secret
