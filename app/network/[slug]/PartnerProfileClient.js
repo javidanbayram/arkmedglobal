@@ -36,6 +36,8 @@ import {
   Stethoscope,
   Tag,
   ThumbsUp,
+  Trophy,
+  User,
   UserCheck,
   UserPlus,
   Users,
@@ -45,8 +47,12 @@ import {
 import logoMark from "../../../public/logo-mark.png";
 import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
 import { NETWORK_TRANSLATIONS } from "../networkTranslations";
+import CustomerAuthModal from "../../../components/CustomerAuthModal";
+import LeaderboardModal from "../../../components/LeaderboardModal";
 import {
+  AUTH_REQUIRED_MESSAGE,
   COVER_THEMES,
+  POINT_RULES,
   addPartnerReview,
   findPartnerBySlug,
   getCountryFlag,
@@ -115,6 +121,25 @@ export default function PartnerProfileClient({ slug }) {
 
   const [lightboxImg, setLightboxImg] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [authModalState, setAuthModalState] = useState(null);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [toast, setToast] = useState("");
+
+  const customer = store.customer || null;
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3200);
+  };
+
+  const requireCustomerAuth = () => {
+    if (customer) return true;
+    setAuthModalState({
+      warningMessage: AUTH_REQUIRED_MESSAGE,
+      initialTab: "register",
+    });
+    return false;
+  };
 
   const activePartners = useMemo(
     () => (store.partners || []).filter((p) => p.active !== false),
@@ -211,37 +236,125 @@ export default function PartnerProfileClient({ slug }) {
     setTimeout(() => setCopied(false), 2400);
   };
 
+  const handleFollowClick = async () => {
+    if (!requireCustomerAuth()) return;
+    try {
+      const res = await toggleFollowPartner(partner.id);
+      if (res?.active) {
+        showToast(`+${POINT_RULES.follow.points} pts! Following ${partner.name}`);
+      } else {
+        showToast(`Unfollowed ${partner.name}`);
+      }
+    } catch (err) {
+      if (err.code === "CUSTOMER_AUTH_REQUIRED") {
+        setAuthModalState({
+          warningMessage: AUTH_REQUIRED_MESSAGE,
+          initialTab: "register",
+        });
+      }
+    }
+  };
+
+  const handleLikeClick = async () => {
+    if (!requireCustomerAuth()) return;
+    try {
+      const res = await toggleLikePartner(partner.id);
+      if (res?.active) {
+        showToast(`+${POINT_RULES.like.points} pts! Liked ${partner.name}`);
+      } else {
+        showToast(`Removed like from ${partner.name}`);
+      }
+    } catch (err) {
+      if (err.code === "CUSTOMER_AUTH_REQUIRED") {
+        setAuthModalState({
+          warningMessage: AUTH_REQUIRED_MESSAGE,
+          initialTab: "register",
+        });
+      }
+    }
+  };
+
+  const handleBookmarkClick = async () => {
+    if (!requireCustomerAuth()) return;
+    try {
+      const res = await toggleBookmarkPartner(partner.id);
+      if (res?.active) {
+        showToast(`+${POINT_RULES.save.points} pts! Saved ${partner.name}`);
+      } else {
+        showToast(`Removed ${partner.name} from saved`);
+      }
+    } catch (err) {
+      if (err.code === "CUSTOMER_AUTH_REQUIRED") {
+        setAuthModalState({
+          warningMessage: AUTH_REQUIRED_MESSAGE,
+          initialTab: "register",
+        });
+      }
+    }
+  };
+
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
+    if (!requireCustomerAuth()) return;
     if (!reviewComment.trim()) return;
-    await addPartnerReview(partner.id, {
-      author: reviewAuthor || "Verified Patient",
-      rating: reviewRating,
-      procedure: reviewProcedure || partner.specialty,
-      comment: reviewComment,
-    });
-    setReviewAuthor("");
-    setReviewProcedure("");
-    setReviewComment("");
-    setReviewRating(5);
-    setReviewSuccess(true);
-    setTimeout(() => setReviewSuccess(false), 3000);
+    try {
+      const created = await addPartnerReview(partner.id, {
+        author: reviewAuthor || customer?.name || "Verified Patient",
+        rating: reviewRating,
+        procedure: reviewProcedure || partner.specialty,
+        comment: reviewComment,
+      });
+      setReviewAuthor("");
+      setReviewProcedure("");
+      setReviewComment("");
+      setReviewRating(5);
+      setReviewSuccess(true);
+      if (created?.pointsAwarded) {
+        showToast(`+${created.pointsAwarded} pts! Thanks for your review!`);
+      }
+      setTimeout(() => setReviewSuccess(false), 3000);
+    } catch (err) {
+      if (err.code === "CUSTOMER_AUTH_REQUIRED") {
+        setAuthModalState({
+          warningMessage: AUTH_REQUIRED_MESSAGE,
+          initialTab: "register",
+        });
+      }
+    }
   };
 
   const handleConsultSubmit = async (e) => {
     e.preventDefault();
-    if (!consultName.trim() || !consultEmail.trim()) return;
-    const inq = await submitConsultationInquiry(partner, {
-      patientName: consultName,
-      email: consultEmail,
-      phone: consultPhone,
-      message: consultMessage,
-    });
-    if (inq) setConsultSentId(inq.id);
-    setConsultName("");
-    setConsultEmail("");
-    setConsultPhone("");
-    setConsultMessage("");
+    if (!requireCustomerAuth()) return;
+    const finalName = (consultName || customer?.name || "").trim();
+    const finalEmail = (consultEmail || customer?.email || "").trim();
+    const finalPhone = (consultPhone || customer?.phone || "").trim();
+    if (!finalName || !finalEmail) return;
+    try {
+      const inq = await submitConsultationInquiry(partner, {
+        patientName: finalName,
+        email: finalEmail,
+        phone: finalPhone,
+        message: consultMessage,
+      });
+      if (inq) {
+        setConsultSentId(inq.id);
+        showToast(
+          `+${inq.pointsAwarded || POINT_RULES.consult.points} pts! Consultation request sent to ${partner.name}!`
+        );
+      }
+      setConsultName("");
+      setConsultEmail("");
+      setConsultPhone("");
+      setConsultMessage("");
+    } catch (err) {
+      if (err.code === "CUSTOMER_AUTH_REQUIRED") {
+        setAuthModalState({
+          warningMessage: AUTH_REQUIRED_MESSAGE,
+          initialTab: "register",
+        });
+      }
+    }
   };
 
   const whatsappDigits = (partner.phone || "").replace(/[^\d]/g, "");
@@ -297,6 +410,46 @@ export default function PartnerProfileClient({ slug }) {
                 </>
               )}
             </button>
+
+            <button
+              type="button"
+              onClick={() => setLeaderboardOpen(true)}
+              className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 md:inline-flex"
+            >
+              <Trophy className="h-3.5 w-3.5 text-amber-600" />
+              <span>Leaderboard</span>
+            </button>
+
+            {customer ? (
+              <Link
+                href="/account"
+                className="inline-flex items-center gap-1.5 rounded-full border border-sea-300 bg-sea-50 px-3 py-1.5 text-xs font-extrabold text-ark-900 hover:bg-sea-100"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ark-950 text-[9px] font-black text-sea-300">
+                  {getInitials(customer.name)}
+                </span>
+                <span className="hidden sm:inline">
+                  {customer.name.split(" ")[0]}
+                </span>
+                <span className="rounded-full bg-amber-400/25 px-1.5 py-0.5 font-mono text-[10px] font-black text-amber-800">
+                  {customer.points} pts
+                </span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  setAuthModalState({
+                    warningMessage: "",
+                    initialTab: "register",
+                  })
+                }
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sea-300 bg-sea-50 px-3 py-1.5 text-xs font-bold text-sea-800 hover:bg-sea-100"
+              >
+                <User className="h-3.5 w-3.5 text-sea-600" />
+                <span className="hidden sm:inline">My Account</span>
+              </button>
+            )}
 
             <LanguageSwitcher lang={lang} setLang={setLang} />
           </div>
@@ -454,7 +607,7 @@ export default function PartnerProfileClient({ slug }) {
             <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
               <button
                 type="button"
-                onClick={() => toggleLikePartner(partner.id)}
+                onClick={handleLikeClick}
                 className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-bold transition-all ${
                   liked
                     ? "border-rose-200 bg-rose-50 text-rose-600"
@@ -467,7 +620,7 @@ export default function PartnerProfileClient({ slug }) {
 
               <button
                 type="button"
-                onClick={() => toggleFollowPartner(partner.id)}
+                onClick={handleFollowClick}
                 className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold shadow-sm transition-all ${
                   followed
                     ? "border border-sea-300 bg-sea-50 text-sea-700"
@@ -489,7 +642,7 @@ export default function PartnerProfileClient({ slug }) {
 
               <button
                 type="button"
-                onClick={() => toggleBookmarkPartner(partner.id)}
+                onClick={handleBookmarkClick}
                 aria-label="Save partner"
                 className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-all ${
                   bookmarked
@@ -563,6 +716,12 @@ export default function PartnerProfileClient({ slug }) {
           <div className="mt-7 grid gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2 lg:grid-cols-4">
             <a
               href="#consult"
+              onClick={(e) => {
+                if (!customer) {
+                  e.preventDefault();
+                  requireCustomerAuth();
+                }
+              }}
               className="group flex items-center justify-between rounded-2xl bg-ark-950 px-5 py-4 text-white shadow-lg shadow-ark-950/15 transition-all hover:-translate-y-0.5 hover:bg-sea-600"
             >
               <div className="flex items-center gap-3">
@@ -1065,10 +1224,15 @@ export default function PartnerProfileClient({ slug }) {
               ) : (
                 <form onSubmit={handleConsultSubmit} className="space-y-3.5">
                   <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-sea-400/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-sea-300">
                       <Sparkles className="h-3 w-3" />
                       {partner.consultationFee}
                     </span>
+                    <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-200">
+                      +{POINT_RULES.consult.points} pts reward
+                    </span>
+                  </div>
                     <h3 className="mt-2.5 text-lg font-extrabold">
                       {nt.profile.requestConsultWith} {partner.name}
                     </h3>
@@ -1080,7 +1244,7 @@ export default function PartnerProfileClient({ slug }) {
                   <input
                     type="text"
                     required
-                    value={consultName}
+                    value={consultName !== "" ? consultName : customer?.name || ""}
                     onChange={(e) => setConsultName(e.target.value)}
                     placeholder={nt.profile.fullName}
                     className="w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
@@ -1088,14 +1252,14 @@ export default function PartnerProfileClient({ slug }) {
                   <input
                     type="email"
                     required
-                    value={consultEmail}
+                    value={consultEmail !== "" ? consultEmail : customer?.email || ""}
                     onChange={(e) => setConsultEmail(e.target.value)}
                     placeholder={nt.profile.emailAddress}
                     className="w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
                   />
                   <input
                     type="tel"
-                    value={consultPhone}
+                    value={consultPhone !== "" ? consultPhone : customer?.phone || ""}
                     onChange={(e) => setConsultPhone(e.target.value)}
                     placeholder={nt.profile.phoneWhatsapp}
                     className="w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
@@ -1182,6 +1346,56 @@ export default function PartnerProfileClient({ slug }) {
           </section>
         )}
       </main>
+
+      {/* Toast Notification */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed right-5 top-20 z-50 flex items-center gap-2 rounded-2xl border border-sea-300/40 bg-ark-950 px-4 py-3 text-xs font-semibold text-white shadow-xl"
+          >
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Customer Auth Gate Modal */}
+      <AnimatePresence>
+        {authModalState && (
+          <CustomerAuthModal
+            warningMessage={authModalState.warningMessage}
+            initialTab={authModalState.initialTab}
+            onClose={() => setAuthModalState(null)}
+            onSuccess={(res, mode) =>
+              showToast(
+                mode === "register"
+                  ? `Welcome ${res.customer.name}! +${POINT_RULES.signup.points} pts awarded!`
+                  : `Signed in as ${res.customer.name} (${res.customer.points} pts)`
+              )
+            }
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Leaderboard Modal */}
+      <AnimatePresence>
+        {leaderboardOpen && (
+          <LeaderboardModal
+            leaderboard={store.leaderboard || []}
+            customer={customer}
+            onClose={() => setLeaderboardOpen(false)}
+            onOpenAuth={() =>
+              setAuthModalState({
+                warningMessage: "",
+                initialTab: "register",
+              })
+            }
+          />
+        )}
+      </AnimatePresence>
 
       {/* Gallery Lightbox */}
       <AnimatePresence>

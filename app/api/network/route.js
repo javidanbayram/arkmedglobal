@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getFullNetworkState, resetDatabaseToSeed } from "../../../lib/db";
 import {
+  getCustomerSessionFromRequest,
   getPartnerSessionFromRequest,
   isSuperAdminRequest,
 } from "../../../lib/auth";
@@ -12,9 +13,11 @@ export async function GET(request) {
   try {
     const isSuperAdmin = isSuperAdminRequest(request);
     const partnerSession = getPartnerSessionFromRequest(request);
+    const customerSession = getCustomerSessionFromRequest(request);
     const state = getFullNetworkState({
       isSuperAdmin,
       partnerId: partnerSession?.partnerId || null,
+      customerId: customerSession?.customerId || null,
     });
     return NextResponse.json({
       ...state,
@@ -22,6 +25,8 @@ export async function GET(request) {
         isSuperAdmin,
         partnerId: partnerSession?.partnerId || null,
         partnerEmail: partnerSession?.email || null,
+        customerId: customerSession?.customerId || null,
+        customerEmail: customerSession?.email || null,
       },
     });
   } catch (err) {
@@ -45,7 +50,13 @@ export async function POST(request) {
       const state = resetDatabaseToSeed();
       return NextResponse.json({
         ...state,
-        auth: { isSuperAdmin: true, partnerId: null, partnerEmail: null },
+        auth: {
+          isSuperAdmin: true,
+          partnerId: null,
+          partnerEmail: null,
+          customerId: null,
+          customerEmail: null,
+        },
       });
     }
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });

@@ -11,7 +11,12 @@ function getNetworkSlugFromLocation() {
   const match = path.match(/\/network\/([^/]+)$/);
   if (!match) return null;
   const candidate = match[1];
-  if (candidate === "admin" || candidate === "partner" || candidate === "agreement") {
+  if (
+    candidate === "admin" ||
+    candidate === "partner" ||
+    candidate === "agreement" ||
+    candidate === "account"
+  ) {
     return null;
   }
   return candidate;

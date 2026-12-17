@@ -413,9 +413,18 @@ function Navbar() {
             </AnimatePresence>
           </div>
 
-          {/* Right actions: Language switcher + Live concierge badge + glowing CTA + mobile toggle */}
+          {/* Right actions: Language switcher + Customer Account + Live concierge badge + glowing CTA + mobile toggle */}
           <div className="flex shrink-0 items-center gap-1.5 xl:gap-2">
             <LanguageDropdown />
+
+            <Link
+              href="/account"
+              title="ArkMed Customer Account & Leaderboard"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1.5 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50"
+            >
+              <Users className="h-3.5 w-3.5 text-sea-600" />
+              <span className="hidden xl:inline">Account</span>
+            </Link>
 
             <a
               href="#contact"

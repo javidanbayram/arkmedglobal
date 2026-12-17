@@ -3,6 +3,7 @@
 import { useState, useMemo, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
@@ -39,7 +40,9 @@ import {
   Sparkles,
   Star,
   Stethoscope,
+  Trophy,
   Upload,
+  User,
   UserCheck,
   UserPlus,
   Users,
@@ -49,9 +52,13 @@ import {
 import logoMark from "../../public/logo-mark.png";
 import { LanguageSwitcher, useAppLang } from "../../lib/langStore";
 import { NETWORK_TRANSLATIONS } from "./networkTranslations";
+import CustomerAuthModal from "../../components/CustomerAuthModal";
+import LeaderboardModal from "../../components/LeaderboardModal";
 import {
+  AUTH_REQUIRED_MESSAGE,
   COUNTRIES,
   COVER_THEMES,
+  POINT_RULES,
   SPECIALTIES,
   getCountryFlag,
   getInitials,
@@ -165,6 +172,10 @@ function PartnerCard({
   compared,
   onToggleCompare,
   onShare,
+  onFollow,
+  onLike,
+  onBookmark,
+  onConsult,
 }) {
   const meta = TYPE_META[partner.type] || TYPE_META.doctor;
   const TypeIcon = meta.icon;
@@ -221,7 +232,7 @@ function PartnerCard({
             )}
             <button
               type="button"
-              onClick={() => toggleBookmarkPartner(partner.id)}
+              onClick={() => onBookmark(partner)}
               aria-label="Save partner"
               className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all ${
                 bookmarked
@@ -262,7 +273,7 @@ function PartnerCard({
           <div className="flex items-center gap-2 pt-3">
             <button
               type="button"
-              onClick={() => toggleFollowPartner(partner.id)}
+              onClick={() => onFollow(partner)}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                 followed
                   ? "border border-sea-300 bg-sea-50 text-sea-700"
@@ -401,7 +412,7 @@ function PartnerCard({
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => toggleLikePartner(partner.id)}
+                onClick={() => onLike(partner)}
                 className={`inline-flex cursor-pointer items-center gap-1 font-semibold transition-colors ${
                   liked
                     ? "text-rose-500"
@@ -444,13 +455,14 @@ function PartnerCard({
             >
               {nt.card.profileReviews}
             </Link>
-            <Link
-              href={`${profileHref}#consult`}
-              className="inline-flex items-center justify-center gap-1 rounded-xl bg-sea-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-sea-500"
+            <button
+              type="button"
+              onClick={() => onConsult(partner)}
+              className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-sea-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-sea-500"
             >
               <span>{nt.card.consult}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
+            </button>
           </div>
         </div>
       </div>
@@ -1642,6 +1654,7 @@ function ApplicationModal({ nt, onClose }) {
 /* -------------------------------------------------------------------------- */
 
 export default function ArkMedNetworkPage() {
+  const router = useRouter();
   const store = useNetworkStore();
   const [lang, setLang] = useAppLang();
   const nt = NETWORK_TRANSLATIONS[lang] || NETWORK_TRANSLATIONS.en;
@@ -1656,7 +1669,11 @@ export default function ArkMedNetworkPage() {
   const [applyOpen, setApplyOpen] = useState(false);
   const [compareIds, setCompareIds] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [authModalState, setAuthModalState] = useState(null); // { warningMessage, initialTab }
   const [toast, setToast] = useState("");
+
+  const customer = store.customer || null;
 
   const activePartners = useMemo(
     () => (store.partners || []).filter((p) => p.active !== false),
@@ -1755,7 +1772,78 @@ export default function ArkMedNetworkPage() {
 
   const showToast = (msg) => {
     setToast(msg);
-    setTimeout(() => setToast(""), 2800);
+    setTimeout(() => setToast(""), 3200);
+  };
+
+  const requireCustomerAuth = () => {
+    if (customer) return true;
+    setAuthModalState({
+      warningMessage: AUTH_REQUIRED_MESSAGE,
+      initialTab: "register",
+    });
+    return false;
+  };
+
+  const handleFollow = async (partner) => {
+    if (!requireCustomerAuth()) return;
+    try {
+      const res = await toggleFollowPartner(partner.id);
+      if (res?.active) {
+        showToast(`+${POINT_RULES.follow.points} pts! Following ${partner.name}`);
+      } else {
+        showToast(`Unfollowed ${partner.name} (-${POINT_RULES.follow.points} pts)`);
+      }
+    } catch (err) {
+      if (err.code === "CUSTOMER_AUTH_REQUIRED") {
+        setAuthModalState({
+          warningMessage: AUTH_REQUIRED_MESSAGE,
+          initialTab: "register",
+        });
+      }
+    }
+  };
+
+  const handleLike = async (partner) => {
+    if (!requireCustomerAuth()) return;
+    try {
+      const res = await toggleLikePartner(partner.id);
+      if (res?.active) {
+        showToast(`+${POINT_RULES.like.points} pts! Liked ${partner.name}`);
+      } else {
+        showToast(`Removed like from ${partner.name}`);
+      }
+    } catch (err) {
+      if (err.code === "CUSTOMER_AUTH_REQUIRED") {
+        setAuthModalState({
+          warningMessage: AUTH_REQUIRED_MESSAGE,
+          initialTab: "register",
+        });
+      }
+    }
+  };
+
+  const handleBookmark = async (partner) => {
+    if (!requireCustomerAuth()) return;
+    try {
+      const res = await toggleBookmarkPartner(partner.id);
+      if (res?.active) {
+        showToast(`+${POINT_RULES.save.points} pts! Saved ${partner.name} to your profile`);
+      } else {
+        showToast(`Removed ${partner.name} from saved list`);
+      }
+    } catch (err) {
+      if (err.code === "CUSTOMER_AUTH_REQUIRED") {
+        setAuthModalState({
+          warningMessage: AUTH_REQUIRED_MESSAGE,
+          initialTab: "register",
+        });
+      }
+    }
+  };
+
+  const handleConsult = (partner) => {
+    if (!requireCustomerAuth()) return;
+    router.push(`/network/${partner.slug}#consult`);
   };
 
   const handleToggleCompare = (id) => {
@@ -1831,22 +1919,63 @@ export default function ArkMedNetworkPage() {
             />
           </div>
 
-          {/* Right actions: Language Bar + Partner Portal + Apply to Join */}
-          <div className="flex shrink-0 items-center gap-2">
+          {/* Right actions: Language Bar + Leaderboard + Customer Account + Partner Login + Apply */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <LanguageSwitcher lang={lang} setLang={setLang} />
+
+            <button
+              type="button"
+              onClick={() => setLeaderboardOpen(true)}
+              title="ArkMed Community Leaderboard"
+              className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs font-bold text-amber-800 transition-colors hover:border-amber-300 hover:bg-amber-100"
+            >
+              <Trophy className="h-3.5 w-3.5 text-amber-600" />
+              <span className="hidden xl:inline">Leaderboard</span>
+            </button>
+
+            {customer ? (
+              <Link
+                href="/account"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-sea-300 bg-sea-50 px-3 py-1.5 text-xs font-extrabold text-ark-900 transition-colors hover:bg-sea-100"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ark-950 text-[9px] font-black text-sea-300">
+                  {getInitials(customer.name)}
+                </span>
+                <span className="hidden max-w-[90px] truncate sm:inline">
+                  {customer.name.split(" ")[0]}
+                </span>
+                <span className="rounded-full bg-amber-400/25 px-1.5 py-0.5 font-mono text-[10px] font-black text-amber-800">
+                  {customer.points} pts
+                </span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  setAuthModalState({
+                    warningMessage: "",
+                    initialTab: "register",
+                  })
+                }
+                className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-sea-300 bg-sea-50 px-3.5 py-2 text-xs font-bold text-sea-800 transition-colors hover:bg-sea-100"
+              >
+                <User className="h-3.5 w-3.5 text-sea-600" />
+                <span className="hidden sm:inline">My Account</span>
+              </button>
+            )}
 
             <Link
               href="/partner"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50"
+              className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50 md:inline-flex"
             >
               <LogIn className="h-3.5 w-3.5 text-sea-600" />
-              <span className="hidden sm:inline">Partner Login</span>
+              <span>Partner Login</span>
             </Link>
 
             <button
               type="button"
               onClick={() => setApplyOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-ark-950 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-ark-950/20 transition-all hover:bg-sea-600"
+              className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-ark-950 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-ark-950/20 transition-all hover:bg-sea-600"
             >
               <Plus className="h-3.5 w-3.5 text-sea-300" />
               <span>{nt.applyToJoin}</span>
@@ -1899,6 +2028,14 @@ export default function ArkMedNetworkPage() {
                 >
                   <Sparkles className="h-4 w-4" />
                   {nt.applyBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLeaderboardOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/15 px-5 py-2.5 text-xs font-extrabold text-amber-200 backdrop-blur-md transition-all hover:bg-amber-400/25 sm:text-sm"
+                >
+                  <Trophy className="h-4 w-4 text-amber-300" />
+                  Leaderboard &amp; Rewards
                 </button>
               </div>
             </div>
@@ -2135,6 +2272,10 @@ export default function ArkMedNetworkPage() {
                   compared={compareIds.includes(partner.id)}
                   onToggleCompare={handleToggleCompare}
                   onShare={handleShare}
+                  onFollow={handleFollow}
+                  onLike={handleLike}
+                  onBookmark={handleBookmark}
+                  onConsult={handleConsult}
                 />
               ))}
             </AnimatePresence>
@@ -2243,6 +2384,39 @@ export default function ArkMedNetworkPage() {
             onClose={() => setCompareOpen(false)}
             onRemove={(id) =>
               setCompareIds((prev) => prev.filter((item) => item !== id))
+            }
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {leaderboardOpen && (
+          <LeaderboardModal
+            leaderboard={store.leaderboard || []}
+            customer={customer}
+            onClose={() => setLeaderboardOpen(false)}
+            onOpenAuth={() =>
+              setAuthModalState({
+                warningMessage: "",
+                initialTab: "register",
+              })
+            }
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {authModalState && (
+          <CustomerAuthModal
+            warningMessage={authModalState.warningMessage}
+            initialTab={authModalState.initialTab}
+            onClose={() => setAuthModalState(null)}
+            onSuccess={(res, mode) =>
+              showToast(
+                mode === "register"
+                  ? `Welcome ${res.customer.name}! +${POINT_RULES.signup.points} pts awarded!`
+                  : `Signed in as ${res.customer.name} (${res.customer.points} pts)`
+              )
             }
           />
         )}
