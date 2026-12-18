@@ -3,6 +3,9 @@
 import CustomerAccountPage from "../network/account/page";
 
 export default function CustomerAccountRootPage() {
-  return <CustomerAccountPage />;
+  return (
+    <div className="network-theme">
+      <CustomerAccountPage />
+    </div>
+  );
 }
-

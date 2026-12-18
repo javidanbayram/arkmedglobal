@@ -14,8 +14,8 @@ import {
   X,
 } from "lucide-react";
 
-import logoMark from "../public/logo-mark.png";
-import logoMarkLight from "../public/logo-mark-light.png";
+import logoMark from "../public/network-logo-mark.png";
+import logoMarkLight from "../public/network-logo-mark-light.png";
 import { useAppLang } from "../lib/langStore";
 import { getPortalT } from "../lib/portalTranslations";
 
@@ -104,7 +104,7 @@ export function BrandedQrSvg({ url, size = 128, className = "" }) {
               width={1.04}
               height={1.04}
               rx={0.18}
-              fill="#0C2641"
+              fill="#1B397E"
             />
           ))}
         </svg>
@@ -183,24 +183,24 @@ export async function downloadBrandedQrCardPng(partner, url, footerText) {
   canvas.height = H;
   const ctx = canvas.getContext("2d");
 
-  // 1. Luxury Background
+  // 1. Luxury Royal Navy & Electric Cyan Background (ArkMED Network Brand)
   const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-  bgGrad.addColorStop(0, "#081A2E");
-  bgGrad.addColorStop(0.5, "#0C2641");
-  bgGrad.addColorStop(1, "#164852");
+  bgGrad.addColorStop(0, "#0B193B");
+  bgGrad.addColorStop(0.5, "#1B397E");
+  bgGrad.addColorStop(1, "#0B83BE");
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
   // Subtle ambient glow circles
   const glow1 = ctx.createRadialGradient(220, 200, 20, 220, 200, 420);
-  glow1.addColorStop(0, "rgba(114, 166, 168, 0.28)");
-  glow1.addColorStop(1, "rgba(114, 166, 168, 0)");
+  glow1.addColorStop(0, "rgba(18, 163, 228, 0.34)");
+  glow1.addColorStop(1, "rgba(18, 163, 228, 0)");
   ctx.fillStyle = glow1;
   ctx.fillRect(0, 0, W, H);
 
   const glow2 = ctx.createRadialGradient(W - 180, H - 220, 20, W - 180, H - 220, 460);
-  glow2.addColorStop(0, "rgba(86, 139, 141, 0.25)");
-  glow2.addColorStop(1, "rgba(86, 139, 141, 0)");
+  glow2.addColorStop(0, "rgba(56, 184, 240, 0.28)");
+  glow2.addColorStop(1, "rgba(56, 184, 240, 0)");
   ctx.fillStyle = glow2;
   ctx.fillRect(0, 0, W, H);
 
@@ -226,9 +226,9 @@ export async function downloadBrandedQrCardPng(partner, url, footerText) {
   // 3. Top Executive Header Band inside card
   const headerH = 220;
   const headerGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + headerH);
-  headerGrad.addColorStop(0, "#0C2641");
-  headerGrad.addColorStop(0.6, "#123454");
-  headerGrad.addColorStop(1, "#2A6B6E");
+  headerGrad.addColorStop(0, "#0B193B");
+  headerGrad.addColorStop(0.58, "#1B397E");
+  headerGrad.addColorStop(1, "#0B83BE");
   ctx.fillStyle = headerGrad;
   ctx.fillRect(cardX, cardY, cardW, headerH);
 
@@ -266,10 +266,10 @@ export async function downloadBrandedQrCardPng(partner, url, footerText) {
   ctx.font = "800 50px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
   ctx.fillStyle = "#FFFFFF";
   ctx.fillText(brandLeft, textX, textBaselineY);
-  ctx.fillStyle = "#98C2C4";
+  ctx.fillStyle = "#38C6FF";
   ctx.fillText(brandRight, textX + wLeft, textBaselineY);
   ctx.font = "700 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillStyle = "rgba(255,255,255,0.82)";
+  ctx.fillStyle = "rgba(255,255,255,0.86)";
   ctx.fillText(brandNet, textX + wLeft + wRight + 6, textBaselineY - 2);
 
   // Verified Partner Pill under header brand
@@ -281,12 +281,12 @@ export async function downloadBrandedQrCardPng(partner, url, footerText) {
   const pillX = Math.round((W - pillW) / 2);
   const pillY = cardY + 158;
   drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 20);
-  ctx.fillStyle = "rgba(152, 194, 196, 0.2)";
+  ctx.fillStyle = "rgba(56, 198, 255, 0.2)";
   ctx.fill();
-  ctx.strokeStyle = "rgba(152, 194, 196, 0.45)";
+  ctx.strokeStyle = "rgba(115, 206, 249, 0.55)";
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = "#D4ECEC";
+  ctx.fillStyle = "#D6F1FF";
   ctx.textAlign = "center";
   ctx.fillText(pillText, W / 2, pillY + 27);
 
@@ -305,7 +305,7 @@ export async function downloadBrandedQrCardPng(partner, url, footerText) {
   ctx.restore();
 
   drawRoundedRect(ctx, qrFrameX, qrFrameY, qrFrameSize, qrFrameSize, 42);
-  ctx.strokeStyle = "#CFE3E4";
+  ctx.strokeStyle = "#AEE3FF";
   ctx.lineWidth = 4;
   ctx.stroke();
 
@@ -318,7 +318,7 @@ export async function downloadBrandedQrCardPng(partner, url, footerText) {
   const qrOriginX = qrFrameX + pad;
   const qrOriginY = qrFrameY + pad;
 
-  ctx.fillStyle = "#0C2641";
+  ctx.fillStyle = "#1B397E";
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       if (!matrix.data[r * n + c]) continue;
@@ -344,7 +344,7 @@ export async function downloadBrandedQrCardPng(partner, url, footerText) {
   ctx.restore();
 
   drawRoundedRect(ctx, medX, medY, medSize, medSize, 28);
-  ctx.strokeStyle = "#98C2C4";
+  ctx.strokeStyle = "#73CEF9";
   ctx.lineWidth = 4;
   ctx.stroke();
 
@@ -369,7 +369,7 @@ export async function downloadBrandedQrCardPng(partner, url, footerText) {
 
   // 5. Doctor / Partner Full Name + Title + Handle below QR
   ctx.textAlign = "center";
-  ctx.fillStyle = "#0C2641";
+  ctx.fillStyle = "#1B397E";
   ctx.font = "800 46px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
   const nameLines = wrapCanvasText(ctx, partner.name, cardW - 140).slice(0, 2);
   let curY = qrFrameY + qrFrameSize + 86;
@@ -379,7 +379,7 @@ export async function downloadBrandedQrCardPng(partner, url, footerText) {
   }
 
   if (partner.title || partner.specialty) {
-    ctx.fillStyle = "#3D7375";
+    ctx.fillStyle = "#0B83BE";
     ctx.font = "600 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     const subText = [partner.title, partner.city].filter(Boolean).join(" · ");
     ctx.fillText(subText.slice(0, 62), W / 2, curY + 6);
@@ -395,13 +395,13 @@ export async function downloadBrandedQrCardPng(partner, url, footerText) {
   const handleY = Math.min(curY + 14, cardY + cardH - 130);
 
   drawRoundedRect(ctx, handleX, handleY, handleW, handleH, 26);
-  ctx.fillStyle = "#EDF6F6";
+  ctx.fillStyle = "#EDF9FF";
   ctx.fill();
-  ctx.strokeStyle = "#B9D8DA";
+  ctx.strokeStyle = "#AEE3FF";
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = "#0C2641";
+  ctx.fillStyle = "#1B397E";
   ctx.fillText(handleText, W / 2, handleY + 34);
 
   // Bottom Scan Hint

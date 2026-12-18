@@ -32,6 +32,33 @@
   --color-sea-950: #182a2d;
 }
 
+/* ArkMED NETWORK scoped brand palette — sampled from the new Network logo (#1b397e & #12a3e4) */
+.network-theme {
+  --color-ark-50: #eef3fc;
+  --color-ark-100: #d9e4f8;
+  --color-ark-200: #b5ccf1;
+  --color-ark-300: #85ace7;
+  --color-ark-400: #5083d8;
+  --color-ark-500: #2e60bd;
+  --color-ark-600: #224aa0;
+  --color-ark-700: #1e408f;
+  --color-ark-800: #1b397e;
+  --color-ark-900: #142c63;
+  --color-ark-950: #0b193b;
+
+  --color-sea-50: #edf9ff;
+  --color-sea-100: #d6f1ff;
+  --color-sea-200: #aee3ff;
+  --color-sea-300: #73cef9;
+  --color-sea-400: #38b8f0;
+  --color-sea-500: #12a3e4;
+  --color-sea-600: #0b83be;
+  --color-sea-700: #0c6999;
+  --color-sea-800: #10577e;
+  --color-sea-900: #124869;
+  --color-sea-950: #0b2d44;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

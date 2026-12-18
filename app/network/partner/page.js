@@ -40,7 +40,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-import logoMarkLight from "../../../public/logo-mark-light.png";
+import logoMarkLight from "../../../public/network-logo-mark-light.png";
 import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
 import { getPortalT } from "../../../lib/portalTranslations";
 import { NETWORK_TRANSLATIONS } from "../networkTranslations";

@@ -1,4 +1,11 @@
 "use client";
 
-export { default } from "../network/admin/page";
+import NetworkAdminPage from "../network/admin/page";
 
+export default function AdminRootPage() {
+  return (
+    <div className="network-theme">
+      <NetworkAdminPage />
+    </div>
+  );
+}

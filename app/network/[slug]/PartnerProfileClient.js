@@ -45,7 +45,7 @@ import {
   X,
 } from "lucide-react";
 
-import logoMark from "../../../public/logo-mark.png";
+import logoMark from "../../../public/network-logo-mark.png";
 import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
 import { NETWORK_TRANSLATIONS } from "../networkTranslations";
 import { getPortalT } from "../../../lib/portalTranslations";

@@ -9,7 +9,7 @@ import {
   Printer,
   ShieldCheck,
 } from "lucide-react";
-import logoMark from "../../../public/logo-mark.png";
+import logoMark from "../../../public/network-logo-mark.png";
 import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
 import { getPortalT } from "../../../lib/portalTranslations";
 
@@ -27,9 +27,9 @@ export default function PartnerAgreementPage() {
 <title>ArkMed Global — ${ag.title}</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 820px; margin: 40px auto; padding: 0 24px; color: #0f172a; line-height: 1.65; }
-  h1 { color: #0c2641; margin-bottom: 4px; }
-  .meta { color: #475569; font-size: 13px; margin-bottom: 28px; border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; }
-  h2 { color: #0c2641; margin-top: 26px; font-size: 17px; }
+  h1 { color: #1b397e; margin-bottom: 4px; }
+  .meta { color: #0b83be; font-size: 13px; margin-bottom: 28px; border-bottom: 1px solid #d6f1ff; padding-bottom: 16px; }
+  h2 { color: #1b397e; margin-top: 26px; font-size: 17px; }
   p { font-size: 14px; color: #334155; }
   .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; }
 </style>
