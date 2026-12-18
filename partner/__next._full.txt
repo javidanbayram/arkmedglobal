@@ -1,0 +1,37 @@
+1:"$Sreact.fragment"
+2:"/arkmedglobal/_next/static/chunks/1ua2kfq9s-me6.js"
+3:I[39756,["$2"],"default"]
+4:I[37457,["$2"],"default"]
+5:"/arkmedglobal/_next/static/chunks/3ea3u7xkjw38u.js"
+6:"/arkmedglobal/_next/static/chunks/39qbz3-5hfawn.js"
+7:"/arkmedglobal/_next/static/chunks/35mf9u1yh1jz-.js"
+8:"/arkmedglobal/_next/static/chunks/3d785fsd50_cg.js"
+9:"/arkmedglobal/_next/static/chunks/41pwa41km-l7-.js"
+a:"/arkmedglobal/_next/static/chunks/3zdehb_-5ch2i.js"
+b:I[6976,["$2","$5","$6","$7","$8","$9","$a"],"default"]
+f:I[47257,["$2"],"ClientPageRoot"]
+10:"/arkmedglobal/_next/static/chunks/23f_4o878l3u6.js"
+11:"/arkmedglobal/_next/static/chunks/2jq9yd7ea50f2.js"
+12:I[70827,["$2","$10","$8","$11","$9","$a","$6"],"default"]
+15:I[97367,["$2"],"OutletBoundary"]
+16:"$Sreact.suspense"
+18:"ViewportBoundary"
+19:I[97367,["$2"],"$18"]
+1b:"MetadataBoundary"
+1c:I[97367,["$2"],"$1b"]
+1e:I[68027,["$2"],"default",1]
+:HL["/arkmedglobal/_next/static/chunks/2ibf9-ufzcd3m.css","style"]
+:HL["/arkmedglobal/_next/static/chunks/1fkfcpetapxny.css","style"]
+:HL["/arkmedglobal/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/arkmedglobal/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+d:X
+e:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$Lf",null,{"Component":"$12","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@13","$@14"]}}],[["$","script","script-0",{"src":"/arkmedglobal/_next/static/chunks/23f_4o878l3u6.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/arkmedglobal/_next/static/chunks/3d785fsd50_cg.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/arkmedglobal/_next/static/chunks/2jq9yd7ea50f2.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/arkmedglobal/_next/static/chunks/41pwa41km-l7-.js","async":true,"nonce":"$undefined"}],["$","script","script-4",{"src":"/arkmedglobal/_next/static/chunks/3zdehb_-5ch2i.js","async":true,"nonce":"$undefined"}],["$","script","script-5",{"src":"/arkmedglobal/_next/static/chunks/39qbz3-5hfawn.js","async":true,"nonce":"$undefined"}]],["$","$L15",null,{"children":["$","$16",null,{"name":"Next.MetadataOutlet","children":"$@17"}]}]]}],"p":false,"v":null}}]]
+c:[["children",{"s":"partner","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$d"},"c":"$Qe"}]]
+0:{"P":null,"c":["","partner"],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/arkmedglobal/_next/static/chunks/2ibf9-ufzcd3m.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/arkmedglobal/_next/static/chunks/1fkfcpetapxny.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/arkmedglobal/_next/static/chunks/1ua2kfq9s-me6.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","className":"h69qWW_variable w_p2Lq_variable h-full antialiased","children":["$","body",null,{"className":"min-h-full flex flex-col","children":["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","$Lb",null,{}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]]}],"p":false,"v":null},"c":"$Qc"},"h":{"r":["$","$1","h",{"children":[null,["$","$L19",null,{"children":"$L1a"}],["$","$L1c",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$16",null,{"name":"Next.Metadata","children":"$L1d"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$1e",[["$","link","0",{"rel":"stylesheet","href":"/arkmedglobal/_next/static/chunks/2ibf9-ufzcd3m.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/arkmedglobal/_next/static/chunks/1fkfcpetapxny.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"dtTV5pcp531JPuPIIAHNX"}
+d:C
+13:{}
+14:"$e:0:1:d:r:props:children:0:props:serverProvidedParams:params"
+1a:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+1f:I[27201,["$2"],"IconMark"]
+17:null
+1d:[["$","title","0",{"children":"Ark Med | Global Health and Travel"}],["$","meta","1",{"name":"description","content":"Bridging borders in global healthcare: medical tourism, consulting, marketing and procurement."}],["$","link","2",{"rel":"icon","href":"/arkmedglobal/icon.png?icon.3sih61lja2-6m.png","sizes":"700x477","type":"image/png"}],["$","$L1f","3",{}]]
