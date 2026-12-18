@@ -11,8 +11,6 @@ export const TRANSLATIONS = {
       brandSub: "Global Health",
       links: [
         { label: "Services", href: "#services", hasMenu: true },
-        { label: "How It Works", href: "#how-it-works" },
-        { label: "Calculator", href: "#calculator", badge: "-70%" },
         { label: "Why Us", href: "#why-us" },
         { label: "ArkMed Network", href: "/network", badge: "Live", isRoute: true },
         { label: "FAQ", href: "#faq" },
@@ -532,8 +530,6 @@ export const TRANSLATIONS = {
       brandSub: "Qlobal Səhiyyə",
       links: [
         { label: "Xidmətlər", href: "#services", hasMenu: true },
-        { label: "Necə İşləyir", href: "#how-it-works" },
-        { label: "Kalkulyator", href: "#calculator", badge: "-70%" },
         { label: "Niyə Biz", href: "#why-us" },
         { label: "ArkMed Network", href: "/network", badge: "Canlı", isRoute: true },
         { label: "FAQ", href: "#faq" },
@@ -1053,8 +1049,6 @@ export const TRANSLATIONS = {
       brandSub: "Global Health",
       links: [
         { label: "Услуги", href: "#services", hasMenu: true },
-        { label: "Этапы", href: "#how-it-works" },
-        { label: "Калькулятор", href: "#calculator", badge: "-70%" },
         { label: "Почему мы", href: "#why-us" },
         { label: "ArkMed Network", href: "/network", badge: "Live", isRoute: true },
         { label: "FAQ", href: "#faq" },
@@ -1574,8 +1568,6 @@ export const TRANSLATIONS = {
       brandSub: "الصحة العالمية",
       links: [
         { label: "الخدمات", href: "#services", hasMenu: true },
-        { label: "كيف نعمل", href: "#how-it-works" },
-        { label: "الحاسبة", href: "#calculator", badge: "-70%" },
         { label: "لماذا نحن", href: "#why-us" },
         { label: "ArkMed Network", href: "/network", badge: "مباشر", isRoute: true },
         { label: "الأسئلة", href: "#faq" },

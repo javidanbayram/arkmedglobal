@@ -53,6 +53,11 @@ import CustomerAuthModal from "../../../components/CustomerAuthModal";
 import LeaderboardModal from "../../../components/LeaderboardModal";
 import { ProfileQrBadge } from "../../../components/PartnerQrCode";
 import {
+  buildPartnerWhatsAppMessage,
+  buildPartnerWhatsAppUrl,
+  getPartnerMessageLanguage,
+} from "../../../lib/whatsapp";
+import {
   AUTH_REQUIRED_MESSAGE,
   COVER_THEMES,
   POINT_RULES,
@@ -383,7 +388,11 @@ export default function PartnerProfileClient({ slug }) {
     }
   };
 
-  const whatsappDigits = (partner.phone || "").replace(/[^\d]/g, "");
+  const whatsappUrl = buildPartnerWhatsAppUrl(partner);
+  const whatsappMsg = buildPartnerWhatsAppMessage(partner);
+  const whatsappLang = getPartnerMessageLanguage(partner.country);
+  const hasPartnerDiscount =
+    partner.clientDiscountRate != null && Number(partner.clientDiscountRate) > 0;
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans antialiased">
@@ -793,25 +802,36 @@ export default function PartnerProfileClient({ slug }) {
               </a>
             )}
 
-            {whatsappDigits && (
+            {whatsappUrl && (
               <a
-                href={`https://wa.me/${whatsappDigits}`}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="group flex items-center justify-between rounded-2xl border border-emerald-200/80 bg-emerald-50/60 px-5 py-4 text-emerald-950 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50"
+                title={whatsappMsg}
+                className="group flex items-center justify-between rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-5 py-4 text-emerald-950 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50"
               >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
                     <MessageSquare className="h-5 w-5" />
                   </span>
-                  <div>
-                    <p className="text-xs font-extrabold">{pt.common.whatsappChat}</p>
-                    <p className="text-[11px] text-emerald-700">
-                      {nt.profile.repliesIn} {partner.responseTime || "~2 hrs"}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-xs font-extrabold">
+                        {pt.common.whatsappChat}
+                      </p>
+                      {hasPartnerDiscount && (
+                        <span className="shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-black text-white">
+                          -{partner.clientDiscountRate}%
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-[11px] text-emerald-700">
+                      {whatsappLang.label} · {nt.profile.repliesIn}{" "}
+                      {partner.responseTime || "~2 hrs"}
                     </p>
                   </div>
                 </div>
-                <ExternalLink className="h-4 w-4 text-emerald-600" />
+                <ExternalLink className="h-4 w-4 shrink-0 text-emerald-600" />
               </a>
             )}
 
@@ -1218,6 +1238,24 @@ export default function PartnerProfileClient({ slug }) {
                     <span dir="ltr">{partner.phone}</span>
                   </li>
                 </ul>
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={whatsappMsg}
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm shadow-emerald-600/20 transition-colors hover:bg-emerald-500"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    <span>{pt.common.whatsappChat}</span>
+                    {hasPartnerDiscount && (
+                      <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-black">
+                        -{partner.clientDiscountRate}%
+                      </span>
+                    )}
+                    <ExternalLink className="h-3 w-3 opacity-80" />
+                  </a>
+                )}
               </div>
             </div>
 

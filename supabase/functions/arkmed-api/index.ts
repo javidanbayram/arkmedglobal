@@ -647,6 +647,10 @@ function mapPartner(
     followers: Number(r.followers || 0),
     approvedAt: r.approved_at,
     uploadFolder: `partner-media/${r.slug}`,
+    clientDiscountRate:
+      r.client_discount_rate !== null && r.client_discount_rate !== undefined
+        ? Number(r.client_discount_rate)
+        : null,
     reviews,
   };
 
@@ -654,10 +658,6 @@ function mapPartner(
     base.commissionRate =
       r.commission_rate !== null && r.commission_rate !== undefined
         ? Number(r.commission_rate)
-        : null;
-    base.clientDiscountRate =
-      r.client_discount_rate !== null && r.client_discount_rate !== undefined
-        ? Number(r.client_discount_rate)
         : null;
     base.outreachNotes = r.outreach_notes || "";
     base.privacyAccepted = Boolean(r.privacy_accepted);
