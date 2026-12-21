@@ -567,7 +567,30 @@ function mapInquiry(r: any) {
     email: r.email,
     phone: r.phone || "",
     message: r.message,
+    status: r.status || "pending_admin",
+    adminNote: r.admin_note || "",
+    reviewedAt: r.reviewed_at || undefined,
     createdAt: r.created_at,
+  };
+}
+
+function mapReviewDeletionReq(r: any) {
+  return {
+    id: r.id,
+    reviewId: r.review_id,
+    partnerId: r.partner_id,
+    partnerName: r.partner_name,
+    partnerSlug: r.partner_slug || "",
+    reviewAuthor: r.review_author || "",
+    reviewRating: Number(r.review_rating || 5),
+    reviewProcedure: r.review_procedure || "",
+    reviewComment: r.review_comment || "",
+    reviewDate: r.review_date || "",
+    reason: r.reason || "",
+    status: r.status || "pending",
+    adminNote: r.admin_note || "",
+    submittedAt: r.submitted_at,
+    reviewedAt: r.reviewed_at || undefined,
   };
 }
 
@@ -874,7 +897,7 @@ async function getPartnerPortalData(partnerId: string) {
     .maybeSingle();
   if (!partnerRow) return null;
 
-  const [{ data: acc }, { data: revs }, { data: reqs }, { data: inqs }] =
+  const [{ data: acc }, { data: revs }, { data: reqs }, { data: inqs }, { data: delReqs }] =
     await Promise.all([
       supabase
         .from("partner_accounts")
@@ -895,7 +918,13 @@ async function getPartnerPortalData(partnerId: string) {
         .from("inquiries")
         .select("*")
         .eq("partner_id", partnerId)
+        .eq("status", "approved")
         .order("created_at", { ascending: false }),
+      supabase
+        .from("review_deletion_requests")
+        .select("*")
+        .eq("partner_id", partnerId)
+        .order("submitted_at", { ascending: false }),
     ]);
 
   return {
@@ -916,6 +945,7 @@ async function getPartnerPortalData(partnerId: string) {
       : null,
     updateRequests: (reqs || []).map(mapUpdateReq),
     inquiries: (inqs || []).map(mapInquiry),
+    reviewDeletionRequests: (delReqs || []).map(mapReviewDeletionReq),
   };
 }
 
@@ -951,12 +981,13 @@ async function getFullNetworkState(auth: {
   let appRows: any[] = [];
   let inqRows: any[] = [];
   let updateReqRows: any[] = [];
+  let reviewDelReqRows: any[] = [];
   let customerRows: any[] = [];
   let partnerAccRows: any[] = [];
   let authLogRows: any[] = [];
 
   if (auth.isSuperAdmin) {
-    const [apps, inqs, upd, custs, accs, logs] = await Promise.all([
+    const [apps, inqs, upd, delReqs, custs, accs, logs] = await Promise.all([
       supabase
         .from("applications")
         .select("*")
@@ -967,6 +998,10 @@ async function getFullNetworkState(auth: {
         .order("created_at", { ascending: false }),
       supabase
         .from("profile_update_requests")
+        .select("*")
+        .order("submitted_at", { ascending: false }),
+      supabase
+        .from("review_deletion_requests")
         .select("*")
         .order("submitted_at", { ascending: false }),
       supabase
@@ -986,16 +1021,25 @@ async function getFullNetworkState(auth: {
     appRows = apps.data || [];
     inqRows = inqs.data || [];
     updateReqRows = upd.data || [];
+    reviewDelReqRows = delReqs.data || [];
     customerRows = custs.data || [];
     partnerAccRows = accs.data || [];
     authLogRows = logs.data || [];
   } else if (auth.partnerId) {
-    const { data: upd } = await supabase
-      .from("profile_update_requests")
-      .select("*")
-      .eq("partner_id", auth.partnerId)
-      .order("submitted_at", { ascending: false });
-    updateReqRows = upd || [];
+    const [upd, delReqs] = await Promise.all([
+      supabase
+        .from("profile_update_requests")
+        .select("*")
+        .eq("partner_id", auth.partnerId)
+        .order("submitted_at", { ascending: false }),
+      supabase
+        .from("review_deletion_requests")
+        .select("*")
+        .eq("partner_id", auth.partnerId)
+        .order("submitted_at", { ascending: false }),
+    ]);
+    updateReqRows = upd.data || [];
+    reviewDelReqRows = delReqs.data || [];
   }
 
   const accByPartner: Record<string, any> = {};
@@ -1018,6 +1062,7 @@ async function getFullNetworkState(auth: {
     applications: appRows.map(mapApplication),
     inquiries: inqRows.map(mapInquiry),
     updateRequests: updateReqRows.map(mapUpdateReq),
+    reviewDeletionRequests: reviewDelReqRows.map(mapReviewDeletionReq),
     customers: customerRows.map(mapCustomer),
     partnerAccounts: partnerAccRows.map((a: any) => ({
       id: a.id,
@@ -1054,7 +1099,7 @@ async function getFullNetworkState(auth: {
       databaseFile: "Supabase PostgreSQL (eu-central-1 · Cloud Sync)",
       uploadsDir: "Supabase Storage (partner-media/<partner-slug>/)",
       journalMode: "POSTGRES WAL",
-      schemaVersion: 2,
+      schemaVersion: 3,
       backupsCount: 0,
     },
   };
@@ -1220,6 +1265,7 @@ Deno.serve(async (req: Request) => {
         }
         await supabase.from("customer_point_events").delete().neq("id", "");
         await supabase.from("customer_interactions").delete().neq("kind", "");
+        await supabase.from("review_deletion_requests").delete().neq("id", "");
         await supabase.from("profile_update_requests").delete().neq("id", "");
         await supabase.from("reviews").delete().neq("id", "");
         await supabase.from("inquiries").delete().neq("id", "");
@@ -1318,6 +1364,7 @@ Deno.serve(async (req: Request) => {
         reviews,
         inquiries,
         updateRequests,
+        reviewDeletionRequests,
         interactions,
         pointEvents,
         authLogs,
@@ -1329,6 +1376,7 @@ Deno.serve(async (req: Request) => {
         supabase.from("reviews").select("*"),
         supabase.from("inquiries").select("*"),
         supabase.from("profile_update_requests").select("*"),
+        supabase.from("review_deletion_requests").select("*"),
         supabase.from("customer_interactions").select("*"),
         supabase.from("customer_point_events").select("*"),
         supabase.from("auth_audit_logs").select("*").order("created_at", { ascending: false }).limit(1000),
@@ -1357,6 +1405,7 @@ Deno.serve(async (req: Request) => {
           reviews: reviews.data || [],
           inquiries: inquiries.data || [],
           updateRequests: updateRequests.data || [],
+          reviewDeletionRequests: reviewDeletionRequests.data || [],
           customerInteractions: interactions.data || [],
           customerPointEvents: pointEvents.data || [],
           authAuditLogs: authLogs.data || [],
@@ -1930,6 +1979,107 @@ Deno.serve(async (req: Request) => {
       return jsonResponse(
         req,
         { request: mapUpdateReq(inserted), ...portal },
+        201
+      );
+    }
+
+    /* -------------------- PARTNER REVIEW DELETION REQUESTS -------------------- */
+    if (routePath === "/api/partner/review-deletion-requests" && method === "POST") {
+      if (!authCtx.partnerSession) {
+        return jsonResponse(
+          req,
+          { error: "Please log in to your Partner Portal account first." },
+          401
+        );
+      }
+      const body = await req.json().catch(() => ({}));
+      const reviewId = String(body.reviewId || "").trim();
+      const reason = String(body.reason || "").trim();
+      if (!reviewId) {
+        return jsonResponse(req, { error: "Review ID is required." }, 400);
+      }
+
+      const [{ data: partnerRow }, { data: revRow }, { data: existingPend }] =
+        await Promise.all([
+          supabase
+            .from("partners")
+            .select("id,name,slug")
+            .eq("id", authCtx.partnerSession.partnerId)
+            .maybeSingle(),
+          supabase
+            .from("reviews")
+            .select("*")
+            .eq("id", reviewId)
+            .eq("partner_id", authCtx.partnerSession.partnerId)
+            .maybeSingle(),
+          supabase
+            .from("review_deletion_requests")
+            .select("id")
+            .eq("review_id", reviewId)
+            .eq("partner_id", authCtx.partnerSession.partnerId)
+            .eq("status", "pending")
+            .maybeSingle(),
+        ]);
+
+      if (!partnerRow) {
+        return jsonResponse(req, { error: "Partner profile not found." }, 404);
+      }
+      if (!revRow) {
+        return jsonResponse(
+          req,
+          { error: "Review not found for your partner profile." },
+          404
+        );
+      }
+      if (existingPend) {
+        return jsonResponse(
+          req,
+          {
+            error:
+              "A deletion request for this review is already pending Super Admin approval.",
+          },
+          400
+        );
+      }
+
+      const id = `RDR-${Math.floor(1000 + Math.random() * 9000)}`;
+      const now = new Date().toISOString();
+      const { data: inserted, error: insErr } = await supabase
+        .from("review_deletion_requests")
+        .insert({
+          id,
+          review_id: revRow.id,
+          partner_id: partnerRow.id,
+          partner_name: partnerRow.name,
+          partner_slug: partnerRow.slug || "",
+          review_author: revRow.author || "",
+          review_rating: Number(revRow.rating || 5),
+          review_procedure: revRow.procedure || "",
+          review_comment: revRow.comment || "",
+          review_date: revRow.date || "",
+          reason,
+          status: "pending",
+          admin_note: "",
+          submitted_at: now,
+        })
+        .select("*")
+        .single();
+      if (insErr) return jsonResponse(req, { error: insErr.message }, 500);
+
+      await logAuthEvent({
+        actorType: "partner",
+        actorId: partnerRow.id,
+        email: authCtx.partnerSession.email,
+        fullName: partnerRow.name,
+        eventType: "review_deletion_requested",
+        ...reqMeta,
+        metadata: { requestId: id, reviewId: revRow.id },
+      });
+
+      const portal = await getPartnerPortalData(partnerRow.id);
+      return jsonResponse(
+        req,
+        { request: mapReviewDeletionReq(inserted), ...portal },
         201
       );
     }
@@ -2539,6 +2689,98 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    /* -------------------- REVIEW DELETION REQUESTS (SUPER ADMIN) -------------------- */
+    const rdrMatch = routePath.match(
+      /^\/api\/network\/review-deletion-requests\/([^/]+)$/
+    );
+    if (rdrMatch && method === "PATCH") {
+      if (!authCtx.isSuperAdmin) {
+        return jsonResponse(
+          req,
+          { error: "Super Admin authorization required." },
+          403
+        );
+      }
+      const reqId = decodeURIComponent(rdrMatch[1]);
+      const body = await req.json().catch(() => ({}));
+      const { data: reqRow } = await supabase
+        .from("review_deletion_requests")
+        .select("*")
+        .eq("id", reqId)
+        .maybeSingle();
+      if (!reqRow) {
+        return jsonResponse(
+          req,
+          { error: "Review deletion request not found." },
+          404
+        );
+      }
+
+      const now = new Date().toISOString();
+      if (body.action === "approve") {
+        await supabase.from("reviews").delete().eq("id", reqRow.review_id);
+        const { data: updatedReq } = await supabase
+          .from("review_deletion_requests")
+          .update({
+            status: "approved",
+            admin_note: String(body.adminNote || "").trim(),
+            reviewed_at: now,
+          })
+          .eq("id", reqId)
+          .select("*")
+          .single();
+        await logAuthEvent({
+          actorType: "super_admin",
+          actorId: "super-admin",
+          email: "admin@arkmed.az",
+          fullName: "ArkMed Super Admin",
+          eventType: "review_deletion_approved",
+          ...reqMeta,
+          metadata: {
+            requestId: reqId,
+            reviewId: reqRow.review_id,
+            partnerId: reqRow.partner_id,
+          },
+        });
+        return jsonResponse(req, {
+          request: mapReviewDeletionReq(updatedReq),
+          state: await getFullNetworkState(stateAuth),
+        });
+      }
+
+      if (body.action === "reject") {
+        const { data: updatedReq } = await supabase
+          .from("review_deletion_requests")
+          .update({
+            status: "rejected",
+            admin_note: String(body.adminNote || "").trim(),
+            reviewed_at: now,
+          })
+          .eq("id", reqId)
+          .select("*")
+          .single();
+        await logAuthEvent({
+          actorType: "super_admin",
+          actorId: "super-admin",
+          email: "admin@arkmed.az",
+          fullName: "ArkMed Super Admin",
+          eventType: "review_deletion_rejected",
+          ...reqMeta,
+          metadata: {
+            requestId: reqId,
+            reviewId: reqRow.review_id,
+            partnerId: reqRow.partner_id,
+          },
+        });
+        return jsonResponse(req, {
+          request: mapReviewDeletionReq(updatedReq),
+          state: await getFullNetworkState(stateAuth),
+        });
+      }
+
+      return jsonResponse(req, { error: "Unknown action" }, 400);
+    }
+
     /* -------------------- INQUIRIES -------------------- */
     if (routePath === "/api/network/inquiries" && method === "POST") {
       if (!authCtx.customerSession) {
@@ -2575,6 +2817,8 @@ Deno.serve(async (req: Request) => {
           email: body.email.trim(),
           phone: body.phone?.trim() || "",
           message: body.message.trim(),
+          status: "pending_admin",
+          admin_note: "",
           created_at: now,
         })
         .select("*")
@@ -2599,6 +2843,90 @@ Deno.serve(async (req: Request) => {
         },
         201
       );
+    }
+
+    const inqMatch = routePath.match(/^\/api\/network\/inquiries\/([^/]+)$/);
+    if (inqMatch && method === "PATCH") {
+      if (!authCtx.isSuperAdmin) {
+        return jsonResponse(
+          req,
+          { error: "Super Admin authorization required." },
+          403
+        );
+      }
+      const inqId = decodeURIComponent(inqMatch[1]);
+      const body = await req.json().catch(() => ({}));
+      const { data: inqRow } = await supabase
+        .from("inquiries")
+        .select("*")
+        .eq("id", inqId)
+        .maybeSingle();
+      if (!inqRow) {
+        return jsonResponse(req, { error: "Consultation inquiry not found." }, 404);
+      }
+
+      const now = new Date().toISOString();
+      if (body.action === "approve") {
+        const { data: updated } = await supabase
+          .from("inquiries")
+          .update({
+            status: "approved",
+            admin_note: String(body.adminNote || "").trim(),
+            reviewed_at: now,
+          })
+          .eq("id", inqId)
+          .select("*")
+          .single();
+        await logAuthEvent({
+          actorType: "super_admin",
+          actorId: "super-admin",
+          email: "admin@arkmed.az",
+          fullName: "ArkMed Super Admin",
+          eventType: "inquiry_approved",
+          ...reqMeta,
+          metadata: {
+            inquiryId: inqId,
+            partnerId: inqRow.partner_id,
+            partnerName: inqRow.partner_name,
+          },
+        });
+        return jsonResponse(req, {
+          inquiry: mapInquiry(updated),
+          state: await getFullNetworkState(stateAuth),
+        });
+      }
+
+      if (body.action === "reject") {
+        const { data: updated } = await supabase
+          .from("inquiries")
+          .update({
+            status: "rejected",
+            admin_note: String(body.adminNote || "").trim(),
+            reviewed_at: now,
+          })
+          .eq("id", inqId)
+          .select("*")
+          .single();
+        await logAuthEvent({
+          actorType: "super_admin",
+          actorId: "super-admin",
+          email: "admin@arkmed.az",
+          fullName: "ArkMed Super Admin",
+          eventType: "inquiry_rejected",
+          ...reqMeta,
+          metadata: {
+            inquiryId: inqId,
+            partnerId: inqRow.partner_id,
+            partnerName: inqRow.partner_name,
+          },
+        });
+        return jsonResponse(req, {
+          inquiry: mapInquiry(updated),
+          state: await getFullNetworkState(stateAuth),
+        });
+      }
+
+      return jsonResponse(req, { error: "Unknown action" }, 400);
     }
 
     /* -------------------- IMAGE UPLOAD -> SUPABASE STORAGE -------------------- */

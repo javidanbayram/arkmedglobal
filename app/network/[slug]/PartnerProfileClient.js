@@ -17,8 +17,6 @@ import {
   CheckCircle2,
   Clock,
   Copy,
-  ExternalLink,
-  Globe2,
   Heart,
   Hospital,
   Languages,
@@ -52,11 +50,6 @@ import { getPortalT } from "../../../lib/portalTranslations";
 import CustomerAuthModal from "../../../components/CustomerAuthModal";
 import LeaderboardModal from "../../../components/LeaderboardModal";
 import { ProfileQrBadge } from "../../../components/PartnerQrCode";
-import {
-  buildPartnerWhatsAppMessage,
-  buildPartnerWhatsAppUrl,
-  getPartnerMessageLanguage,
-} from "../../../lib/whatsapp";
 import {
   AUTH_REQUIRED_MESSAGE,
   COVER_THEMES,
@@ -387,12 +380,6 @@ export default function PartnerProfileClient({ slug }) {
       }
     }
   };
-
-  const whatsappUrl = buildPartnerWhatsAppUrl(partner);
-  const whatsappMsg = buildPartnerWhatsAppMessage(partner);
-  const whatsappLang = getPartnerMessageLanguage(partner.country);
-  const hasPartnerDiscount =
-    partner.clientDiscountRate != null && Number(partner.clientDiscountRate) > 0;
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans antialiased">
@@ -755,7 +742,7 @@ export default function PartnerProfileClient({ slug }) {
             )}
 
           {/* Linktree-Style Quick Action Links Bar */}
-          <div className="mt-7 grid gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-7 grid gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2 lg:grid-cols-3">
             <a
               href="#consult"
               onClick={(e) => {
@@ -802,78 +789,23 @@ export default function PartnerProfileClient({ slug }) {
               </a>
             )}
 
-            {whatsappUrl && (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noreferrer"
-                title={whatsappMsg}
-                className="group flex items-center justify-between rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-5 py-4 text-emerald-950 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
-                    <MessageSquare className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p className="truncate text-xs font-extrabold">
-                        {pt.common.whatsappChat}
-                      </p>
-                      {hasPartnerDiscount && (
-                        <span className="shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-black text-white">
-                          -{partner.clientDiscountRate}%
-                        </span>
-                      )}
-                    </div>
-                    <p className="truncate text-[11px] text-emerald-700">
-                      {whatsappLang.label} · {nt.profile.repliesIn}{" "}
-                      {partner.responseTime || "~2 hrs"}
-                    </p>
-                  </div>
+            <a
+              href={`mailto:${partner.email}`}
+              className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/70 px-5 py-4 text-ark-900 transition-all hover:-translate-y-0.5 hover:border-sea-400 hover:bg-sea-50/60"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-sea-600 shadow-xs">
+                  <Mail className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold">Email Office</p>
+                  <p className="truncate text-[11px] text-slate-500">
+                    {partner.email}
+                  </p>
                 </div>
-                <ExternalLink className="h-4 w-4 shrink-0 text-emerald-600" />
-              </a>
-            )}
-
-            {partner.website ? (
-              <a
-                href={partner.website}
-                target="_blank"
-                rel="noreferrer"
-                className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/70 px-5 py-4 text-ark-900 transition-all hover:-translate-y-0.5 hover:border-sea-400 hover:bg-sea-50/60"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-sea-600 shadow-xs">
-                    <Globe2 className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold">{pt.common.visitWebsite}</p>
-                    <p className="truncate text-[11px] text-slate-500">
-                      {partner.website.replace(/^https?:\/\//, "")}
-                    </p>
-                  </div>
-                </div>
-                <ExternalLink className="h-4 w-4 text-slate-400 group-hover:text-sea-600" />
-              </a>
-            ) : (
-              <a
-                href={`mailto:${partner.email}`}
-                className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/70 px-5 py-4 text-ark-900 transition-all hover:-translate-y-0.5 hover:border-sea-400 hover:bg-sea-50/60"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-sea-600 shadow-xs">
-                    <Mail className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold">Email Office</p>
-                    <p className="truncate text-[11px] text-slate-500">
-                      {partner.email}
-                    </p>
-                  </div>
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-slate-400 group-hover:text-sea-600" />
-              </a>
-            )}
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-slate-400 group-hover:text-sea-600" />
+            </a>
           </div>
         </motion.section>
 
@@ -1238,24 +1170,6 @@ export default function PartnerProfileClient({ slug }) {
                     <span dir="ltr">{partner.phone}</span>
                   </li>
                 </ul>
-                {whatsappUrl && (
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={whatsappMsg}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm shadow-emerald-600/20 transition-colors hover:bg-emerald-500"
-                  >
-                    <MessageSquare className="h-3.5 w-3.5" />
-                    <span>{pt.common.whatsappChat}</span>
-                    {hasPartnerDiscount && (
-                      <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-black">
-                        -{partner.clientDiscountRate}%
-                      </span>
-                    )}
-                    <ExternalLink className="h-3 w-3 opacity-80" />
-                  </a>
-                )}
               </div>
             </div>
 

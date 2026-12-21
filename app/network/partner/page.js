@@ -35,6 +35,7 @@ import {
   Star,
   Stethoscope,
   Tag,
+  Trash2,
   Upload,
   X,
   XCircle,
@@ -55,6 +56,7 @@ import {
   loginPartner,
   logoutPartner,
   submitPartnerProfileUpdate,
+  submitReviewDeletionRequest,
   uploadPartnerImage,
 } from "../../../lib/networkStore";
 
@@ -193,6 +195,10 @@ export default function PartnerPortalPage() {
   const [submittingUpdate, setSubmittingUpdate] = useState(false);
   const [formError, setFormError] = useState("");
   const [toast, setToast] = useState("");
+  const [deletionTargetId, setDeletionTargetId] = useState(null);
+  const [deletionReason, setDeletionReason] = useState("");
+  const [deletionBusy, setDeletionBusy] = useState(false);
+  const [deletionError, setDeletionError] = useState("");
 
   const avatarInputRef = useRef(null);
   const coverInputRef = useRef(null);
@@ -224,6 +230,7 @@ export default function PartnerPortalPage() {
   const partner = portal?.partner || null;
   const updateRequests = portal?.updateRequests || [];
   const inquiries = portal?.inquiries || [];
+  const reviewDeletionRequests = portal?.reviewDeletionRequests || [];
   const pendingUpdatesCount = updateRequests.filter(
     (r) => r.status === "pending"
   ).length;
@@ -339,6 +346,8 @@ export default function PartnerPortalPage() {
           account: res.account || portal.account,
           updateRequests: res.updateRequests || [],
           inquiries: res.inquiries || [],
+          reviewDeletionRequests:
+            res.reviewDeletionRequests || portal.reviewDeletionRequests || [],
         });
       }
       setPartnerNote("");
@@ -348,6 +357,32 @@ export default function PartnerPortalPage() {
       setFormError(err.message || "Failed to submit update request.");
     } finally {
       setSubmittingUpdate(false);
+    }
+  };
+
+  const handleRequestReviewDeletion = async (reviewId) => {
+    if (deletionBusy) return;
+    setDeletionBusy(true);
+    setDeletionError("");
+    try {
+      const res = await submitReviewDeletionRequest(reviewId, deletionReason);
+      if (res?.partner) {
+        setPortal({
+          authenticated: true,
+          partner: res.partner,
+          account: res.account || portal.account,
+          updateRequests: res.updateRequests || portal.updateRequests || [],
+          inquiries: res.inquiries || portal.inquiries || [],
+          reviewDeletionRequests: res.reviewDeletionRequests || [],
+        });
+      }
+      setDeletionTargetId(null);
+      setDeletionReason("");
+      showToast(pp.deletionRequestedToast);
+    } catch (err) {
+      setDeletionError(err.message || "Could not submit deletion request.");
+    } finally {
+      setDeletionBusy(false);
     }
   };
 
@@ -1432,10 +1467,15 @@ export default function PartnerPortalPage() {
         {activeTab === "inquiries" && (
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
-              <h3 className="flex items-center gap-2 text-sm font-extrabold text-ark-900">
-                <Inbox className="h-4 w-4 text-sea-600" />
-                {pp.patientInquiriesTitle} ({inquiries.length})
-              </h3>
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-extrabold text-ark-900">
+                  <Inbox className="h-4 w-4 text-sea-600" />
+                  {pp.patientInquiriesTitle} ({inquiries.length})
+                </h3>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {pp.inquiriesApprovedNote}
+                </p>
+              </div>
               {inquiries.length === 0 ? (
                 <p className="py-8 text-center text-xs text-slate-400">
                   {pp.noInquiries}
@@ -1446,15 +1486,26 @@ export default function PartnerPortalPage() {
                     key={inq.id}
                     className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-xs"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-extrabold text-ark-900">
-                        {inq.patientName}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-extrabold text-ark-900">
+                          {inq.patientName}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          <CheckCircle2 className="h-3 w-3" />
+                          {pp.forwardedByAdmin}
+                        </span>
+                      </div>
                       <span className="font-mono text-[10px] text-slate-400">
-                        {formatDate(inq.createdAt)}
+                        {formatDate(inq.reviewedAt || inq.createdAt)}
                       </span>
                     </div>
                     <p className="mt-1.5 text-slate-600">{inq.message}</p>
+                    {inq.adminNote && (
+                      <p className="mt-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-[11px] text-emerald-800">
+                        <strong>{pp.superAdminNote}</strong> {inq.adminNote}
+                      </p>
+                    )}
                     <div className="mt-2.5 flex flex-wrap gap-3 text-[11px] text-slate-500">
                       <span className="inline-flex items-center gap-1">
                         <Mail className="h-3 w-3 text-sea-600" />
@@ -1477,35 +1528,165 @@ export default function PartnerPortalPage() {
                 <MessageSquare className="h-4 w-4 text-sea-600" />
                 {pp.patientReviewsTitle} ({partner.reviews?.length || 0})
               </h3>
+              {deletionError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">
+                  {deletionError}
+                </div>
+              )}
               {!partner.reviews || partner.reviews.length === 0 ? (
                 <p className="py-8 text-center text-xs text-slate-400">
                   {pp.noReviews}
                 </p>
               ) : (
-                partner.reviews.map((rev) => (
-                  <div
-                    key={rev.id}
-                    className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-extrabold text-ark-900">
-                        {rev.author}
-                      </span>
-                      <span className="inline-flex items-center gap-0.5 font-bold text-amber-600">
-                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                        {rev.rating}.0
-                      </span>
-                    </div>
-                    {rev.procedure && (
-                      <p className="mt-0.5 text-[11px] font-semibold text-sea-700">
-                        {rev.procedure}
+                partner.reviews.map((rev) => {
+                  const latestReq = reviewDeletionRequests.find(
+                    (r) => r.reviewId === rev.id
+                  );
+                  const isPendingDel = latestReq?.status === "pending";
+                  const isRejectedDel = latestReq?.status === "rejected";
+                  const isEditingThis = deletionTargetId === rev.id;
+                  return (
+                    <div
+                      key={rev.id}
+                      className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-extrabold text-ark-900">
+                            {rev.author}
+                          </span>
+                          <span className="inline-flex items-center gap-0.5 font-bold text-amber-600">
+                            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                            {rev.rating}.0
+                          </span>
+                          {rev.date && (
+                            <span className="text-[10px] text-slate-400">
+                              · {rev.date}
+                            </span>
+                          )}
+                        </div>
+
+                        {!isPendingDel && !isEditingThis && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeletionTargetId(rev.id);
+                              setDeletionReason("");
+                              setDeletionError("");
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-rose-200 bg-white px-2.5 py-1 text-[10px] font-bold text-rose-600 transition-colors hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            {pp.requestDeletion}
+                          </button>
+                        )}
+                      </div>
+                      {rev.procedure && (
+                        <p className="mt-0.5 text-[11px] font-semibold text-sea-700">
+                          {rev.procedure}
+                        </p>
+                      )}
+                      <p className="mt-1.5 leading-relaxed text-slate-600">
+                        {rev.comment}
                       </p>
-                    )}
-                    <p className="mt-1.5 leading-relaxed text-slate-600">
-                      {rev.comment}
-                    </p>
+
+                      {isPendingDel && (
+                        <div className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                          <div className="flex items-center gap-1.5 font-bold">
+                            <Clock className="h-3.5 w-3.5 text-amber-600" />
+                            <span>{pp.deletionPendingBadge}</span>
+                          </div>
+                          {latestReq.reason && (
+                            <p className="mt-1 text-amber-800">
+                              <strong>{pp.yourReason}</strong> {latestReq.reason}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {isRejectedDel && !isEditingThis && (
+                        <div className="mt-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-800">
+                          <div className="flex items-center gap-1.5 font-bold">
+                            <XCircle className="h-3.5 w-3.5 text-rose-600" />
+                            <span>{pp.deletionRejectedBadge}</span>
+                          </div>
+                          {latestReq.adminNote && (
+                            <p className="mt-1">
+                              <strong>{pp.superAdminNote}</strong>{" "}
+                              {latestReq.adminNote}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {isEditingThis && (
+                        <div className="mt-3 space-y-2 rounded-xl border border-rose-200 bg-white p-3">
+                          <textarea
+                            rows={2}
+                            value={deletionReason}
+                            onChange={(e) => setDeletionReason(e.target.value)}
+                            placeholder={pp.deletionReasonPh}
+                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-ark-900 outline-none focus:border-rose-400 focus:bg-white"
+                          />
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeletionTargetId(null);
+                                setDeletionReason("");
+                                setDeletionError("");
+                              }}
+                              className="cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50"
+                            >
+                              {pp.cancelBtn}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletionBusy}
+                              onClick={() => handleRequestReviewDeletion(rev.id)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-rose-600 px-3.5 py-1 text-[11px] font-extrabold text-white hover:bg-rose-500 disabled:opacity-50"
+                            >
+                              <Send className="h-3 w-3" />
+                              {pp.submitDeletionReq}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+
+              {reviewDeletionRequests.filter((r) => r.status === "approved")
+                .length > 0 && (
+                <div className="mt-4 border-t border-slate-100 pt-4">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                    {pp.deletionHistoryTitle}
+                  </p>
+                  <div className="mt-2 space-y-2">
+                    {reviewDeletionRequests
+                      .filter((r) => r.status === "approved")
+                      .map((r) => (
+                        <div
+                          key={r.id}
+                          className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3 text-[11px] text-emerald-950"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-bold">
+                              {r.reviewAuthor} · ★ {r.reviewRating}.0
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                              <CheckCircle2 className="h-3 w-3" />
+                              {pp.deletionApprovedBadge}
+                            </span>
+                          </div>
+                          <p className="mt-1 line-clamp-2 text-slate-600">
+                            “{r.reviewComment}”
+                          </p>
+                        </div>
+                      ))}
                   </div>
-                ))
+                </div>
               )}
             </div>
           </div>

@@ -58,7 +58,9 @@ import { NETWORK_TRANSLATIONS } from "../networkTranslations";
 import { exportToCsv, exportToExcelXlsx } from "../../../lib/excelExport";
 import {
   approveApplication,
+  approveConsultationInquiry,
   approveProfileUpdateRequest,
+  approveReviewDeletionRequest,
   deletePartner,
   deletePartnerReview,
   downloadDatabaseBackup,
@@ -68,7 +70,9 @@ import {
   loginSuperAdmin,
   logoutSuperAdmin,
   rejectApplication,
+  rejectConsultationInquiry,
   rejectProfileUpdateRequest,
+  rejectReviewDeletionRequest,
   resetNetworkStore,
   restoreApplication,
   saveApplicationCommercialTerms,
@@ -1111,6 +1115,12 @@ export default function NetworkAdminPage() {
   const [section, setSection] = useState("applications");
   const [appStatusFilter, setAppStatusFilter] = useState("pending");
   const [updateStatusFilter, setUpdateStatusFilter] = useState("pending");
+  const [inquiryStatusFilter, setInquiryStatusFilter] = useState("all");
+  const [inquiryNotes, setInquiryNotes] = useState({});
+  const [inquiryBusyId, setInquiryBusyId] = useState(null);
+  const [deletionStatusFilter, setDeletionStatusFilter] = useState("pending");
+  const [deletionNotes, setDeletionNotes] = useState({});
+  const [deletionBusyId, setDeletionBusyId] = useState(null);
   const [partnerSearch, setPartnerSearch] = useState("");
   const [exportTypeFilter, setExportTypeFilter] = useState("all");
   const [exportSpecialtyFilter, setExportSpecialtyFilter] = useState("all");
@@ -1184,6 +1194,59 @@ export default function NetworkAdminPage() {
     }
     return out;
   }, [store.partners]);
+
+  const pendingInquiries = useMemo(
+    () =>
+      (store.inquiries || []).filter(
+        (i) => (i.status || "pending_admin") === "pending_admin"
+      ),
+    [store.inquiries]
+  );
+  const approvedInquiries = useMemo(
+    () => (store.inquiries || []).filter((i) => i.status === "approved"),
+    [store.inquiries]
+  );
+  const rejectedInquiries = useMemo(
+    () => (store.inquiries || []).filter((i) => i.status === "rejected"),
+    [store.inquiries]
+  );
+  const visibleInquiries = useMemo(() => {
+    const list = store.inquiries || [];
+    if (inquiryStatusFilter === "all") return list;
+    return list.filter(
+      (i) => (i.status || "pending_admin") === inquiryStatusFilter
+    );
+  }, [store.inquiries, inquiryStatusFilter]);
+
+  const pendingReviewDeletions = useMemo(
+    () =>
+      (store.reviewDeletionRequests || []).filter((r) => r.status === "pending"),
+    [store.reviewDeletionRequests]
+  );
+  const approvedReviewDeletions = useMemo(
+    () =>
+      (store.reviewDeletionRequests || []).filter(
+        (r) => r.status === "approved"
+      ),
+    [store.reviewDeletionRequests]
+  );
+  const rejectedReviewDeletions = useMemo(
+    () =>
+      (store.reviewDeletionRequests || []).filter(
+        (r) => r.status === "rejected"
+      ),
+    [store.reviewDeletionRequests]
+  );
+  const visibleReviewDeletions = useMemo(() => {
+    const list = store.reviewDeletionRequests || [];
+    if (deletionStatusFilter === "all") return list;
+    return list.filter((r) => r.status === deletionStatusFilter);
+  }, [store.reviewDeletionRequests, deletionStatusFilter]);
+
+  const pendingDeletionReviewIds = useMemo(
+    () => new Set(pendingReviewDeletions.map((r) => r.reviewId)),
+    [pendingReviewDeletions]
+  );
 
   const exportSpecialties = useMemo(
     () =>
@@ -1641,6 +1704,64 @@ export default function NetworkAdminPage() {
     showToast("Application moved back to Pending queue.");
   };
 
+  const handleApproveInquiry = async (inquiryId) => {
+    if (inquiryBusyId) return;
+    setInquiryBusyId(inquiryId);
+    try {
+      await approveConsultationInquiry(inquiryId, inquiryNotes[inquiryId] || "");
+      showToast(ad.inquiryApprovedToast);
+    } catch (err) {
+      showToast(err.message || "Failed to approve consultation.");
+    } finally {
+      setInquiryBusyId(null);
+    }
+  };
+
+  const handleRejectInquiry = async (inquiryId) => {
+    if (inquiryBusyId) return;
+    setInquiryBusyId(inquiryId);
+    try {
+      await rejectConsultationInquiry(inquiryId, inquiryNotes[inquiryId] || "");
+      showToast(ad.inquiryRejectedToast);
+    } catch (err) {
+      showToast(err.message || "Failed to reject consultation.");
+    } finally {
+      setInquiryBusyId(null);
+    }
+  };
+
+  const handleApproveReviewDeletion = async (requestId) => {
+    if (deletionBusyId) return;
+    setDeletionBusyId(requestId);
+    try {
+      await approveReviewDeletionRequest(
+        requestId,
+        deletionNotes[requestId] || ""
+      );
+      showToast(ad.reviewDeletionApprovedToast);
+    } catch (err) {
+      showToast(err.message || "Failed to approve review deletion.");
+    } finally {
+      setDeletionBusyId(null);
+    }
+  };
+
+  const handleRejectReviewDeletion = async (requestId) => {
+    if (deletionBusyId) return;
+    setDeletionBusyId(requestId);
+    try {
+      await rejectReviewDeletionRequest(
+        requestId,
+        deletionNotes[requestId] || ""
+      );
+      showToast(ad.reviewDeletionRejectedToast);
+    } catch (err) {
+      showToast(err.message || "Failed to reject review deletion.");
+    } finally {
+      setDeletionBusyId(null);
+    }
+  };
+
   /* Passcode Gate */
   if (!unlocked) {
     return (
@@ -1957,12 +2078,20 @@ export default function NetworkAdminPage() {
             {
               id: "reviews",
               label: ad.tabReviews,
-              count: allReviews.length,
+              count:
+                pendingReviewDeletions.length > 0
+                  ? pendingReviewDeletions.length
+                  : allReviews.length,
+              highlight: pendingReviewDeletions.length > 0,
             },
             {
               id: "inquiries",
               label: ad.tabInquiries,
-              count: (store.inquiries || []).length,
+              count:
+                pendingInquiries.length > 0
+                  ? pendingInquiries.length
+                  : (store.inquiries || []).length,
+              highlight: pendingInquiries.length > 0,
             },
             {
               id: "users",
@@ -2596,109 +2725,403 @@ export default function NetworkAdminPage() {
           </div>
         )}
 
-        {/* SECTION 3: Reviews Moderation */}
+        {/* SECTION 3: Reviews Moderation & Partner Deletion Requests */}
         {section === "reviews" && (
-          <div className="mt-6 space-y-3">
-            {allReviews.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-xs text-slate-500">
-                No patient reviews submitted yet.
-              </div>
-            ) : (
-              allReviews.map((r) => (
-                <div
-                  key={r.id}
-                  className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-extrabold text-ark-900">
-                        {r.author}
+          <div className="mt-6 space-y-8">
+            {/* Partner Review Deletion Approval Queue */}
+            <div className="rounded-3xl border border-amber-200/90 bg-gradient-to-br from-amber-50/60 via-white to-white p-5 shadow-xs sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="flex items-center gap-2 text-sm font-extrabold text-ark-900">
+                    <Trash2 className="h-4 w-4 text-amber-600" />
+                    {ad.reviewDeletionQueueTitle}
+                    {pendingReviewDeletions.length > 0 && (
+                      <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                        {pendingReviewDeletions.length} {pt.common.pending}
                       </span>
-                      <span className="text-slate-400">on</span>
-                      <span className="font-bold text-sea-700">
-                        {r.partnerName}
-                      </span>
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-700">
-                        ★ {r.rating}.0
-                      </span>
-                      <span className="text-slate-400">· {r.date}</span>
-                    </div>
-                    <p className="mt-1.5 text-xs text-slate-600 sm:text-sm">
-                      “{r.comment}”
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      deletePartnerReview(r.partnerId, r.id);
-                      showToast("Review removed.");
-                    }}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Delete
-                  </button>
+                    )}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {ad.reviewDeletionQueueSub}
+                  </p>
                 </div>
-              ))
-            )}
+
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    {
+                      id: "pending",
+                      label: `${pt.common.pending} (${pendingReviewDeletions.length})`,
+                    },
+                    {
+                      id: "approved",
+                      label: `${pt.common.approved} (${approvedReviewDeletions.length})`,
+                    },
+                    {
+                      id: "rejected",
+                      label: `${pt.common.rejected} (${rejectedReviewDeletions.length})`,
+                    },
+                    {
+                      id: "all",
+                      label: `${pt.common.all} (${(store.reviewDeletionRequests || []).length})`,
+                    },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setDeletionStatusFilter(f.id)}
+                      className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold transition-all ${
+                        deletionStatusFilter === f.id
+                          ? "bg-ark-950 text-white"
+                          : "border border-slate-200 bg-white text-slate-600 hover:border-sea-300"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                {visibleReviewDeletions.length === 0 ? (
+                  <p className="rounded-2xl border border-dashed border-slate-200 bg-white py-8 text-center text-xs text-slate-400">
+                    {ad.noDeletionRequests}
+                  </p>
+                ) : (
+                  visibleReviewDeletions.map((req) => (
+                    <div
+                      key={req.id}
+                      className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="font-mono font-bold text-slate-400">
+                            {req.id}
+                          </span>
+                          <span
+                            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                              req.status === "approved"
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                : req.status === "rejected"
+                                ? "border-rose-200 bg-rose-50 text-rose-700"
+                                : "border-amber-200 bg-amber-50 text-amber-800"
+                            }`}
+                          >
+                            {req.status === "pending"
+                              ? pt.common.pending
+                              : req.status === "approved"
+                              ? pt.common.approved
+                              : pt.common.rejected}
+                          </span>
+                          <span className="font-extrabold text-ark-900">
+                            {req.partnerName}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-slate-400">
+                          {formatDate(req.submittedAt)}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 text-xs">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-ark-900">
+                            {req.reviewAuthor}
+                          </span>
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-700">
+                            ★ {req.reviewRating}.0
+                          </span>
+                          {req.reviewProcedure && (
+                            <span className="text-sea-700 font-semibold">
+                              {req.reviewProcedure}
+                            </span>
+                          )}
+                          {req.reviewDate && (
+                            <span className="text-slate-400">
+                              · {req.reviewDate}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1.5 text-slate-600">
+                          “{req.reviewComment}”
+                        </p>
+                      </div>
+
+                      {req.reason && (
+                        <p className="mt-2.5 rounded-xl bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
+                          <strong>{ad.partnerReasonLabel}</strong> {req.reason}
+                        </p>
+                      )}
+
+                      {req.status === "pending" ? (
+                        <div className="mt-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                          <input
+                            type="text"
+                            value={deletionNotes[req.id] || ""}
+                            onChange={(e) =>
+                              setDeletionNotes((prev) => ({
+                                ...prev,
+                                [req.id]: e.target.value,
+                              }))
+                            }
+                            placeholder={ad.adminNoteOptPh}
+                            className="w-full flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs outline-none focus:border-sea-400 focus:bg-white"
+                          />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={deletionBusyId === req.id}
+                              onClick={() => handleApproveReviewDeletion(req.id)}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-rose-500 disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              {ad.approveDeleteReviewBtn}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletionBusyId === req.id}
+                              onClick={() => handleRejectReviewDeletion(req.id)}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                              {ad.rejectKeepReviewBtn}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        req.adminNote && (
+                          <p className="mt-2.5 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                            <strong>Admin note:</strong> {req.adminNote}
+                          </p>
+                        )
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* All Published Patient Reviews */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                {ad.allPublishedReviewsTitle} ({allReviews.length})
+              </h3>
+              {allReviews.length === 0 ? (
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-xs text-slate-500">
+                  No patient reviews submitted yet.
+                </div>
+              ) : (
+                allReviews.map((r) => (
+                  <div
+                    key={r.id}
+                    className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-extrabold text-ark-900">
+                          {r.author}
+                        </span>
+                        <span className="text-slate-400">on</span>
+                        <span className="font-bold text-sea-700">
+                          {r.partnerName}
+                        </span>
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-700">
+                          ★ {r.rating}.0
+                        </span>
+                        <span className="text-slate-400">· {r.date}</span>
+                        {pendingDeletionReviewIds.has(r.id) && (
+                          <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+                            {ad.deletionRequestedTag}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1.5 text-xs text-slate-600 sm:text-sm">
+                        “{r.comment}”
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        deletePartnerReview(r.partnerId, r.id);
+                        showToast("Review removed.");
+                      }}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         )}
 
-        {/* SECTION 4: Patient Inquiries */}
+        {/* SECTION 4: Patient Inquiries (Super Admin Approval Gate) */}
         {section === "inquiries" && (
-          <div className="mt-6 space-y-3">
-            {(store.inquiries || []).length === 0 ? (
+          <div className="mt-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  {
+                    id: "all",
+                    label: `${pt.common.all} (${(store.inquiries || []).length})`,
+                  },
+                  {
+                    id: "pending_admin",
+                    label: `${pt.common.pending} (${pendingInquiries.length})`,
+                  },
+                  {
+                    id: "approved",
+                    label: `${pt.common.approved} (${approvedInquiries.length})`,
+                  },
+                  {
+                    id: "rejected",
+                    label: `${pt.common.rejected} (${rejectedInquiries.length})`,
+                  },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setInquiryStatusFilter(f.id)}
+                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+                      inquiryStatusFilter === f.id
+                        ? "bg-sea-600 text-white"
+                        : "border border-slate-200 bg-white text-slate-600 hover:border-sea-300"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-slate-500">
+                {ad.inquiriesWorkflowHint}
+              </p>
+            </div>
+
+            {visibleInquiries.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
                 <Inbox className="mx-auto h-9 w-9 text-slate-300" />
                 <p className="mt-3 text-sm font-bold text-ark-900">
-                  No consultation inquiries yet
+                  {ad.noInquiriesInFilter}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  When patients request consultations from a doctor or hospital
-                  card on ArkMed Network, they appear here.
+                  {ad.inquiriesWorkflowHint}
                 </p>
               </div>
             ) : (
-              (store.inquiries || []).map((inq) => (
-                <div
-                  key={inq.id}
-                  className="rounded-3xl border border-slate-200 bg-white p-5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-sea-600">
-                        {inq.id}
-                      </span>
-                      <span className="text-sm font-extrabold text-ark-900">
-                        {inq.patientName}
-                      </span>
-                      <span className="text-xs text-slate-400">→</span>
-                      <span className="text-xs font-bold text-ark-800">
-                        {inq.partnerName}
+              visibleInquiries.map((inq) => {
+                const st = inq.status || "pending_admin";
+                return (
+                  <div
+                    key={inq.id}
+                    className={`rounded-3xl border bg-white p-5 shadow-xs ${
+                      st === "pending_admin"
+                        ? "border-amber-200"
+                        : "border-slate-200"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-sea-600">
+                          {inq.id}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                            st === "approved"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : st === "rejected"
+                              ? "border-rose-200 bg-rose-50 text-rose-700"
+                              : "border-amber-200 bg-amber-50 text-amber-800"
+                          }`}
+                        >
+                          {st === "approved" && (
+                            <CheckCircle2 className="h-3 w-3" />
+                          )}
+                          {st === "rejected" && <XCircle className="h-3 w-3" />}
+                          {st === "pending_admin" && (
+                            <Clock className="h-3 w-3" />
+                          )}
+                          {st === "approved"
+                            ? ad.inquiryApproved
+                            : st === "rejected"
+                            ? ad.inquiryRejected
+                            : ad.inquiryPendingAdmin}
+                        </span>
+                        <span className="text-sm font-extrabold text-ark-900">
+                          {inq.patientName}
+                        </span>
+                        <span className="text-xs text-slate-400">→</span>
+                        <span className="text-xs font-bold text-ark-800">
+                          {inq.partnerName}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400">
+                        {formatDate(inq.createdAt)}
                       </span>
                     </div>
-                    <span className="text-xs text-slate-400">
-                      {formatDate(inq.createdAt)}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-slate-600 sm:text-sm">
-                    {inq.message}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-1">
-                      <Mail className="h-3.5 w-3.5 text-sea-600" />
-                      {inq.email}
-                    </span>
-                    {inq.phone && (
+
+                    <p className="mt-2.5 rounded-2xl bg-slate-50 px-4 py-3 text-xs text-slate-700 sm:text-sm">
+                      {inq.message}
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
-                        <Phone className="h-3.5 w-3.5 text-sea-600" />
-                        {inq.phone}
+                        <Mail className="h-3.5 w-3.5 text-sea-600" />
+                        {inq.email}
                       </span>
+                      {inq.phone && (
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="h-3.5 w-3.5 text-sea-600" />
+                          {inq.phone}
+                        </span>
+                      )}
+                    </div>
+
+                    {st === "pending_admin" ? (
+                      <div className="mt-4 flex flex-col gap-2.5 border-t border-slate-100 pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+                        <input
+                          type="text"
+                          value={inquiryNotes[inq.id] || ""}
+                          onChange={(e) =>
+                            setInquiryNotes((prev) => ({
+                              ...prev,
+                              [inq.id]: e.target.value,
+                            }))
+                          }
+                          placeholder={ad.adminNoteOptPh}
+                          className="w-full flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs outline-none focus:border-sea-400 focus:bg-white"
+                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={inquiryBusyId === inq.id}
+                            onClick={() => handleApproveInquiry(inq.id)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {ad.approveForwardBtn}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={inquiryBusyId === inq.id}
+                            onClick={() => handleRejectInquiry(inq.id)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 disabled:opacity-50"
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                            {ad.rejectInquiryBtn}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      inq.adminNote && (
+                        <p className="mt-3 rounded-xl bg-slate-50 px-3.5 py-2 text-xs text-slate-600">
+                          <strong>Admin note:</strong> {inq.adminNote}
+                        </p>
+                      )
                     )}
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         )}

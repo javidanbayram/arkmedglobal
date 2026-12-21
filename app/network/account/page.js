@@ -942,18 +942,34 @@ export default function CustomerAccountPage() {
             ) : (
               inquiries.map((inq) => {
                 const partner = partnersById[inq.partnerId];
+                const inqStatus = inq.status || "pending_admin";
                 return (
                   <div
                     key={inq.id}
                     className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-[11px] font-bold text-slate-400">
                           {inq.id}
                         </span>
                         <span className="text-sm font-extrabold text-ark-900">
                           {inq.partnerName}
+                        </span>
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
+                            inqStatus === "approved"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : inqStatus === "rejected"
+                              ? "border-rose-200 bg-rose-50 text-rose-700"
+                              : "border-amber-200 bg-amber-50 text-amber-800"
+                          }`}
+                        >
+                          {inqStatus === "approved"
+                            ? at.consultApproved
+                            : inqStatus === "rejected"
+                            ? at.consultRejected
+                            : at.consultPendingAdmin}
                         </span>
                         <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
                           {at.consultEarnedBadge}
@@ -966,6 +982,17 @@ export default function CustomerAccountPage() {
                     <p className="mt-2.5 rounded-2xl bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700">
                       {inq.message}
                     </p>
+                    {inq.adminNote && (
+                      <p
+                        className={`mt-2 rounded-xl px-3 py-2 text-[11px] ${
+                          inqStatus === "rejected"
+                            ? "bg-rose-50 text-rose-800"
+                            : "bg-emerald-50 text-emerald-800"
+                        }`}
+                      >
+                        <strong>{at.consultAdminNote}</strong> {inq.adminNote}
+                      </p>
+                    )}
                     {partner && (
                       <div className="mt-3 flex justify-end">
                         <Link

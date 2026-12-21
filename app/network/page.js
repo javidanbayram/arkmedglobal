@@ -56,11 +56,6 @@ import { getPortalT } from "../../lib/portalTranslations";
 import CustomerAuthModal from "../../components/CustomerAuthModal";
 import LeaderboardModal from "../../components/LeaderboardModal";
 import {
-  buildPartnerWhatsAppMessage,
-  buildPartnerWhatsAppUrl,
-  getPartnerMessageLanguage,
-} from "../../lib/whatsapp";
-import {
   AUTH_REQUIRED_MESSAGE,
   COUNTRIES,
   COVER_THEMES,
@@ -470,37 +465,6 @@ function PartnerCard({
               <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
           </div>
-
-          {(() => {
-            const waUrl = buildPartnerWhatsAppUrl(partner);
-            if (!waUrl) return null;
-            const waMsg = buildPartnerWhatsAppMessage(partner);
-            const waLang = getPartnerMessageLanguage(partner.country);
-            const hasDisc =
-              partner.clientDiscountRate != null &&
-              Number(partner.clientDiscountRate) > 0;
-            return (
-              <a
-                href={waUrl}
-                target="_blank"
-                rel="noreferrer"
-                title={waMsg}
-                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50/80 px-3 py-2 text-xs font-extrabold text-emerald-800 transition-colors hover:border-emerald-400 hover:bg-emerald-600 hover:text-white"
-              >
-                <MessageSquare className="h-3.5 w-3.5 shrink-0" />
-                <span>WhatsApp</span>
-                {hasDisc && (
-                  <span className="rounded-full bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-black">
-                    -{partner.clientDiscountRate}%
-                  </span>
-                )}
-                <span className="text-[10px] font-semibold opacity-75">
-                  · {waLang.label}
-                </span>
-                <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
-              </a>
-            );
-          })()}
         </div>
       </div>
     </motion.article>
