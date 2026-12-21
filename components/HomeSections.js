@@ -61,7 +61,10 @@ import {
   PROCUREMENT_CATEGORIES,
   getHomeSectionsT,
 } from "../lib/homeSectionsData";
-import { submitGeneralPatientInquiry } from "../lib/networkStore";
+import {
+  submitGeneralPatientInquiry,
+  submitSiteForm,
+} from "../lib/networkStore";
 
 const EASE = [0.22, 1, 0.36, 1];
 const viewport = { once: true, amount: 0.15 };
@@ -602,6 +605,65 @@ export function ConciergeComingSoonSection({ lang = "en" }) {
 
 export function ConsultingMarketingSection({ lang = "en" }) {
   const cm = getHomeSectionsT(lang).consultingMarketing;
+  const f = cm.form;
+  const [track, setTrack] = useState("consulting");
+  const [org, setOrg] = useState("");
+  const [contact, setContact] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState("");
+  const [refId, setRefId] = useState(null);
+
+  const selectTrackAndScroll = (nextTrack) => {
+    setTrack(nextTrack);
+    setRefId(null);
+    if (typeof document !== "undefined") {
+      document
+        .getElementById("consulting-b2b-form")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
+  const trackLabel =
+    track === "marketing"
+      ? f.trackMarketing
+      : track === "both"
+      ? f.trackBoth
+      : f.trackConsulting;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!org.trim() || !contact.trim() || !email.trim() || !message.trim() || submitting) {
+      return;
+    }
+    setSubmitting(true);
+    setErr("");
+    try {
+      const created = await submitSiteForm({
+        category: "consulting_marketing",
+        source: track === "marketing" ? "healthcare_marketing" : track === "both" ? "consulting_and_marketing" : "medical_consulting",
+        organization: org.trim(),
+        contactName: contact.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        roleOrTopic: trackLabel,
+        message: message.trim(),
+        metadata: { track, lang },
+      });
+      setRefId(created?.id || "CON-SUBMITTED");
+      setOrg("");
+      setContact("");
+      setEmail("");
+      setPhone("");
+      setMessage("");
+    } catch (error) {
+      setErr(error.message || "Could not submit request.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <section
@@ -662,14 +724,15 @@ export function ConsultingMarketingSection({ lang = "en" }) {
               </ul>
             </div>
 
-            <div className="mt-8 pt-6 border-t border-white/10">
-              <a
-                href="#contact"
-                className="inline-flex items-center gap-2 rounded-full bg-sea-500 px-6 py-3 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-colors hover:bg-sea-400"
+            <div className="mt-8 border-t border-white/10 pt-6">
+              <button
+                type="button"
+                onClick={() => selectTrackAndScroll("consulting")}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-sea-500 px-6 py-3 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-colors hover:bg-sea-400"
               >
                 {cm.consulting.cta}
                 <ArrowRight className="h-3.5 w-3.5" />
-              </a>
+              </button>
             </div>
           </motion.div>
 
@@ -713,15 +776,155 @@ export function ConsultingMarketingSection({ lang = "en" }) {
             </div>
 
             <div className="mt-8 border-t border-slate-200 pt-6">
-              <a
-                href="#contact"
-                className="inline-flex items-center gap-2 rounded-full bg-ark-950 px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-ark-950/20 transition-colors hover:bg-sea-600"
+              <button
+                type="button"
+                onClick={() => selectTrackAndScroll("marketing")}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-ark-950 px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-ark-950/20 transition-colors hover:bg-sea-600"
               >
                 {cm.marketing.cta}
                 <ArrowRight className="h-3.5 w-3.5" />
-              </a>
+              </button>
             </div>
           </motion.div>
+        </div>
+
+        {/* Dedicated B2B Consulting & Healthcare Marketing Inquiry Form -> Super Admin */}
+        <div
+          id="consulting-b2b-form"
+          className="mt-10 overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-50/80 p-6 shadow-sm sm:p-8"
+        >
+          {refId ? (
+            <div className="py-8 text-center">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                <CheckCircle2 className="h-6 w-6" />
+              </span>
+              <h4 className="mt-3 text-lg font-extrabold text-ark-900">
+                {f.sentTitle}
+              </h4>
+              <p className="mt-1 text-xs text-slate-600">
+                <span className="font-mono font-bold text-sea-700">{refId}</span>{" "}
+                {f.sentDesc}
+              </p>
+              <button
+                type="button"
+                onClick={() => setRefId(null)}
+                className="mt-4 cursor-pointer rounded-full bg-ark-950 px-5 py-2 text-xs font-bold text-white hover:bg-sea-600"
+              >
+                {f.sendAnother}
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-lg font-extrabold text-ark-900">
+                    {f.title}
+                  </h4>
+                  <p className="mt-0.5 text-xs text-slate-500">{f.sub}</p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: "consulting", label: f.trackConsulting },
+                    { id: "marketing", label: f.trackMarketing },
+                    { id: "both", label: f.trackBoth },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setTrack(opt.id)}
+                      className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-all ${
+                        track === opt.id
+                          ? "bg-ark-950 text-white shadow-xs"
+                          : "border border-slate-200 bg-white text-slate-600 hover:border-sea-300"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600">
+                    {f.orgLabel}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={org}
+                    onChange={(e) => setOrg(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-ark-900 outline-none focus:border-sea-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600">
+                    {f.contactLabel}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={contact}
+                    onChange={(e) => setContact(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-ark-900 outline-none focus:border-sea-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600">
+                    {f.emailLabel}
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-ark-900 outline-none focus:border-sea-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600">
+                    {f.phoneLabel}
+                  </label>
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+994 50 000 00 00"
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-ark-900 outline-none focus:border-sea-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-600">
+                  {f.msgLabel}
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder={f.msgPh}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-ark-900 outline-none focus:border-sea-500"
+                />
+              </div>
+
+              {err && (
+                <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">
+                  {err}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-ark-950 px-7 py-3 text-xs font-extrabold text-white shadow-lg transition-colors hover:bg-sea-600 disabled:opacity-60"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {submitting ? f.submittingBtn : f.submitBtn}
+              </button>
+            </form>
+          )}
         </div>
       </div>
     </section>
@@ -743,6 +946,8 @@ export function ProcurementSection({ lang = "en" }) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [specs, setSpecs] = useState("");
+  const [rfqBusy, setRfqBusy] = useState(false);
+  const [rfqErr, setRfqErr] = useState("");
   const [rfqRef, setRfqRef] = useState(null);
 
   // Supplier contact state
@@ -750,31 +955,83 @@ export function ProcurementSection({ lang = "en" }) {
   const [supOrg, setSupOrg] = useState("");
   const [supEmail, setSupEmail] = useState("");
   const [supMsg, setSupMsg] = useState("");
-  const [supSent, setSupSent] = useState(false);
+  const [supBusy, setSupBusy] = useState(false);
+  const [supErr, setSupErr] = useState("");
+  const [supRef, setSupRef] = useState(null);
 
   const currentCatObj =
     PROCUREMENT_CATEGORIES.find((c) => c.id === selectedCat) ||
     PROCUREMENT_CATEGORIES[0];
   const currentCatT = pr.categories[selectedCat] || pr.categories.equipment;
 
-  const submitRfq = (e) => {
+  const submitRfq = async (e) => {
     e.preventDefault();
-    if (!org.trim() || !person.trim() || !email.trim() || !specs.trim()) return;
-    setRfqRef(`RFQ-${Math.floor(10000 + Math.random() * 90000)}`);
-    setOrg("");
-    setPerson("");
-    setEmail("");
-    setPhone("");
-    setSpecs("");
+    if (!org.trim() || !person.trim() || !email.trim() || !specs.trim() || rfqBusy) return;
+    setRfqBusy(true);
+    setRfqErr("");
+    try {
+      const created = await submitSiteForm({
+        category: "procurement_rfq",
+        source: "procurement_rfq",
+        organization: org.trim(),
+        contactName: person.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        roleOrTopic: currentCatT.title,
+        message: specs.trim(),
+        metadata: {
+          categoryId: selectedCat,
+          cert: currentCatObj.cert,
+          leadTime: currentCatObj.leadTime,
+          lang,
+        },
+      });
+      setRfqRef(created?.id || "RFQ-SUBMITTED");
+      setOrg("");
+      setPerson("");
+      setEmail("");
+      setPhone("");
+      setSpecs("");
+    } catch (error) {
+      setRfqErr(error.message || "Could not submit RFQ.");
+    } finally {
+      setRfqBusy(false);
+    }
   };
 
-  const submitSupplier = (e) => {
+  const submitSupplier = async (e) => {
     e.preventDefault();
-    if (!supOrg.trim() || !supEmail.trim() || !supMsg.trim()) return;
-    setSupSent(true);
-    setSupOrg("");
-    setSupEmail("");
-    setSupMsg("");
+    if (!supOrg.trim() || !supEmail.trim() || !supMsg.trim() || supBusy) return;
+    setSupBusy(true);
+    setSupErr("");
+    try {
+      const created = await submitSiteForm({
+        category: "procurement_supplier",
+        source: "procurement_supplier",
+        organization: supOrg.trim(),
+        contactName: supOrg.trim(),
+        email: supEmail.trim(),
+        roleOrTopic:
+          supRole === "clinic"
+            ? pr.supplier.roleClinic
+            : pr.supplier.roleManufacturer,
+        message: supMsg.trim(),
+        metadata: {
+          role: supRole,
+          categoryId: selectedCat,
+          categoryTitle: currentCatT.title,
+          lang,
+        },
+      });
+      setSupRef(created?.id || "SUP-SUBMITTED");
+      setSupOrg("");
+      setSupEmail("");
+      setSupMsg("");
+    } catch (error) {
+      setSupErr(error.message || "Could not submit supplier inquiry.");
+    } finally {
+      setSupBusy(false);
+    }
   };
 
   return (
@@ -1022,16 +1279,22 @@ export function ProcurementSection({ lang = "en" }) {
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
                     />
                   </div>
+                  {rfqErr && (
+                    <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">
+                      {rfqErr}
+                    </p>
+                  )}
                   <button
                     type="submit"
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-ark-950 px-7 py-3 text-xs font-extrabold text-white shadow-lg transition-colors hover:bg-sea-600"
+                    disabled={rfqBusy}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-ark-950 px-7 py-3 text-xs font-extrabold text-white shadow-lg transition-colors hover:bg-sea-600 disabled:opacity-60"
                   >
                     <Send className="h-3.5 w-3.5" />
-                    {pr.rfq.submit}
+                    {rfqBusy ? "..." : pr.rfq.submit}
                   </button>
                 </form>
               )
-            ) : supSent ? (
+            ) : supRef ? (
               <div className="py-8 text-center">
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
                   <CheckCircle2 className="h-6 w-6" />
@@ -1040,11 +1303,14 @@ export function ProcurementSection({ lang = "en" }) {
                   {pr.supplier.sentTitle}
                 </h4>
                 <p className="mt-1 text-xs text-slate-600">
-                  {pr.supplier.sentDesc}
+                  <span className="font-mono font-bold text-sea-700">
+                    {supRef}
+                  </span>{" "}
+                  · {pr.supplier.sentDesc}
                 </p>
                 <button
                   type="button"
-                  onClick={() => setSupSent(false)}
+                  onClick={() => setSupRef(null)}
                   className="mt-4 cursor-pointer rounded-full bg-ark-950 px-5 py-2 text-xs font-bold text-white"
                 >
                   {pr.tabSupplier}
@@ -1117,12 +1383,18 @@ export function ProcurementSection({ lang = "en" }) {
                   placeholder={pr.supplier.msgPh}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
                 />
+                {supErr && (
+                  <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">
+                    {supErr}
+                  </p>
+                )}
                 <button
                   type="submit"
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-sea-600 px-7 py-3 text-xs font-extrabold text-white shadow-lg transition-colors hover:bg-ark-950"
+                  disabled={supBusy}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-sea-600 px-7 py-3 text-xs font-extrabold text-white shadow-lg transition-colors hover:bg-ark-950 disabled:opacity-60"
                 >
                   <Handshake className="h-4 w-4" />
-                  {pr.supplier.submit}
+                  {supBusy ? "..." : pr.supplier.submit}
                 </button>
               </form>
             )}

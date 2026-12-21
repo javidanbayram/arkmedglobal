@@ -13,6 +13,7 @@ import {
   getCountryFlag,
   getInitials,
   getPartnerRating,
+  submitSiteForm,
   useNetworkStore,
 } from "../lib/networkStore";
 import {
@@ -2260,9 +2261,18 @@ function SmartFAQ() {
 
   const onAsk = (e) => {
     e.preventDefault();
-    if (!customQuery.trim()) return;
-    setCustomQuestion(customQuery.trim());
+    const q = customQuery.trim();
+    if (!q) return;
+    setCustomQuestion(q);
     setCustomQuery("");
+    submitSiteForm({
+      category: "faq_question",
+      source: "faq",
+      contactName: "Website Visitor",
+      roleOrTopic: activeCategory,
+      message: q,
+      metadata: { lang, category: activeCategory },
+    }).catch(() => {});
   };
 
   const activeTriage = customQuestion

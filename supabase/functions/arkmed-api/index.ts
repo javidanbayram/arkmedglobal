@@ -577,6 +577,25 @@ function mapInquiry(r: any) {
   };
 }
 
+function mapSiteSubmission(r: any) {
+  return {
+    id: r.id,
+    category: r.category,
+    source: r.source || "main_site",
+    organization: r.organization || "",
+    contactName: r.contact_name || "",
+    email: r.email || "",
+    phone: r.phone || "",
+    roleOrTopic: r.role_or_topic || "",
+    message: r.message || "",
+    metadata: r.metadata && typeof r.metadata === "object" ? r.metadata : {},
+    status: r.status || "new",
+    adminNote: r.admin_note || "",
+    reviewedAt: r.reviewed_at || undefined,
+    createdAt: r.created_at,
+  };
+}
+
 function mapReviewDeletionReq(r: any) {
   return {
     id: r.id,
@@ -983,6 +1002,7 @@ async function getFullNetworkState(auth: {
 
   let appRows: any[] = [];
   let inqRows: any[] = [];
+  let siteSubRows: any[] = [];
   let updateReqRows: any[] = [];
   let reviewDelReqRows: any[] = [];
   let customerRows: any[] = [];
@@ -990,13 +1010,17 @@ async function getFullNetworkState(auth: {
   let authLogRows: any[] = [];
 
   if (auth.isSuperAdmin) {
-    const [apps, inqs, upd, delReqs, custs, accs, logs] = await Promise.all([
+    const [apps, inqs, siteSubs, upd, delReqs, custs, accs, logs] = await Promise.all([
       supabase
         .from("applications")
         .select("*")
         .order("submitted_at", { ascending: false }),
       supabase
         .from("inquiries")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("site_submissions")
         .select("*")
         .order("created_at", { ascending: false }),
       supabase
@@ -1023,6 +1047,7 @@ async function getFullNetworkState(auth: {
     ]);
     appRows = apps.data || [];
     inqRows = inqs.data || [];
+    siteSubRows = siteSubs.data || [];
     updateReqRows = upd.data || [];
     reviewDelReqRows = delReqs.data || [];
     customerRows = custs.data || [];
@@ -1064,6 +1089,7 @@ async function getFullNetworkState(auth: {
     ),
     applications: appRows.map(mapApplication),
     inquiries: inqRows.map(mapInquiry),
+    siteSubmissions: siteSubRows.map(mapSiteSubmission),
     updateRequests: updateReqRows.map(mapUpdateReq),
     reviewDeletionRequests: reviewDelReqRows.map(mapReviewDeletionReq),
     customers: customerRows.map(mapCustomer),
@@ -1366,6 +1392,7 @@ Deno.serve(async (req: Request) => {
         customers,
         reviews,
         inquiries,
+        siteSubmissions,
         updateRequests,
         reviewDeletionRequests,
         interactions,
@@ -1378,6 +1405,7 @@ Deno.serve(async (req: Request) => {
         supabase.from("customer_accounts").select("id,name,email,phone,country,city,bio,points,created_at,last_login_at,login_count,last_login_ip,archived_at"),
         supabase.from("reviews").select("*"),
         supabase.from("inquiries").select("*"),
+        supabase.from("site_submissions").select("*"),
         supabase.from("profile_update_requests").select("*"),
         supabase.from("review_deletion_requests").select("*"),
         supabase.from("customer_interactions").select("*"),
@@ -1407,6 +1435,7 @@ Deno.serve(async (req: Request) => {
           customers: customers.data || [],
           reviews: reviews.data || [],
           inquiries: inquiries.data || [],
+          siteSubmissions: siteSubmissions.data || [],
           updateRequests: updateRequests.data || [],
           reviewDeletionRequests: reviewDeletionRequests.data || [],
           customerInteractions: interactions.data || [],
@@ -2782,6 +2811,133 @@ Deno.serve(async (req: Request) => {
       }
 
       return jsonResponse(req, { error: "Unknown action" }, 400);
+    }
+
+    /* -------------------- SITE-WIDE FORM SUBMISSIONS (RFQ, SUPPLIER, CONSULTING, FAQ) -------------------- */
+    if (routePath === "/api/site/submissions" && method === "POST") {
+      const body = await req.json().catch(() => ({}));
+      const ALLOWED_CATS = [
+        "procurement_rfq",
+        "procurement_supplier",
+        "consulting_marketing",
+        "faq_question",
+      ];
+      const category = String(body.category || "").trim();
+      if (!ALLOWED_CATS.includes(category)) {
+        return jsonResponse(req, { error: "Invalid submission category." }, 400);
+      }
+
+      const organization = String(body.organization || "").trim();
+      const contactName = String(body.contactName || "").trim();
+      const email = normalizeEmail(body.email || "");
+      const phone = String(body.phone || "").trim();
+      const roleOrTopic = String(body.roleOrTopic || "").trim();
+      const message = String(body.message || "").trim();
+      const source = String(body.source || category).trim();
+      const metadata =
+        body.metadata && typeof body.metadata === "object" ? body.metadata : {};
+
+      if (!message) {
+        return jsonResponse(req, { error: "Message or details are required." }, 400);
+      }
+      if (category !== "faq_question" && !email) {
+        return jsonResponse(req, { error: "Email address is required." }, 400);
+      }
+
+      const prefixMap: Record<string, string> = {
+        procurement_rfq: "RFQ",
+        procurement_supplier: "SUP",
+        consulting_marketing: "CON",
+        faq_question: "FAQ",
+      };
+      const id = `${prefixMap[category] || "SUB"}-${Math.floor(
+        10000 + Math.random() * 90000
+      )}`;
+      const now = new Date().toISOString();
+
+      const { data: created, error: subErr } = await supabase
+        .from("site_submissions")
+        .insert({
+          id,
+          category,
+          source,
+          organization,
+          contact_name: contactName || organization || "Website Visitor",
+          email,
+          phone,
+          role_or_topic: roleOrTopic,
+          message,
+          metadata,
+          status: "new",
+          admin_note: "",
+          created_at: now,
+        })
+        .select("*")
+        .single();
+      if (subErr) return jsonResponse(req, { error: subErr.message }, 500);
+
+      await logAuthEvent({
+        actorType: "customer",
+        actorId: authCtx.customerSession?.customerId || null,
+        email,
+        fullName: contactName || organization || "Website Visitor",
+        eventType: `site_${category}_submitted`,
+        ...reqMeta,
+        metadata: { submissionId: id, category, organization, roleOrTopic },
+      });
+
+      return jsonResponse(
+        req,
+        {
+          submission: mapSiteSubmission(created),
+          state: await getFullNetworkState(stateAuth),
+        },
+        201
+      );
+    }
+
+    const siteSubMatch = routePath.match(/^\/api\/site\/submissions\/([^/]+)$/);
+    if (siteSubMatch) {
+      if (!authCtx.isSuperAdmin) {
+        return jsonResponse(
+          req,
+          { error: "Super Admin authorization required." },
+          403
+        );
+      }
+      const subId = decodeURIComponent(siteSubMatch[1]);
+      if (method === "PATCH") {
+        const body = await req.json().catch(() => ({}));
+        const ALLOWED_STATUSES = ["new", "in_progress", "resolved", "archived"];
+        const nextStatus = ALLOWED_STATUSES.includes(body.status)
+          ? body.status
+          : undefined;
+        const patch: Record<string, unknown> = {
+          reviewed_at: new Date().toISOString(),
+        };
+        if (nextStatus) patch.status = nextStatus;
+        if (body.adminNote !== undefined) {
+          patch.admin_note = String(body.adminNote || "").trim();
+        }
+        const { data: updated, error: upErr } = await supabase
+          .from("site_submissions")
+          .update(patch)
+          .eq("id", subId)
+          .select("*")
+          .maybeSingle();
+        if (upErr) return jsonResponse(req, { error: upErr.message }, 500);
+        if (!updated) {
+          return jsonResponse(req, { error: "Submission not found." }, 404);
+        }
+        return jsonResponse(req, {
+          submission: mapSiteSubmission(updated),
+          state: await getFullNetworkState(stateAuth),
+        });
+      }
+      if (method === "DELETE") {
+        await supabase.from("site_submissions").delete().eq("id", subId);
+        return jsonResponse(req, { state: await getFullNetworkState(stateAuth) });
+      }
     }
 
     /* -------------------- PUBLIC PATIENT INQUIRIES (MAIN SITE -> SUPER ADMIN) -------------------- */

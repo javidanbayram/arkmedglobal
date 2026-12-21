@@ -1,11 +1,7 @@
 "use client";
 
-import NetworkAdminPage from "../network/admin/page";
+import ArkMedSuperAdminConsole from "../../components/ArkMedSuperAdminConsole";
 
 export default function AdminRootPage() {
-  return (
-    <div className="network-theme">
-      <NetworkAdminPage />
-    </div>
-  );
+  return <ArkMedSuperAdminConsole initialSection="overview" />;
 }
