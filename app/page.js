@@ -16,6 +16,21 @@ import {
   useNetworkStore,
 } from "../lib/networkStore";
 import {
+  ARKMED_CONTACT,
+  FEATURED_BUSINESS_PARTNERS,
+  getHomeSectionsT,
+} from "../lib/homeSectionsData";
+import {
+  ConciergeComingSoonSection,
+  ConsultingMarketingSection,
+  ContactUsSection,
+  DestinationsSection,
+  HowItWorksSection,
+  MedicalTourismSection,
+  ProcurementSection,
+  WhyChooseSection,
+} from "../components/HomeSections";
+import {
   motion,
   animate,
   useInView,
@@ -30,6 +45,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Check,
+  ExternalLink,
   Globe2,
   HeartPulse,
   Megaphone,
@@ -180,9 +196,14 @@ function Navbar() {
       setScrolled(window.scrollY > 32);
 
       const ids = [
-        "services",
+        "medical-tourism",
         "why-us",
-        "network",
+        "how-it-works",
+        "partners",
+        "destinations",
+        "concierge",
+        "consulting",
+        "procurement",
         "faq",
         "contact",
       ];
@@ -693,9 +714,7 @@ const wordIn = {
   },
 };
 
-function RotatingWord() {
-  const { t } = useLang();
-  const words = t.hero.rotatingWords;
+function RotatingWord({ words }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setI((p) => (p + 1) % words.length), 2600);
@@ -897,6 +916,7 @@ function HeroDashboard() {
 
 function Hero() {
   const { t, lang } = useLang();
+  const h = getHomeSectionsT(lang).hero;
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -966,12 +986,12 @@ function Hero() {
             className="absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-sea-300/50 to-transparent"
           />
           <Sparkles className="relative h-3.5 w-3.5" />
-          <span className="relative">{t.hero.badge}</span>
+          <span className="relative">{h.badge}</span>
         </motion.span>
 
         <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-ark-900 sm:text-6xl lg:text-7xl">
           <motion.span variants={stagger} className="flex flex-wrap justify-center gap-x-3 sm:gap-x-4">
-            {t.hero.titleTop.map((w) => (
+            {h.titleTop.map((w) => (
               <motion.span key={w} variants={wordIn} className="inline-block">
                 {w}
               </motion.span>
@@ -981,27 +1001,34 @@ function Hero() {
             variants={wordIn}
             className="mt-1 flex flex-wrap justify-center gap-x-3 sm:gap-x-4"
           >
-            <span>{t.hero.titlePrefix}</span>
-            <RotatingWord />
+            <span>{h.titlePrefix}</span>
+            <RotatingWord words={h.rotatingWords} />
           </motion.span>
         </h1>
 
         <motion.p variants={fadeUp} className="mt-6 max-w-2xl text-base text-slate-600 sm:text-lg">
-          {t.hero.subtitle}
+          {h.subtitle}
         </motion.p>
 
-        <motion.div variants={fadeUp} className="mt-9 flex flex-col gap-3 sm:flex-row">
+        {/* 3 Exact Key Hero Buttons */}
+        <motion.div
+          variants={fadeUp}
+          className="mt-9 flex flex-wrap items-center justify-center gap-3"
+        >
           <span className="relative">
             <motion.span
               aria-hidden
-              animate={{ scale: [1, 1.25, 1.25], opacity: [0.5, 0, 0] }}
+              animate={{ scale: [1, 1.22, 1.22], opacity: [0.45, 0, 0] }}
               transition={{ duration: 2.4, repeat: Infinity }}
               className="absolute inset-0 rounded-full bg-sea-500"
             />
-            <Button href="#services">{t.hero.ctaPrimary}</Button>
+            <Button href="#medical-tourism">{h.btnExplore}</Button>
           </span>
-          <Button href="#contact" variant="secondary" icon={false}>
-            {t.hero.ctaSecondary}
+          <Button href="#contact" variant="secondary">
+            {h.btnConsult}
+          </Button>
+          <Button href="#partners" variant="secondary" icon={false}>
+            {h.btnPartner}
           </Button>
         </motion.div>
 
@@ -1979,10 +2006,11 @@ function WorldMap() {
 }
 
 function GlobalReach() {
-  const { t, lang } = useLang();
+  const { lang } = useLang();
+  const ps = getHomeSectionsT(lang).partners;
   const ntTypes = (NETWORK_TRANSLATIONS[lang] || NETWORK_TRANSLATIONS.en).typeLabels;
   const networkStore = useNetworkStore();
-  const approvedPartners = useMemo(() => {
+  const highlightedNetworkPartners = useMemo(() => {
     const active = (networkStore.partners || []).filter(
       (p) => p.active !== false
     );
@@ -1993,13 +2021,13 @@ function GlobalReach() {
         }
         return new Date(b.approvedAt || 0) - new Date(a.approvedAt || 0);
       })
-      .slice(0, 6);
+      .slice(0, 3);
   }, [networkStore.partners]);
 
   return (
     <section
-      id="network"
-      className="relative overflow-hidden bg-ark-950 py-24 text-white"
+      id="partners"
+      className="relative overflow-hidden bg-ark-950 py-24 text-white sm:py-28"
     >
       {/* Ambient background */}
       <div
@@ -2011,136 +2039,201 @@ function GlobalReach() {
         className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
       />
 
-      <div className="relative mx-auto max-w-6xl px-6 text-center">
-        <Reveal>
-          <Eyebrow light>{t.network.eyebrow}</Eyebrow>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
-            {t.network.title}{" "}
+      <div className="relative mx-auto max-w-7xl px-6">
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <Eyebrow light>{ps.eyebrow}</Eyebrow>
+          <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
+            {ps.title}{" "}
             <span className="bg-gradient-to-r from-sea-300 to-sea-200 bg-clip-text text-transparent">
-              {t.network.titleHighlight}
+              {ps.titleHighlight}
             </span>
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-slate-400">
-            {t.network.subtitle}
+          <p className="mx-auto mt-4 max-w-2xl text-sm text-slate-300 sm:text-base">
+            {ps.subtitle}
           </p>
         </Reveal>
 
-        {/* Stat pills */}
-        <motion.ul
-          variants={stagger}
-          initial="hidden"
-          whileInView="show"
-          viewport={viewport}
-          className="mx-auto mt-10 grid max-w-2xl grid-cols-3 gap-3"
-        >
-          {t.network.stats.map(({ value, label }, idx) => {
-            const Icon = REACH_ICONS[idx] || Globe2;
-            return (
-              <motion.li
-                key={label}
-                variants={fadeUp}
-                whileHover={{ y: -4 }}
-                className="rounded-2xl border border-white/10 bg-white/5 px-3 py-4 backdrop-blur transition-colors hover:border-sea-400/40"
-              >
-                <Icon className="mx-auto h-4 w-4 text-sea-400" />
-                <p className="mt-2 text-xl font-bold sm:text-2xl">{value}</p>
-                <p className="text-[11px] text-slate-400 sm:text-xs">{label}</p>
-              </motion.li>
-            );
-          })}
-        </motion.ul>
-
-        <WorldMap />
-
-        {/* Live Approved Partners synced from ArkMed Network */}
-        <Reveal delay={0.1} className="mt-16">
-          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <div className="text-center sm:text-left">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-sea-300">
-                {t.network.liveDirectory}
-              </p>
-              <h3 className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
-                {t.network.trustedBy}
+        {/* PART A: ArkMED Partners (Clinics, Hospitals, Labs, Physicians & Business Partners) */}
+        <div className="mt-14 rounded-[2.25rem] border border-white/10 bg-white/[0.04] p-6 backdrop-blur-md sm:p-8">
+          <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 md:flex-row md:items-end">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sea-400/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sea-300">
+                01 · {ps.partnersBoxTitle}
+              </span>
+              <h3 className="mt-2.5 text-2xl font-extrabold text-white">
+                {ps.partnersBoxTitle}
               </h3>
+              <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+                {ps.partnersBoxSub}
+              </p>
+            </div>
+            <a
+              href="#contact"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-sea-400/40 bg-sea-500/15 px-5 py-2.5 text-xs font-extrabold text-sea-200 transition-colors hover:bg-sea-500 hover:text-ark-950"
+            >
+              <span>{ps.becomePartnerBtn}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURED_BUSINESS_PARTNERS.map((bp) => (
+              <div
+                key={bp.id}
+                className="flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition-all hover:-translate-y-1 hover:border-sea-400/50 hover:bg-white/[0.08]"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-sea-400/30 bg-gradient-to-br from-sea-500/30 to-ark-800 text-sm font-black tracking-tight text-sea-200 shadow-inner">
+                        {bp.initials}
+                      </span>
+                      <div>
+                        <span className="inline-block rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sea-300">
+                          {bp.type}
+                        </span>
+                        <p className="mt-1 text-xs font-semibold text-slate-300">
+                          {bp.flag} {bp.city}, {bp.country}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <h4 className="mt-3.5 text-base font-extrabold text-white">
+                    {bp.name}
+                  </h4>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                    {bp.specialization}
+                  </p>
+                </div>
+
+                <div className="mt-4 border-t border-white/10 pt-3.5">
+                  <a
+                    href={bp.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-sea-300 transition-colors hover:text-white"
+                  >
+                    <Globe2 className="h-3.5 w-3.5" />
+                    <span>{ps.visitWebsite}</span>
+                    <ExternalLink className="h-3 w-3 opacity-80" />
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* PART B: ArkMED Network (International Medical Partnership Network + Map + Highlight + CTA to /network) */}
+        <div
+          id="network"
+          className="mt-10 rounded-[2.25rem] border border-sea-400/30 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6 sm:p-10"
+        >
+          <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-center">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sea-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sea-300">
+                02 · {ps.networkBoxTitle}
+              </span>
+              <h3 className="mt-2.5 text-2xl font-extrabold text-white sm:text-3xl">
+                {ps.networkBoxTitle}
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                {ps.networkBoxSub}
+              </p>
             </div>
 
             <Link
               href="/network"
-              className="inline-flex items-center gap-2 rounded-full bg-sea-500 px-5 py-2.5 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-all hover:scale-105 hover:bg-sea-400"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-sea-500 px-6 py-3.5 text-xs font-extrabold text-ark-950 shadow-xl shadow-sea-500/25 transition-all hover:scale-105 hover:bg-sea-400 sm:text-sm"
             >
-              <span>{t.network.exploreNetwork}</span>
+              <Globe2 className="h-4 w-4" />
+              <span>{ps.networkCta}</span>
               <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>
 
-          <div className="mt-7 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-3">
-            {approvedPartners.map((partner) => {
-              const { avg, count } = getPartnerRating(partner);
+          {/* Network Stats */}
+          <div className="mt-7 grid max-w-2xl grid-cols-3 gap-3">
+            {ps.networkStats.map(({ value, label }, idx) => {
+              const Icon = REACH_ICONS[idx] || Globe2;
               return (
-                <Link
-                  key={partner.id}
-                  href={`/network/${partner.slug}`}
-                  className="group flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.05] p-4 backdrop-blur-md transition-all hover:-translate-y-1 hover:border-sea-400/50 hover:bg-white/[0.09]"
+                <div
+                  key={label}
+                  className="rounded-2xl border border-white/10 bg-white/5 px-3 py-3.5 text-center backdrop-blur"
                 >
-                  {partner.avatar ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={partner.avatar}
-                      alt={partner.name}
-                      className="h-12 w-12 shrink-0 rounded-xl border border-white/15 object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sea-500 to-ark-800 text-xs font-extrabold text-white">
-                      {getInitials(partner.name)}
-                    </div>
-                  )}
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-sea-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sea-300">
-                        <BadgeCheck className="h-3 w-3" />
-                        {ntTypes[partner.type] || partner.type}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300">
-                        <Star className="h-3 w-3 fill-amber-300" />
-                        {avg.toFixed(1)}
-                        {count > 0 && (
-                          <span className="font-normal text-slate-400">
-                            ({count})
-                          </span>
-                        )}
-                      </span>
-                    </div>
-
-                    <p className="mt-1.5 truncate text-sm font-bold text-white transition-colors group-hover:text-sea-200">
-                      {partner.name}
-                    </p>
-                    <p className="truncate text-xs text-slate-400">
-                      {partner.specialty}
-                    </p>
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      {getCountryFlag(partner.country)} {partner.city},{" "}
-                      {partner.country}
-                    </p>
-                  </div>
-                </Link>
+                  <Icon className="mx-auto h-4 w-4 text-sea-400" />
+                  <p className="mt-1.5 text-lg font-extrabold sm:text-xl">
+                    {value}
+                  </p>
+                  <p className="text-[11px] text-slate-400">{label}</p>
+                </div>
               );
             })}
           </div>
 
-          <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-70">
-            {PARTNERS.map((p) => (
-              <motion.li
-                key={p}
-                whileHover={{ scale: 1.1, color: "#98c2c4" }}
-                className="flex cursor-default items-center gap-2 text-sm font-semibold text-slate-400"
+          {/* Interactive Global Country Database Map */}
+          <WorldMap />
+
+          {/* Small Partner Highlight Strip inside Network Section with CTA to /network */}
+          <div className="mt-12 rounded-3xl border border-white/10 bg-ark-900/70 p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-sea-300">
+                {ps.networkHighlightLabel}
+              </p>
+              <Link
+                href="/network"
+                className="inline-flex items-center gap-1 text-xs font-bold text-sea-300 hover:text-white"
               >
-                <Stethoscope className="h-3.5 w-3.5" />
-                {p}
-              </motion.li>
-            ))}
-          </ul>
-        </Reveal>
+                {ps.networkCta}
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {highlightedNetworkPartners.map((partner) => {
+                const { avg } = getPartnerRating(partner);
+                return (
+                  <Link
+                    key={partner.id}
+                    href={`/network/${partner.slug}`}
+                    className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 transition-all hover:border-sea-400/50 hover:bg-white/[0.09]"
+                  >
+                    {partner.avatar ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={partner.avatar}
+                        alt={partner.name}
+                        className="h-11 w-11 shrink-0 rounded-xl border border-white/15 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sea-500 to-ark-800 text-xs font-extrabold text-white">
+                        {getInitials(partner.name)}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-sea-300">
+                          <BadgeCheck className="h-3 w-3" />
+                          {ntTypes[partner.type] || partner.type}
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-300">
+                          <Star className="h-3 w-3 fill-amber-300" />
+                          {avg.toFixed(1)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-xs font-extrabold text-white group-hover:text-sea-200">
+                        {partner.name}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-400">
+                        {getCountryFlag(partner.country)} {partner.city},{" "}
+                        {partner.country}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -2151,18 +2244,19 @@ function GlobalReach() {
 /* -------------------------------------------------------------------------- */
 
 function SmartFAQ() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const faqData = getHomeSectionsT(lang).faq;
   const [catIdx, setCatIdx] = useState(0);
   const [openIdx, setOpenIdx] = useState(0);
   const [promptIdx, setPromptIdx] = useState(0);
   const [customQuery, setCustomQuery] = useState("");
   const [customQuestion, setCustomQuestion] = useState(null);
 
-  const activeCategory = t.faq.categories[catIdx] || t.faq.categories[0];
+  const activeCategory = faqData.categories[catIdx] || faqData.categories[0];
   const filtered =
     catIdx === 0
-      ? t.faq.items
-      : t.faq.items.filter((f) => f.cat === activeCategory);
+      ? faqData.items
+      : faqData.items.filter((f) => f.cat === activeCategory);
 
   const onAsk = (e) => {
     e.preventDefault();
@@ -2176,7 +2270,7 @@ function SmartFAQ() {
     : t.faq.quickPrompts[promptIdx] || t.faq.quickPrompts[0];
 
   return (
-    <section id="faq" className="relative overflow-hidden bg-slate-50 py-28">
+    <section id="faq" className="relative overflow-hidden bg-slate-50 py-24 sm:py-28">
       <div
         aria-hidden
         className="pointer-events-none absolute right-0 top-1/4 h-96 w-96 rounded-full bg-sea-200/40 blur-[120px]"
@@ -2185,11 +2279,11 @@ function SmartFAQ() {
       <div className="relative mx-auto max-w-7xl px-6">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <Reveal>
-            <Eyebrow>{t.faq.eyebrow}</Eyebrow>
+            <Eyebrow>{faqData.eyebrow}</Eyebrow>
             <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-ark-900 sm:text-5xl">
-              {t.faq.title}{" "}
+              {faqData.title}{" "}
               <span className="bg-gradient-to-r from-ark-800 to-sea-500 bg-clip-text text-transparent">
-                {t.faq.titleHighlight}
+                {faqData.titleHighlight}
               </span>
             </h2>
           </Reveal>
@@ -2197,7 +2291,7 @@ function SmartFAQ() {
           {/* Category filter pills */}
           <Reveal delay={0.1}>
             <div className="flex flex-wrap gap-1.5">
-              {t.faq.categories.map((c, idx) => {
+              {faqData.categories.map((c, idx) => {
                 const active = catIdx === idx;
                 return (
                   <button
@@ -2536,9 +2630,9 @@ function Footer() {
           </p>
           <ul className="mt-6 space-y-3 text-sm">
             {[
-              [Mail, "hello@arkmed.com"],
-              [Phone, "+994 12 000 00 00"],
-              [MapPin, t.footer.location],
+              [Mail, ARKMED_CONTACT.email],
+              [Phone, ARKMED_CONTACT.phonePrimary],
+              [MapPin, ARKMED_CONTACT.address],
             ].map(([Icon, text]) => (
               <li key={text} className="flex items-center gap-3">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-sea-400">
@@ -2622,12 +2716,17 @@ export default function Page() {
       <main className="overflow-x-clip bg-white font-sans antialiased">
         <Navbar />
         <Hero />
-        <BentoServices />
+        <MedicalTourismSection lang={lang} />
         <Marquee />
-        <ValueProp />
+        <WhyChooseSection lang={lang} />
+        <HowItWorksSection lang={lang} />
         <GlobalReach />
+        <DestinationsSection lang={lang} />
+        <ConciergeComingSoonSection lang={lang} />
+        <ConsultingMarketingSection lang={lang} />
+        <ProcurementSection lang={lang} />
         <SmartFAQ />
-        <CTA />
+        <ContactUsSection lang={lang} />
         <Footer />
       </main>
     </LangContext.Provider>
