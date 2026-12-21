@@ -18,7 +18,6 @@ import {
 } from "../lib/networkStore";
 import {
   ARKMED_CONTACT,
-  FEATURED_BUSINESS_PARTNERS,
   getHomeSectionsT,
 } from "../lib/homeSectionsData";
 import {
@@ -46,7 +45,6 @@ import {
   ArrowUpRight,
   BarChart3,
   Check,
-  ExternalLink,
   Globe2,
   HeartPulse,
   Megaphone,
@@ -2054,85 +2052,15 @@ function GlobalReach() {
           </p>
         </Reveal>
 
-        {/* PART A: ArkMED Partners (Clinics, Hospitals, Labs, Physicians & Business Partners) */}
-        <div className="mt-14 rounded-[2.25rem] border border-white/10 bg-white/[0.04] p-6 backdrop-blur-md sm:p-8">
-          <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 md:flex-row md:items-end">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-sea-400/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sea-300">
-                01 · {ps.partnersBoxTitle}
-              </span>
-              <h3 className="mt-2.5 text-2xl font-extrabold text-white">
-                {ps.partnersBoxTitle}
-              </h3>
-              <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
-                {ps.partnersBoxSub}
-              </p>
-            </div>
-            <a
-              href="#contact"
-              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-sea-400/40 bg-sea-500/15 px-5 py-2.5 text-xs font-extrabold text-sea-200 transition-colors hover:bg-sea-500 hover:text-ark-950"
-            >
-              <span>{ps.becomePartnerBtn}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </a>
-          </div>
-
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURED_BUSINESS_PARTNERS.map((bp) => (
-              <div
-                key={bp.id}
-                className="flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition-all hover:-translate-y-1 hover:border-sea-400/50 hover:bg-white/[0.08]"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-sea-400/30 bg-gradient-to-br from-sea-500/30 to-ark-800 text-sm font-black tracking-tight text-sea-200 shadow-inner">
-                        {bp.initials}
-                      </span>
-                      <div>
-                        <span className="inline-block rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sea-300">
-                          {bp.type}
-                        </span>
-                        <p className="mt-1 text-xs font-semibold text-slate-300">
-                          {bp.flag} {bp.city}, {bp.country}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <h4 className="mt-3.5 text-base font-extrabold text-white">
-                    {bp.name}
-                  </h4>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                    {bp.specialization}
-                  </p>
-                </div>
-
-                <div className="mt-4 border-t border-white/10 pt-3.5">
-                  <a
-                    href={bp.website}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-sea-300 transition-colors hover:text-white"
-                  >
-                    <Globe2 className="h-3.5 w-3.5" />
-                    <span>{ps.visitWebsite}</span>
-                    <ExternalLink className="h-3 w-3 opacity-80" />
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* PART B: ArkMED Network (International Medical Partnership Network + Map + Highlight + CTA to /network) */}
+        {/* ArkMED Network (International Medical Partnership Network + Map + Highlight + CTA to /network) */}
         <div
           id="network"
-          className="mt-10 rounded-[2.25rem] border border-sea-400/30 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6 sm:p-10"
+          className="mt-12 rounded-[2.25rem] border border-sea-400/30 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6 sm:p-10"
         >
           <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-sea-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sea-300">
-                02 · {ps.networkBoxTitle}
+                {ps.networkBoxTitle}
               </span>
               <h3 className="mt-2.5 text-2xl font-extrabold text-white sm:text-3xl">
                 {ps.networkBoxTitle}
