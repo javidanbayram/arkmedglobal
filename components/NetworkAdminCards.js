@@ -1014,3 +1014,4 @@ export function PartnerCommercialEditor({ partner, pt, onSaved }) {
     </div>
   );
 }
+

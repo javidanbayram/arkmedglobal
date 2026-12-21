@@ -14,8 +14,6 @@ import {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY =
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const SUPER_ADMIN_PASSCODE =
-  Deno.env.get("ARKMED_ADMIN_PASSCODE") || "arkmed2026";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
@@ -1325,49 +1323,92 @@ Deno.serve(async (req: Request) => {
       return jsonResponse(req, { error: "Unknown action" }, 400);
     }
 
-    /* -------------------- SUPER ADMIN SESSION -------------------- */
+    /* -------------------- SUPER ADMIN SESSION (SECURED EMAIL + PASSWORD) -------------------- */
     if (routePath === "/api/admin/session") {
       if (method === "GET") {
         return jsonResponse(req, { authenticated: authCtx.isSuperAdmin });
       }
       if (method === "POST") {
         const body = await req.json().catch(() => ({}));
-        const code = String(body.passcode || "").trim().toLowerCase();
-        const isDemoQuick = body.demoQuick === true;
-        if (!isDemoQuick && code !== SUPER_ADMIN_PASSCODE.toLowerCase()) {
-          await logAuthEvent({
-            actorType: "super_admin",
-            actorId: "super-admin",
-            email: "admin@arkmed.az",
-            fullName: "ArkMed Super Admin",
-            eventType: "login_failed",
-            ...reqMeta,
-          });
+        const normEmail = normalizeEmail(body.email);
+        const password = String(body.password || "");
+
+        if (!normEmail || !password) {
           return jsonResponse(
             req,
-            { error: "Incorrect Super Admin passcode. Try arkmed2026." },
+            { error: "Please enter both Super Admin email and password." },
             401
           );
         }
-        const token = await signSessionToken({ role: "super_admin" });
+
+        const { data: adminRow } = await supabase
+          .from("super_admin_accounts")
+          .select("id,email,full_name,password_hash,role,active,login_count")
+          .ilike("email", normEmail)
+          .eq("active", true)
+          .maybeSingle();
+
+        if (!adminRow || !(await verifyPassword(password, adminRow.password_hash))) {
+          await logAuthEvent({
+            actorType: "super_admin",
+            actorId: adminRow?.id || null,
+            email: normEmail,
+            fullName: adminRow?.full_name || "Super Admin Login Attempt",
+            eventType: "login_failed",
+            ...reqMeta,
+            metadata: {
+              reason: adminRow ? "invalid_password" : "account_not_found",
+            },
+          });
+          return jsonResponse(
+            req,
+            { error: "Invalid Super Admin email or password." },
+            401
+          );
+        }
+
+        const now = new Date().toISOString();
+        const nextCount = Number(adminRow.login_count || 0) + 1;
+        await supabase
+          .from("super_admin_accounts")
+          .update({
+            last_login_at: now,
+            login_count: nextCount,
+            last_login_ip: reqMeta.ipAddress,
+          })
+          .eq("id", adminRow.id);
+
+        const token = await signSessionToken({
+          role: "super_admin",
+          adminId: adminRow.id,
+          email: adminRow.email,
+        });
         await logAuthEvent({
           actorType: "super_admin",
-          actorId: "super-admin",
-          email: "admin@arkmed.az",
-          fullName: "ArkMed Super Admin",
+          actorId: adminRow.id,
+          email: adminRow.email,
+          fullName: adminRow.full_name || "ArkMED Super Admin",
           eventType: "login_success",
           ...reqMeta,
-          metadata: { demoQuick: isDemoQuick },
+          metadata: { loginCount: nextCount },
         });
-        return jsonResponse(req, { authenticated: true, sessionToken: token });
+        return jsonResponse(req, {
+          authenticated: true,
+          sessionToken: token,
+          admin: {
+            id: adminRow.id,
+            email: adminRow.email,
+            fullName: adminRow.full_name || "ArkMED Super Admin",
+          },
+        });
       }
       if (method === "DELETE") {
         if (authCtx.isSuperAdmin) {
           await logAuthEvent({
             actorType: "super_admin",
-            actorId: "super-admin",
-            email: "admin@arkmed.az",
-            fullName: "ArkMed Super Admin",
+            actorId: "super-admin-1",
+            email: "info@arkmed.az",
+            fullName: "ArkMED Super Admin",
             eventType: "logout",
             ...reqMeta,
           });

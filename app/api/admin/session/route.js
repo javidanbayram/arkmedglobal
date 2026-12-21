@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import {
   SUPER_ADMIN_COOKIE,
-  SUPER_ADMIN_PASSCODE,
   buildCookieOptions,
   getRequestAuditMeta,
   isSuperAdminRequest,
   signSessionToken,
 } from "../../../../lib/auth";
-import { logAuthEventInDb } from "../../../../lib/db";
+import {
+  authenticateSuperAdminInDb,
+  logAuthEventInDb,
+} from "../../../../lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,41 +24,34 @@ export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
     const reqMeta = getRequestAuditMeta(request);
-    const code = String(body.passcode || "")
-      .trim()
-      .toLowerCase();
-    const isDemoQuick = body.demoQuick === true;
+    const result = authenticateSuperAdminInDb(
+      body.email,
+      body.password,
+      reqMeta
+    );
 
-    if (!isDemoQuick && code !== SUPER_ADMIN_PASSCODE.toLowerCase()) {
-      logAuthEventInDb({
-        actorType: "super_admin",
-        actorId: "super-admin",
-        email: "admin@arkmed.az",
-        fullName: "ArkMed Super Admin",
-        eventType: "login_failed",
-        ipAddress: reqMeta.ipAddress,
-        userAgent: reqMeta.userAgent,
-      });
+    if (result.status !== "ok") {
       return NextResponse.json(
-        { error: "Incorrect Super Admin passcode. Try arkmed2026." },
+        { error: result.error || "Invalid Super Admin email or password." },
         { status: 401 }
       );
     }
 
-    logAuthEventInDb({
-      actorType: "super_admin",
-      actorId: "super-admin",
-      email: "admin@arkmed.az",
-      fullName: "ArkMed Super Admin",
-      eventType: "login_success",
-      ipAddress: reqMeta.ipAddress,
-      userAgent: reqMeta.userAgent,
-      metadata: { demoQuick: isDemoQuick },
+    const token = signSessionToken({
+      role: "super_admin",
+      adminId: result.admin.id,
+      email: result.admin.email,
     });
-
-    const token = signSessionToken({ role: "super_admin" });
-    const res = NextResponse.json({ authenticated: true, sessionToken: token });
-    res.cookies.set(SUPER_ADMIN_COOKIE, token, buildCookieOptions(undefined, request));
+    const res = NextResponse.json({
+      authenticated: true,
+      sessionToken: token,
+      admin: result.admin,
+    });
+    res.cookies.set(
+      SUPER_ADMIN_COOKIE,
+      token,
+      buildCookieOptions(undefined, request)
+    );
     return res;
   } catch (err) {
     return NextResponse.json(
@@ -71,9 +66,9 @@ export async function DELETE(request) {
     const reqMeta = getRequestAuditMeta(request);
     logAuthEventInDb({
       actorType: "super_admin",
-      actorId: "super-admin",
-      email: "admin@arkmed.az",
-      fullName: "ArkMed Super Admin",
+      actorId: "super-admin-1",
+      email: "info@arkmed.az",
+      fullName: "ArkMED Super Admin",
       eventType: "logout",
       ipAddress: reqMeta.ipAddress,
       userAgent: reqMeta.userAgent,
@@ -83,4 +78,3 @@ export async function DELETE(request) {
   res.cookies.set(SUPER_ADMIN_COOKIE, "", buildCookieOptions(0, request));
   return res;
 }
-

@@ -119,7 +119,9 @@ export default function ArkMedSuperAdminConsole({
     .typeLabels;
 
   const [localUnlocked, setLocalUnlocked] = useState(false);
-  const [passcode, setPasscode] = useState("");
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
 
@@ -893,25 +895,11 @@ export default function ArkMedSuperAdminConsole({
     setAuthBusy(true);
     setAuthError("");
     try {
-      await loginSuperAdmin(passcode);
+      await loginSuperAdmin(adminEmail, adminPassword);
       setLocalUnlocked(true);
-      setPasscode("");
+      setAdminPassword("");
     } catch (err) {
-      setAuthError(err.message || "Incorrect Super Admin passcode.");
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const handleQuickDemoAccess = async () => {
-    if (authBusy) return;
-    setAuthBusy(true);
-    setAuthError("");
-    try {
-      await loginSuperAdmin("", { demoQuick: true });
-      setLocalUnlocked(true);
-    } catch (err) {
-      setAuthError(err.message || "Could not unlock Super Admin.");
+      setAuthError(err.message || "Invalid Super Admin email or password.");
     } finally {
       setAuthBusy(false);
     }
@@ -920,7 +908,7 @@ export default function ArkMedSuperAdminConsole({
   const handleLock = async () => {
     await logoutSuperAdmin();
     setLocalUnlocked(false);
-    setPasscode("");
+    setAdminPassword("");
   };
 
   const handleSaveAppCommercial = async (id, terms) => {
@@ -1196,25 +1184,59 @@ export default function ArkMedSuperAdminConsole({
             {sa.gateSub}
           </p>
 
-          <form onSubmit={handleLogin} className="mt-6 space-y-3">
+          <form onSubmit={handleLogin} className="mt-6 space-y-3.5">
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                {ad.passcodeLabel}
+                {sa.loginEmailLabel}
               </label>
               <div className="relative mt-1.5">
-                <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
-                  type="password"
-                  value={passcode}
-                  onChange={(e) => setPasscode(e.target.value)}
-                  placeholder={ad.passcodePh}
+                  type="email"
+                  required
+                  autoComplete="username"
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                  placeholder={sa.loginEmailPh}
                   className="w-full rounded-xl border border-white/15 bg-white/10 py-3 pe-4 ps-10 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
                 />
               </div>
             </div>
 
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {sa.loginPasswordLabel}
+              </label>
+              <div className="relative mt-1.5">
+                <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  value={adminPassword}
+                  onChange={(e) => setAdminPassword(e.target.value)}
+                  placeholder={sa.loginPasswordPh}
+                  className="w-full rounded-xl border border-white/15 bg-white/10 py-3 pe-11 ps-10 text-sm text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label="Toggle password visibility"
+                  className="absolute end-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-white"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
             {authError && (
-              <p className="text-xs font-semibold text-rose-300">{authError}</p>
+              <p className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200">
+                {authError}
+              </p>
             )}
 
             <button
@@ -1223,22 +1245,18 @@ export default function ArkMedSuperAdminConsole({
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-sea-500 py-3 text-sm font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-colors hover:bg-sea-400 disabled:opacity-50"
             >
               <ShieldCheck className="h-4 w-4" />
-              {ad.unlockBtn}
+              {authBusy ? sa.loginSigningInBtn : sa.loginSignInBtn}
             </button>
           </form>
 
-          <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-xs">
-            <button
-              type="button"
-              disabled={authBusy}
-              onClick={handleQuickDemoAccess}
-              className="cursor-pointer font-bold text-sea-300 hover:text-white disabled:opacity-50"
-            >
-              {ad.quickDemo}
-            </button>
+          <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+              {sa.loginSecuredNote}
+            </span>
             <Link
               href="/"
-              className="inline-flex items-center gap-1 text-slate-400 hover:text-white"
+              className="inline-flex items-center gap-1 text-slate-300 hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {pt.common.mainWebsite}
@@ -3374,3 +3392,4 @@ export default function ArkMedSuperAdminConsole({
     </div>
   );
 }
+
