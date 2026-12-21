@@ -561,8 +561,11 @@ function mapReview(r: any) {
 function mapInquiry(r: any) {
   return {
     id: r.id,
-    partnerId: r.partner_id,
-    partnerName: r.partner_name,
+    partnerId: r.partner_id || null,
+    partnerName: r.partner_name || r.service_name || "ArkMED Medical Tourism",
+    serviceName: r.service_name || "",
+    source: r.source || "network",
+    attachments: Array.isArray(r.attachments) ? r.attachments : [],
     patientName: r.patient_name,
     email: r.email,
     phone: r.phone || "",
@@ -2779,6 +2782,77 @@ Deno.serve(async (req: Request) => {
       }
 
       return jsonResponse(req, { error: "Unknown action" }, 400);
+    }
+
+    /* -------------------- PUBLIC PATIENT INQUIRIES (MAIN SITE -> SUPER ADMIN) -------------------- */
+    if (routePath === "/api/network/patient-inquiries" && method === "POST") {
+      const body = await req.json().catch(() => ({}));
+      const patientName = String(body.patientName || "").trim();
+      const email = normalizeEmail(body.email);
+      const phone = String(body.phone || "").trim();
+      const serviceName = String(body.serviceName || "Medical Tourism").trim();
+      const message = String(body.message || "").trim();
+      const attachments = Array.isArray(body.attachments)
+        ? body.attachments
+            .slice(0, 4)
+            .map((a: any) =>
+              typeof a === "string"
+                ? { name: a }
+                : { name: String(a?.name || "document"), size: Number(a?.size || 0) }
+            )
+        : [];
+      const source = String(body.source || "main_site").trim();
+
+      if (!patientName || !email || !message) {
+        return jsonResponse(
+          req,
+          { error: "Please complete your name, email, and medical inquiry details." },
+          400
+        );
+      }
+
+      const id = `PAT-${Math.floor(10000 + Math.random() * 90000)}`;
+      const now = new Date().toISOString();
+      const { data: created, error: inqErr } = await supabase
+        .from("inquiries")
+        .insert({
+          id,
+          partner_id: null,
+          partner_name: serviceName,
+          service_name: serviceName,
+          source,
+          attachments,
+          customer_id: authCtx.customerSession?.customerId || null,
+          patient_name: patientName,
+          email,
+          phone,
+          message,
+          status: "pending_admin",
+          admin_note: "",
+          created_at: now,
+        })
+        .select("*")
+        .single();
+      if (inqErr) return jsonResponse(req, { error: inqErr.message }, 500);
+
+      await logAuthEvent({
+        actorType: "customer",
+        actorId: authCtx.customerSession?.customerId || null,
+        email,
+        fullName: patientName,
+        eventType: "patient_inquiry_submitted",
+        ...reqMeta,
+        metadata: { inquiryId: id, serviceName, source, filesCount: attachments.length },
+      });
+
+      return jsonResponse(
+        req,
+        {
+          inquiry: mapInquiry(created),
+          state: await getFullNetworkState(stateAuth),
+        },
+        201
+      );
     }
 
     /* -------------------- INQUIRIES -------------------- */

@@ -27,3 +27,4 @@ export default async function ServiceDetailPage({ params }) {
   if (!service) notFound();
   return <ServiceDetailClient slug={slug} />;
 }
+

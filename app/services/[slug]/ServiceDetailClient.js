@@ -41,6 +41,7 @@ import {
   getLocalizedService,
   getMedicalServiceBySlug,
 } from "../../../lib/medicalServicesData";
+import { submitGeneralPatientInquiry } from "../../../lib/networkStore";
 
 const ICONS = {
   Baby,
@@ -199,6 +200,8 @@ export default function ServiceDetailClient({ slug }) {
   const [country, setCountry] = useState("");
   const [notes, setNotes] = useState("");
   const [files, setFiles] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitErr, setSubmitErr] = useState("");
   const [refId, setRefId] = useState(null);
 
   if (!service) return null;
@@ -210,16 +213,42 @@ export default function ServiceDetailClient({ slug }) {
     e.target.value = "";
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !phone.trim() || !notes.trim()) return;
-    setRefId(`ARK-${Math.floor(10000 + Math.random() * 90000)}`);
-    setName("");
-    setEmail("");
-    setPhone("");
-    setCountry("");
-    setNotes("");
-    setFiles([]);
+    if (
+      !name.trim() ||
+      !email.trim() ||
+      !phone.trim() ||
+      !notes.trim() ||
+      submitting
+    )
+      return;
+    setSubmitting(true);
+    setSubmitErr("");
+    try {
+      const created = await submitGeneralPatientInquiry({
+        patientName: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        serviceName: service.title,
+        message: country.trim()
+          ? `[Country: ${country.trim()}] ${notes.trim()}`
+          : notes.trim(),
+        attachments: files.map((fn) => ({ name: fn })),
+        source: `service:${service.slug}`,
+      });
+      setRefId(created?.id || "PAT-SUBMITTED");
+      setName("");
+      setEmail("");
+      setPhone("");
+      setCountry("");
+      setNotes("");
+      setFiles([]);
+    } catch (err) {
+      setSubmitErr(err.message || "Could not submit inquiry.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const waText = encodeURIComponent(
@@ -596,9 +625,16 @@ export default function ServiceDetailClient({ slug }) {
                   )}
                 </div>
 
+                {submitErr && (
+                  <p className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200">
+                    {submitErr}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-sea-500 py-3 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-colors hover:bg-sea-400"
+                  disabled={submitting}
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-sea-500 py-3 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-colors hover:bg-sea-400 disabled:opacity-60"
                 >
                   <Send className="h-3.5 w-3.5" />
                   {L.submitBtn}
@@ -644,3 +680,4 @@ export default function ServiceDetailClient({ slug }) {
     </div>
   );
 }
+

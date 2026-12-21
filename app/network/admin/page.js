@@ -3054,6 +3054,13 @@ export default function NetworkAdminPage() {
                         <span className="text-xs font-bold text-ark-800">
                           {inq.partnerName}
                         </span>
+                        {inq.source && inq.source !== "network" && (
+                          <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                            {inq.source === "main_site"
+                              ? "arkmed.az Patient Form"
+                              : `arkmed.az (${inq.source})`}
+                          </span>
+                        )}
                       </div>
                       <span className="text-xs text-slate-400">
                         {formatDate(inq.createdAt)}
@@ -3063,6 +3070,24 @@ export default function NetworkAdminPage() {
                     <p className="mt-2.5 rounded-2xl bg-slate-50 px-4 py-3 text-xs text-slate-700 sm:text-sm">
                       {inq.message}
                     </p>
+
+                    {Array.isArray(inq.attachments) &&
+                      inq.attachments.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] font-bold text-slate-500">
+                            Medical files:
+                          </span>
+                          {inq.attachments.map((att, idx) => (
+                            <span
+                              key={idx}
+                              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-ark-900"
+                            >
+                              <FileText className="h-3 w-3 text-sea-600" />
+                              {typeof att === "string" ? att : att.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
 
                     <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">

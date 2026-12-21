@@ -61,6 +61,7 @@ import {
   PROCUREMENT_CATEGORIES,
   getHomeSectionsT,
 } from "../lib/homeSectionsData";
+import { submitGeneralPatientInquiry } from "../lib/networkStore";
 
 const EASE = [0.22, 1, 0.36, 1];
 const viewport = { once: true, amount: 0.15 };
@@ -1144,6 +1145,8 @@ export function ContactUsSection({ lang = "en" }) {
   const [service, setService] = useState("");
   const [message, setMessage] = useState("");
   const [files, setFiles] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [refId, setRefId] = useState(null);
 
   const handleFiles = (e) => {
@@ -1157,16 +1160,40 @@ export function ContactUsSection({ lang = "en" }) {
     e.target.value = "";
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !phone.trim() || !message.trim()) return;
-    setRefId(`ARK-${Math.floor(10000 + Math.random() * 90000)}`);
-    setName("");
-    setEmail("");
-    setPhone("");
-    setService("");
-    setMessage("");
-    setFiles([]);
+    if (
+      !name.trim() ||
+      !email.trim() ||
+      !phone.trim() ||
+      !message.trim() ||
+      submitting
+    )
+      return;
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      const created = await submitGeneralPatientInquiry({
+        patientName: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        serviceName: service || "Medical Tourism",
+        message: message.trim(),
+        attachments: files,
+        source: "main_site",
+      });
+      setRefId(created?.id || "PAT-SUBMITTED");
+      setName("");
+      setEmail("");
+      setPhone("");
+      setService("");
+      setMessage("");
+      setFiles([]);
+    } catch (err) {
+      setSubmitError(err.message || "Could not submit your inquiry.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -1320,6 +1347,26 @@ export function ContactUsSection({ lang = "en" }) {
                   <p className="mt-1 text-xs text-slate-500">{ct.formSub}</p>
                 </div>
 
+                {/* ArkMed Network Patient Account Login Banner */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sea-200 bg-sea-50/70 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-ark-900">
+                      {ct.networkLoginTitle}
+                    </p>
+                    <p className="text-[11px] text-slate-600">
+                      {ct.networkLoginSub}
+                    </p>
+                  </div>
+                  <Link
+                    href="/account"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ark-950 px-4 py-2 text-[11px] font-extrabold text-white shadow-xs transition-colors hover:bg-sea-600"
+                  >
+                    <UserCheck className="h-3.5 w-3.5 text-sea-300" />
+                    <span>{ct.networkLoginBtn}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="text-[11px] font-bold text-slate-600">
@@ -1380,11 +1427,6 @@ export function ContactUsSection({ lang = "en" }) {
                           </option>
                         );
                       })}
-                      {ct.otherTopics.map((topic) => (
-                        <option key={topic} value={topic}>
-                          {topic}
-                        </option>
-                      ))}
                     </select>
                   </div>
                 </div>
@@ -1459,6 +1501,12 @@ export function ContactUsSection({ lang = "en" }) {
                   )}
                 </div>
 
+                {submitError && (
+                  <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">
+                    {submitError}
+                  </p>
+                )}
+
                 <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
                   <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
                     <ShieldCheck className="h-4 w-4 shrink-0 text-sea-600" />
@@ -1466,10 +1514,11 @@ export function ContactUsSection({ lang = "en" }) {
                   </p>
                   <button
                     type="submit"
-                    className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-ark-950 px-7 py-3 text-xs font-extrabold text-white shadow-lg shadow-ark-950/20 transition-all hover:bg-sea-600"
+                    disabled={submitting}
+                    className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-ark-950 px-7 py-3 text-xs font-extrabold text-white shadow-lg shadow-ark-950/20 transition-all hover:bg-sea-600 disabled:opacity-60"
                   >
                     <Send className="h-3.5 w-3.5" />
-                    {ct.submitBtn}
+                    {submitting ? ct.submittingBtn : ct.submitBtn}
                   </button>
                 </div>
               </form>
@@ -1480,3 +1529,4 @@ export function ContactUsSection({ lang = "en" }) {
     </section>
   );
 }
+
