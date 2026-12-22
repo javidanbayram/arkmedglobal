@@ -119,13 +119,22 @@ function StarRow({ rating = 5, size = "sm" }) {
 export default function PartnerProfileClient({ slug }) {
   const pathname = usePathname();
   const resolvedSlug = useMemo(() => {
-    const match = String(pathname || "").match(/\/network\/([^/?#]+)\/?$/);
+    const match = String(pathname || "").match(
+      /\/(?:concierge|network)\/([^/?#]+)\/?$/
+    );
     const fromPath = match ? decodeURIComponent(match[1]) : "";
     if (
       fromPath &&
-      !["admin", "partner", "account", "agreement"].includes(
-        fromPath.toLowerCase()
-      )
+      ![
+        "admin",
+        "partner",
+        "account",
+        "agreement",
+        "doctors",
+        "clinics",
+        "hospitals",
+        "suppliers",
+      ].includes(fromPath.toLowerCase())
     ) {
       return fromPath;
     }
@@ -207,17 +216,17 @@ export default function PartnerProfileClient({ slug }) {
         <p className="mt-2 max-w-md text-sm text-slate-500">
           {pt.common.profileNotFoundSub}{" "}
           <span className="font-mono font-bold text-ark-900">
-            /network/{slug}
+            /concierge/{slug}
           </span>
           {pt.common.profileNotFoundTail}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
-            href="/network"
+            href="/concierge"
             className="inline-flex items-center gap-2 rounded-full bg-ark-950 px-6 py-3 text-xs font-bold text-white shadow-lg hover:bg-sea-600"
           >
             <ArrowLeft className="h-4 w-4" />
-            {pt.common.exploreNetwork}
+            ArkMed Concierge
           </Link>
           <Link
             href="/"
@@ -278,7 +287,7 @@ export default function PartnerProfileClient({ slug }) {
     const url =
       typeof window !== "undefined"
         ? window.location.href
-        : `https://arkmed.az/network/${partner.slug}`;
+        : `https://arkmed.az/concierge/${partner.slug}`;
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(url).catch(() => {});
     }
@@ -429,11 +438,11 @@ export default function PartnerProfileClient({ slug }) {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
-              href="/network"
+              href="/concierge"
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50"
             >
               <ArrowLeft className="h-3.5 w-3.5 text-sea-600" />
-              <span>{pt.common.arkmedNetwork}</span>
+              <span>ArkMed Concierge</span>
             </Link>
 
             <Link
@@ -468,7 +477,7 @@ export default function PartnerProfileClient({ slug }) {
                 <>
                   <Link2 className="h-3.5 w-3.5 text-sea-600" />
                   <span className="font-mono text-[11px]">
-                    /network/{partner.slug}
+                    /concierge/{partner.slug}
                   </span>
                 </>
               )}
@@ -610,7 +619,7 @@ export default function PartnerProfileClient({ slug }) {
 
               <div>
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 font-mono text-[11px] font-bold text-slate-600">
-                  <span>arkmed.az/network/{partner.slug}</span>
+                  <span>arkmed.az/concierge/{partner.slug}</span>
                   <button
                     type="button"
                     onClick={handleCopyLink}
@@ -1748,7 +1757,7 @@ export default function PartnerProfileClient({ slug }) {
                 {pt.common.moreVerifiedPartners}
               </h2>
               <Link
-                href="/network"
+                href="/concierge"
                 className="inline-flex items-center gap-1 text-xs font-bold text-sea-600 hover:text-ark-900"
               >
                 {pt.common.exploreAll}
@@ -1762,7 +1771,7 @@ export default function PartnerProfileClient({ slug }) {
                 return (
                   <Link
                     key={rel.id}
-                    href={`/network/${rel.slug}`}
+                    href={`/concierge/${rel.slug}`}
                     className="group flex items-center gap-3.5 rounded-3xl border border-slate-200 bg-white p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-sea-300 hover:shadow-md"
                   >
                     {rel.avatar ? (

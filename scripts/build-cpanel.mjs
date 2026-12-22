@@ -27,7 +27,8 @@ RewriteRule ^$ /index.html [L]
 RewriteCond %{DOCUMENT_ROOT}/$1.html -f
 RewriteRule ^(.+?)/?$ /$1.html [L]
 
-# 4. Dynamic newly-approved partner profiles (/network/<any-new-slug>) -> profile shell
+# 4. Dynamic newly-approved partner profiles (/concierge/<any-new-slug> & legacy /network/<slug>)
+RewriteRule ^concierge/([^/]+)/?$ /concierge/leylamammadova.html [L]
 RewriteRule ^network/([^/]+)/?$ /network/leylamammadova.html [L]
 
 # 5. Custom 404 fallback

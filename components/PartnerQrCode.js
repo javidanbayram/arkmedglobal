@@ -24,13 +24,13 @@ const EASE = [0.22, 1, 0.36, 1];
 export function getPartnerProfileUrl(slug) {
   const cleanSlug = encodeURIComponent(String(slug || "").trim());
   if (typeof window === "undefined") {
-    return `https://arkmed.az/network/${cleanSlug}`;
+    return `https://arkmed.az/concierge/${cleanSlug}`;
   }
   const { origin, pathname } = window.location;
   const basePrefix = pathname.startsWith("/arkmedglobal")
     ? "/arkmedglobal"
     : "";
-  return `${origin}${basePrefix}/network/${cleanSlug}`;
+  return `${origin}${basePrefix}/concierge/${cleanSlug}`;
 }
 
 function generateQrMatrix(value) {

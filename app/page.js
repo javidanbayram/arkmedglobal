@@ -2,184 +2,58 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import logoMark from "../public/logo-mark.png";
-import logoMarkLight from "../public/logo-mark-light.png";
-import logoFullLight from "../public/logo-full-light.png";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { LANGUAGES, TRANSLATIONS } from "./translations";
-import { NETWORK_TRANSLATIONS } from "./network/networkTranslations";
-import { LanguageSwitcher, useAppLang } from "../lib/langStore";
-import {
-  getCountryFlag,
-  getInitials,
-  getPartnerRating,
-  submitSiteForm,
-  useNetworkStore,
-} from "../lib/networkStore";
-import {
-  ARKMED_CONTACT,
-  getHomeSectionsT,
-} from "../lib/homeSectionsData";
-import {
-  ConciergeComingSoonSection,
-  ContactUsSection,
-  DestinationsSection,
-  HowItWorksSection,
-  ServicesHubSection,
-  WhyChooseSection,
-} from "../components/HomeSections";
-import {
-  motion,
-  animate,
-  useInView,
-  useMotionValue,
-  useScroll,
-  useSpring,
-  useTransform,
-  AnimatePresence,
-} from "framer-motion";
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
 import {
   ArrowRight,
+  ArrowUp,
   ArrowUpRight,
-  BarChart3,
-  Check,
-  Globe2,
-  HeartPulse,
-  Megaphone,
+  BadgeCheck,
+  Building2,
+  CalendarCheck,
+  ChevronDown,
+  Hospital,
+  LogIn,
+  Mail,
+  MapPin,
   Menu,
   Package,
-  Plane,
+  Phone,
+  QrCode,
   ShieldCheck,
   Sparkles,
   Stethoscope,
-  MessageCircle,
-  ArrowUp,
-  Mail,
-  Phone,
-  Send,
-  TrendingUp,
-  Truck,
-  BadgeCheck,
-  CalendarCheck,
-  Star,
-  Building2,
-  ChevronDown,
-  MapPin,
-  Plus,
+  Trophy,
   Users,
   X,
 } from "lucide-react";
 
-/* -------------------------------------------------------------------------- */
-/*  Language Context & Shared Config                                           */
-/* -------------------------------------------------------------------------- */
-
-const LangContext = createContext({
-  lang: "en",
-  setLang: () => {},
-  t: TRANSLATIONS.en,
-});
-
-function useLang() {
-  return useContext(LangContext);
-}
+import logoMark from "../public/logo-mark.png";
+import logoFullLight from "../public/logo-full-light.png";
+import { LANGUAGES, TRANSLATIONS } from "./translations";
+import { LanguageSwitcher, useAppLang } from "../lib/langStore";
+import { ARKMED_CONTACT } from "../lib/homeSectionsData";
+import { getPlatformCopy } from "../lib/networkHubTranslations";
 
 const EASE = [0.22, 1, 0.36, 1];
 
-const SERVICE_ICONS = [Plane, BarChart3, Megaphone, Package];
-
-const stagger = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } },
+const CONCIERGE_ICONS = [BadgeCheck, Trophy, CalendarCheck, QrCode];
+const NETWORK_CAT_ICONS = {
+  doctors: Stethoscope,
+  clinics: Building2,
+  hospitals: Hospital,
+  suppliers: Package,
 };
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 32 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } },
-};
-
-const viewport = { once: true, amount: 0.25 };
-
-/** Scroll-reveal wrapper: fades + slides in from a direction. */
-function Reveal({ children, className = "", delay = 0, x = 0, y = 40 }) {
-  return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, x, y }}
-      whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={viewport}
-      transition={{ duration: 0.9, ease: EASE, delay }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-function Eyebrow({ children, light = false }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] ${
-        light ? "text-sea-300" : "text-sea-700"
-      }`}
-    >
-      <span className="h-px w-6 bg-current" />
-      {children}
-    </span>
-  );
-}
-
-/** Primary / secondary button with hover scale + glow. */
-function Button({ children, href = "#", variant = "primary", icon = true }) {
-  const styles = {
-    primary:
-      "bg-ark-900 text-white shadow-lg shadow-ark-900/25 hover:bg-ark-800 hover:shadow-sea-500/40",
-    secondary:
-      "bg-white text-ark-900 ring-1 ring-slate-200 hover:ring-sea-600 hover:text-sea-700",
-    light:
-      "bg-white text-sea-800 hover:bg-sea-50 hover:shadow-white/30 shadow-lg shadow-black/10",
-  };
-  return (
-    <motion.a
-      href={href}
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.97 }}
-      transition={{ type: "spring", stiffness: 400, damping: 20 }}
-      className={`group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-3 text-sm font-semibold transition-all duration-300 ${styles[variant]}`}
-    >
-      {variant !== "secondary" && (
-        <span
-          aria-hidden
-          className="absolute inset-y-0 left-0 w-1/3 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-[320%]"
-        />
-      )}
-      <span className="relative">{children}</span>
-      {icon && (
-        <ArrowRight className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-      )}
-    </motion.a>
-  );
-}
-
 /* -------------------------------------------------------------------------- */
-/*  Language Switcher Dropdown                                                 */
+/*  Navbar (Only: ArkMed Network, ArkMed Concierge, FAQ)                      */
 /* -------------------------------------------------------------------------- */
 
-function LanguageDropdown() {
-  const { lang, setLang } = useLang();
-  return <LanguageSwitcher lang={lang} setLang={setLang} />;
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Navbar (floating morphing glass island + mega-menu + scroll progress)      */
-/* -------------------------------------------------------------------------- */
-
-function Navbar() {
-  const { t, lang, setLang } = useLang();
+function Navbar({ lang, setLang }) {
+  const pc = getPlatformCopy(lang);
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [hovered, setHovered] = useState(null);
-  const [servicesOpen, setServicesOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState("");
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
@@ -189,321 +63,120 @@ function Navbar() {
   });
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 32);
-
-      const ids = [
-        "medical-tourism",
-        "why-us",
-        "how-it-works",
-        "partners",
-        "destinations",
-        "concierge",
-        "faq",
-        "contact",
-      ];
-      const y = window.scrollY + 260;
-      let current = "";
-      for (const id of ids) {
-        const el = document.getElementById(id);
-        if (el && el.offsetTop <= y) {
-          current = `#${id}`;
-        }
-      }
-      setActiveSection(current);
-    };
+    const onScroll = () => setScrolled(window.scrollY > 28);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const onNavMove = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--nx", `${e.clientX - r.left}px`);
-    e.currentTarget.style.setProperty("--ny", `${e.clientY - r.top}px`);
-  };
-
-  const navLinks = t.nav.links;
-  const navServices = t.nav.services;
+  const navLinks = [
+    { label: pc.nav.network, href: "/network", isRoute: true },
+    { label: pc.nav.concierge, href: "/concierge", isRoute: true, highlight: true },
+    { label: pc.nav.faq, href: "#faq", isRoute: false },
+  ];
 
   return (
     <motion.header
-      initial={{ y: -40, opacity: 0 }}
+      initial={{ y: -32, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.8, ease: EASE }}
+      transition={{ duration: 0.65, ease: EASE }}
       className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4"
     >
-      <motion.div
-        onMouseMove={onNavMove}
-        animate={{
-          maxWidth: scrolled ? 1360 : 1440,
-        }}
-        transition={{ duration: 0.55, ease: EASE }}
-        className={`pointer-events-auto relative mx-auto w-full rounded-3xl transition-[background-color,border-color,box-shadow] duration-500 [--nx:50%] [--ny:50%] ${
+      <div
+        className={`pointer-events-auto relative mx-auto w-full max-w-6xl rounded-3xl transition-all duration-500 ${
           scrolled
-            ? "border border-sea-200/70 bg-white/80 shadow-[0_16px_48px_-12px_rgba(12,38,65,0.18)] backdrop-blur-2xl"
-            : "border border-slate-200/70 bg-white/65 shadow-[0_8px_30px_rgba(12,38,65,0.06)] backdrop-blur-xl"
+            ? "border border-sea-200/70 bg-white/85 shadow-[0_16px_48px_-12px_rgba(12,38,65,0.18)] backdrop-blur-2xl"
+            : "border border-slate-200/70 bg-white/75 shadow-[0_8px_30px_rgba(12,38,65,0.06)] backdrop-blur-xl"
         }`}
       >
-        {/* Cursor-following ambient border/surface glow */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl opacity-80"
-        >
-          <div className="absolute inset-0 [background:radial-gradient(280px_circle_at_var(--nx)_var(--ny),rgba(86,139,141,0.16),transparent_70%)]" />
-          <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-sea-400/60 to-transparent" />
-        </div>
+          className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-sea-400/60 to-transparent"
+        />
 
         <nav
           aria-label="Primary"
-          className={`relative flex items-center justify-between gap-2 px-3.5 transition-all duration-500 sm:px-5 xl:gap-3 ${
-            scrolled ? "py-2.5" : "py-3"
-          }`}
+          className="relative flex items-center justify-between gap-3 px-4 py-3 sm:px-6"
         >
-          <Logo compact={scrolled} />
-
-          {/* Center desktop pill navigation */}
-          <div
-            onMouseLeave={() => {
-              setHovered(null);
-              setServicesOpen(false);
-            }}
-            className="relative hidden shrink-0 items-center rounded-full border border-slate-200/70 bg-slate-100/70 p-1 shadow-inner shadow-slate-900/5 backdrop-blur-md lg:flex"
+          {/* Logo */}
+          <a
+            href="#"
+            aria-label="ArkMED home"
+            className="group flex shrink-0 items-center gap-2.5 whitespace-nowrap"
           >
-            <ul className="flex items-center gap-0.5">
-              {navLinks.map((l) => {
-                const isCurrent = activeSection === l.href;
-                const isHighlighted =
-                  hovered === l.href || (hovered === null && isCurrent);
-                return (
-                  <li
-                    key={l.href}
-                    onMouseEnter={() => {
-                      setHovered(l.href);
-                      setServicesOpen(Boolean(l.hasMenu));
-                    }}
-                    className="relative shrink-0"
+            <Image
+              src={logoMark}
+              alt=""
+              width={700}
+              height={477}
+              priority
+              className="h-8 w-auto transition-transform duration-300 group-hover:scale-105 sm:h-9"
+            />
+            <div className="flex flex-col">
+              <span className="text-xl font-extrabold leading-none tracking-tight text-ark-900">
+                Ark<span className="text-sea-500">MED</span>
+              </span>
+              <span className="mt-0.5 text-[8.5px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                {t.nav.brandSub}
+              </span>
+            </div>
+          </a>
+
+          {/* Center desktop navigation — ONLY ArkMed Network, ArkMed Concierge, FAQ */}
+          <ul className="hidden items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/75 p-1 shadow-inner shadow-slate-900/5 backdrop-blur-md md:flex">
+            {navLinks.map((item) => (
+              <li key={item.href}>
+                {item.isRoute ? (
+                  <Link
+                    href={item.href}
+                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold tracking-wide transition-all duration-200 sm:text-[13px] ${
+                      item.highlight
+                        ? "bg-ark-950 text-white shadow-sm hover:bg-sea-600"
+                        : "text-slate-700 hover:bg-white hover:text-ark-950 hover:shadow-xs"
+                    }`}
                   >
-                    {l.isRoute ? (
-                      <Link
-                        href={l.href}
-                        className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tracking-wide transition-colors duration-300 xl:gap-1.5 xl:px-3 xl:text-[13px] ${
-                          isHighlighted
-                            ? "text-ark-950"
-                            : "text-sea-700 hover:text-ark-950"
-                        }`}
-                      >
-                        {isHighlighted && (
-                          <motion.span
-                            layoutId="nav-pill"
-                            transition={{
-                              type: "spring",
-                              stiffness: 420,
-                              damping: 32,
-                            }}
-                            className="absolute inset-0 -z-10 rounded-full border border-sea-200/80 bg-white shadow-sm shadow-sea-900/10"
-                          />
-                        )}
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sea-500 shadow-[0_0_8px_#568b8d]" />
-                        <span className="whitespace-nowrap">{l.label}</span>
-                        {l.badge && (
-                          <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-sea-500/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-sea-700 xl:inline-flex">
-                            {l.badge}
-                          </span>
-                        )}
-                      </Link>
-                    ) : (
-                      <a
-                        href={l.href}
-                        className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tracking-wide transition-colors duration-300 xl:gap-1.5 xl:px-3 xl:text-[13px] ${
-                          isHighlighted
-                            ? "text-ark-950"
-                            : "text-slate-600 hover:text-ark-900"
-                        }`}
-                      >
-                        {isHighlighted && (
-                          <motion.span
-                            layoutId="nav-pill"
-                            transition={{
-                              type: "spring",
-                              stiffness: 420,
-                              damping: 32,
-                            }}
-                            className="absolute inset-0 -z-10 rounded-full border border-sea-200/80 bg-white shadow-sm shadow-sea-900/10"
-                          />
-                        )}
-
-                        {isCurrent && (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sea-500 shadow-[0_0_8px_#568b8d]" />
-                        )}
-
-                        <span className="whitespace-nowrap">{l.label}</span>
-
-                        {l.badge && (
-                          <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-sea-500/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-sea-700 xl:inline-flex">
-                            {l.badge}
-                          </span>
-                        )}
-
-                        {l.hasMenu && (
-                          <ChevronDown
-                            className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-300 ${
-                              servicesOpen ? "rotate-180 text-sea-600" : ""
-                            }`}
-                          />
-                        )}
-                      </a>
+                    {item.highlight && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-sea-400 shadow-[0_0_8px_#568b8d]" />
                     )}
-                  </li>
-                );
-              })}
-            </ul>
+                    <span>{item.label}</span>
+                  </Link>
+                ) : (
+                  <a
+                    href={item.href}
+                    className="inline-flex items-center whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold tracking-wide text-slate-700 transition-all duration-200 hover:bg-white hover:text-ark-950 hover:shadow-xs sm:text-[13px]"
+                  >
+                    {item.label}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
 
-            {/* Services Mega-Popover */}
-            <AnimatePresence>
-              {servicesOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.97 }}
-                  transition={{ duration: 0.22, ease: EASE }}
-                  className="absolute left-1/2 top-full w-[540px] -translate-x-1/2 pt-3"
-                >
-                  <div className="overflow-hidden rounded-3xl border border-sea-200/80 bg-white/95 p-3 shadow-[0_24px_60px_-15px_rgba(12,38,65,0.22)] backdrop-blur-2xl">
-                    <div className="grid grid-cols-2 gap-2">
-                      {navServices.map((s, idx) => {
-                        const Icon = SERVICE_ICONS[idx] || Plane;
-                        return (
-                          <Link
-                            key={s.title}
-                            href={s.href}
-                            onClick={() => setServicesOpen(false)}
-                            className="group flex items-start gap-3 rounded-2xl p-3 transition-all duration-300 hover:bg-sea-50/90"
-                          >
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ark-900 text-sea-300 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:bg-sea-600 group-hover:text-white">
-                              <Icon className="h-4 w-4" />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <p className="text-xs font-bold text-ark-900 group-hover:text-sea-800">
-                                  {s.title}
-                                </p>
-                                <span className="shrink-0 whitespace-nowrap rounded-full bg-sea-100/80 px-2 py-0.5 text-[10px] font-semibold text-sea-700">
-                                  {s.tag}
-                                </span>
-                              </div>
-                              <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
-                                {s.desc}
-                              </p>
-                            </div>
-                          </Link>
-                        );
-                      })}
-                    </div>
-
-                    <div className="mt-2 flex items-center justify-between rounded-2xl bg-gradient-to-r from-ark-950 via-ark-900 to-sea-900 px-4 py-2.5 text-xs text-white">
-                      <div className="flex items-center gap-2">
-                        <span className="relative flex h-2 w-2">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sea-400 opacity-75" />
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-sea-400" />
-                        </span>
-                        <span className="font-medium text-sea-100">
-                          {t.nav.conciergeBanner}
-                        </span>
-                      </div>
-                      <a
-                        href="#contact"
-                        onClick={() => setServicesOpen(false)}
-                        className="inline-flex items-center gap-1 font-semibold text-sea-300 transition-colors hover:text-white"
-                      >
-                        {t.nav.bookCall}
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Right actions: Language switcher + Customer Account + Live concierge badge + glowing CTA + mobile toggle */}
-          <div className="flex shrink-0 items-center gap-1.5 xl:gap-2">
-            <LanguageDropdown />
+          {/* Right actions: Language switcher + Client Account + mobile menu */}
+          <div className="flex shrink-0 items-center gap-2">
+            <LanguageSwitcher lang={lang} setLang={setLang} />
 
             <Link
               href="/account"
-              title={t.nav.account}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1.5 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50"
+              className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200/90 bg-white px-3.5 py-2 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50 sm:inline-flex"
             >
               <Users className="h-3.5 w-3.5 text-sea-600" />
-              <span className="hidden xl:inline">{t.nav.account}</span>
+              <span>{pc.nav.clientAccount}</span>
             </Link>
-
-            <a
-              href="#contact"
-              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-sea-200/80 bg-sea-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-sea-800 transition-all hover:border-sea-300 hover:bg-sea-100/80 2xl:inline-flex"
-            >
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sea-500 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-sea-600" />
-              </span>
-              <span className="whitespace-nowrap">{t.nav.live}</span>
-            </a>
-
-            <div className="hidden shrink-0 sm:block">
-              <motion.a
-                href="#contact"
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
-                className="group relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap overflow-hidden rounded-full bg-ark-950 px-3.5 py-2 text-xs font-semibold text-white shadow-lg shadow-ark-950/20 transition-all hover:bg-ark-900 hover:shadow-sea-500/30 xl:gap-2 xl:px-4"
-              >
-                <span
-                  aria-hidden
-                  className="absolute inset-y-0 left-0 w-1/3 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-sea-300/40 to-transparent transition-transform duration-700 group-hover:translate-x-[340%]"
-                />
-                <Sparkles className="relative h-3.5 w-3.5 shrink-0 text-sea-300 transition-transform duration-300 group-hover:rotate-12" />
-                <span className="relative whitespace-nowrap">
-                  {t.nav.getStarted}
-                </span>
-                <ArrowRight className="relative h-3.5 w-3.5 shrink-0 text-sea-300 transition-transform duration-300 group-hover:translate-x-0.5" />
-              </motion.a>
-            </div>
 
             <button
               type="button"
               aria-label="Toggle menu"
               aria-expanded={open}
-              onClick={() => setOpen((o) => !o)}
-              className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white/80 text-ark-900 shadow-sm transition-colors hover:border-sea-300 hover:bg-sea-50 lg:hidden"
+              onClick={() => setOpen((v) => !v)}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-ark-900 md:hidden"
             >
-              <AnimatePresence mode="wait" initial={false}>
-                {open ? (
-                  <motion.span
-                    key="close"
-                    initial={{ rotate: -90, opacity: 0 }}
-                    animate={{ rotate: 0, opacity: 1 }}
-                    exit={{ rotate: 90, opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                  >
-                    <X className="h-4 w-4" />
-                  </motion.span>
-                ) : (
-                  <motion.span
-                    key="menu"
-                    initial={{ rotate: 90, opacity: 0 }}
-                    animate={{ rotate: 0, opacity: 1 }}
-                    exit={{ rotate: -90, opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                  >
-                    <Menu className="h-4 w-4" />
-                  </motion.span>
-                )}
-              </AnimatePresence>
+              {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </nav>
 
-        {/* Smooth scroll progress bar along bottom edge */}
+        {/* Scroll progress indicator */}
         <motion.div
           aria-hidden
           style={{ scaleX }}
@@ -512,1652 +185,191 @@ function Navbar() {
           }`}
         />
 
-        {/* Mobile drawer */}
+        {/* Mobile menu */}
         <AnimatePresence>
           {open && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.32, ease: EASE }}
-              className="overflow-hidden border-t border-slate-200/60 lg:hidden"
+              transition={{ duration: 0.25, ease: EASE }}
+              className="overflow-hidden border-t border-slate-200/70 md:hidden"
             >
-              <div className="space-y-4 px-4 pb-5 pt-4">
-                {/* Mobile language pills */}
-                <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100/80 p-1.5 sm:grid-cols-4">
-                  {LANGUAGES.map((item) => {
-                    const active = item.code === lang;
-                    return (
-                      <button
-                        key={item.code}
-                        type="button"
-                        onClick={() => setLang(item.code)}
-                        className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold transition-all ${
-                          active
-                            ? "bg-ark-950 text-white shadow-xs"
-                            : "text-slate-600 hover:text-ark-900"
-                        }`}
-                      >
-                        <span>{item.flag}</span>
-                        <span>{item.name}</span>
-                      </button>
-                    );
-                  })}
+              <div className="space-y-3 px-4 pb-5 pt-4">
+                <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-slate-100 p-1.5">
+                  {LANGUAGES.map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => setLang(item.code)}
+                      className={`flex cursor-pointer items-center justify-center gap-1 rounded-xl py-1.5 text-xs font-bold ${
+                        item.code === lang
+                          ? "bg-ark-950 text-white"
+                          : "text-slate-600"
+                      }`}
+                    >
+                      <span>{item.flag}</span>
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  {navServices.map((s, idx) => {
-                    const Icon = SERVICE_ICONS[idx] || Plane;
-                    return (
+                <div className="flex flex-col gap-1.5">
+                  {navLinks.map((item) =>
+                    item.isRoute ? (
                       <Link
-                        key={s.title}
-                        href={s.href}
+                        key={item.href}
+                        href={item.href}
                         onClick={() => setOpen(false)}
-                        className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white/80 p-2.5 text-left shadow-xs transition-colors hover:border-sea-300 hover:bg-sea-50/60"
+                        className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-ark-900"
                       >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ark-900 text-sea-300">
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-ark-900">
-                            {s.title}
-                          </p>
-                          <p className="text-[10px] font-medium text-sea-600">
-                            {s.tag}
-                          </p>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  {navLinks.map((l) =>
-                    l.isRoute ? (
-                      <Link
-                        key={l.href}
-                        href={l.href}
-                        onClick={() => setOpen(false)}
-                        className="flex items-center justify-between rounded-xl border border-sea-200/80 bg-sea-50/70 px-3 py-2.5 text-sm font-bold text-ark-900 transition-colors hover:bg-sea-100/70"
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className="h-2 w-2 rounded-full bg-sea-500" />
-                          {l.label}
-                        </span>
+                        <span>{item.label}</span>
                         <ArrowUpRight className="h-4 w-4 text-sea-600" />
                       </Link>
                     ) : (
                       <a
-                        key={l.href}
-                        href={l.href}
+                        key={item.href}
+                        href={item.href}
                         onClick={() => setOpen(false)}
-                        className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold text-ark-900 transition-colors hover:bg-sea-50"
+                        className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-ark-900"
                       >
-                        <span>{l.label}</span>
+                        <span>{item.label}</span>
                         <ArrowUpRight className="h-4 w-4 text-sea-600" />
                       </a>
                     )
                   )}
-                </div>
 
-                <div className="flex items-center justify-between gap-3 rounded-2xl bg-ark-950 p-3 text-white">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="h-2 w-2 rounded-full bg-sea-400 shadow-[0_0_8px_#72a6a8]" />
-                    <span className="font-medium text-sea-100">
-                      {t.nav.mobileConcierge}
-                    </span>
-                  </div>
-                  <a
-                    href="#contact"
+                  <Link
+                    href="/account"
                     onClick={() => setOpen(false)}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-sea-500 px-3.5 py-1.5 text-xs font-bold text-ark-950"
+                    className="flex items-center justify-between rounded-2xl bg-ark-950 px-4 py-3 text-sm font-bold text-white"
                   >
-                    {t.nav.getStarted}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
+                    <span>{pc.nav.clientAccount}</span>
+                    <Users className="h-4 w-4 text-sea-300" />
+                  </Link>
                 </div>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.div>
+      </div>
     </motion.header>
   );
 }
 
-function Logo({ light = false, compact = false }) {
-  const { t } = useLang();
-  return (
-    <a
-      href="#"
-      aria-label="ArkMED home"
-      className="group flex shrink-0 items-center gap-2.5 whitespace-nowrap"
-    >
-      <span className="relative flex shrink-0 items-center justify-center">
-        <span
-          aria-hidden
-          className="absolute -inset-1 rounded-full bg-sea-400/0 blur-md transition-colors duration-300 group-hover:bg-sea-400/25"
-        />
-        <Image
-          src={light ? logoMarkLight : logoMark}
-          alt=""
-          width={700}
-          height={477}
-          priority
-          className={`relative w-auto transition-all duration-300 group-hover:scale-105 ${
-            compact ? "h-8" : "h-9"
-          }`}
-        />
-      </span>
-      <div className="flex flex-col whitespace-nowrap">
-        <span
-          className={`whitespace-nowrap text-xl font-extrabold leading-none tracking-tight ${
-            light ? "text-white" : "text-ark-900"
-          }`}
-        >
-          Ark<span className={light ? "text-sea-300" : "text-sea-500"}>MED</span>
-        </span>
-        <span
-          className={`mt-0.5 whitespace-nowrap text-[8.5px] font-semibold uppercase tracking-[0.14em] transition-all duration-300 ${
-            light ? "text-sea-200/70" : "text-slate-400"
-          } ${compact ? "hidden sm:block" : "block"}`}
-        >
-          {t.nav.brandSub}
-        </span>
-      </div>
-    </a>
-  );
-}
-
 /* -------------------------------------------------------------------------- */
-/*  Hero                                                                       */
+/*  Section 1: ArkMed Concierge (Exclusively for Clients)                     */
 /* -------------------------------------------------------------------------- */
 
-const JOURNEY_ICONS = [CalendarCheck, Plane, HeartPulse];
-
-/** Animated number that counts up when scrolled into view */
-function CountUp({ to, suffix = "" }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true });
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!inView) return;
-    const controls = animate(0, to, {
-      duration: 2,
-      delay: 1,
-      ease: EASE,
-      onUpdate: (v) => setN(Math.round(v)),
-    });
-    return () => controls.stop();
-  }, [inView, to]);
-  return (
-    <span ref={ref}>
-      {n}
-      {suffix}
-    </span>
-  );
-}
-
-/** Headline word that blurs + rises in */
-const wordIn = {
-  hidden: { opacity: 0, y: 40, filter: "blur(12px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.9, ease: EASE },
-  },
-};
-
-function RotatingWord({ words }) {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setI((p) => (p + 1) % words.length), 2600);
-    return () => clearInterval(timer);
-  }, [words.length]);
-  const word = words[i % words.length];
-  return (
-    <span className="relative inline-flex overflow-hidden pb-2 align-bottom">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={word}
-          initial={{ y: "100%", opacity: 0, filter: "blur(8px)" }}
-          animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-          exit={{ y: "-100%", opacity: 0, filter: "blur(8px)" }}
-          transition={{ duration: 0.55, ease: EASE }}
-          className="bg-gradient-to-r from-ark-800 via-sea-600 to-sea-400 bg-clip-text text-transparent"
-        >
-          {word}
-        </motion.span>
-      </AnimatePresence>
-      <span className="bg-gradient-to-r from-sea-400 to-sea-300 bg-clip-text text-transparent">.</span>
-    </span>
-  );
-}
-
-function FloatingChip({ icon: Icon, title, sub, className, delay = 0 }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.6 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay: 1.6 + delay, type: "spring", stiffness: 200, damping: 16 }}
-      className={`absolute z-20 hidden lg:block ${className}`}
-    >
-      <motion.div
-        animate={{ y: [0, -14, 0] }}
-        transition={{ duration: 5 + delay * 2, repeat: Infinity, ease: "easeInOut" }}
-        className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/70 px-4 py-3 shadow-xl shadow-sea-900/10 backdrop-blur-xl"
-      >
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sea-600 text-white">
-          <Icon className="h-4 w-4" />
-        </span>
-        <span className="text-left">
-          <span className="block text-xs font-bold text-ark-900">{title}</span>
-          <span className="block text-[11px] text-slate-500">{sub}</span>
-        </span>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-/** Dashboard mockup with mouse-driven 3D tilt and a live journey tracker */
-function HeroDashboard() {
-  const { t } = useLang();
-  const d = t.hero.dashboard;
-  const chips = t.hero.chips;
-
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setStep((s) => (s + 1) % 4), 2400);
-    return () => clearInterval(timer);
-  }, []);
-
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [7, -7]), { stiffness: 120, damping: 18 });
-  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-9, 9]), { stiffness: 120, damping: 18 });
-
-  const onMove = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    mx.set((e.clientX - r.left) / r.width - 0.5);
-    my.set((e.clientY - r.top) / r.height - 0.5);
-  };
-  const onLeave = () => {
-    mx.set(0);
-    my.set(0);
-  };
-
-  const progress = Math.round((step / 3) * 100);
-
-  return (
-    <div
-      onMouseMove={onMove}
-      onMouseLeave={onLeave}
-      className="relative mx-auto mt-16 max-w-5xl px-6 [perspective:1400px]"
-    >
-      <FloatingChip icon={BadgeCheck} title={chips[0].title} sub={chips[0].sub} className="-left-2 top-16 xl:-left-10" />
-      <FloatingChip icon={Star} title={chips[1].title} sub={chips[1].sub} className="-right-2 top-40 xl:-right-10" delay={0.4} />
-      <FloatingChip icon={Plane} title={chips[2].title} sub={chips[2].sub} className="bottom-24 left-4 xl:-left-4" delay={0.8} />
-
-      <motion.div
-        style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-        initial={{ opacity: 0, y: 90, rotateX: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1.2, ease: EASE, delay: 0.8 }}
-        className="relative"
-      >
-        {/* Glow under the dashboard */}
-        <div
-          aria-hidden
-          className="absolute -inset-x-10 -bottom-10 top-20 -z-10 rounded-[3rem] bg-gradient-to-b from-sea-400/30 to-sea-300/0 blur-3xl"
-        />
-
-        <div className="overflow-hidden rounded-t-3xl border border-slate-700/60 bg-ark-900 p-2 shadow-2xl shadow-sea-900/30 sm:p-3">
-          <div className="flex items-center gap-1.5 px-3 py-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-            <span className="h-2.5 w-2.5 rounded-full bg-sea-400" />
-            <span className="ml-3 text-[11px] text-slate-400">{d.windowTitle}</span>
-            <span className="ml-auto flex items-center gap-1.5 text-[11px] text-sea-400">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sea-400/70" />
-                <span className="relative h-2 w-2 rounded-full bg-sea-400" />
-              </span>
-              {d.live}
-            </span>
-          </div>
-
-          <div className="grid gap-4 rounded-2xl bg-slate-50 p-4 sm:p-6 md:grid-cols-[1.6fr_1fr]">
-            <div>
-              <h3 className="text-lg font-bold text-ark-900">{d.heading}</h3>
-              <p className="mt-1 text-sm text-slate-500">
-                {d.sub}
-              </p>
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                {d.steps.map((label, i) => {
-                  const n = `0${i + 1}`;
-                  const done = step > i;
-                  const active = step === i;
-                  const Icon = JOURNEY_ICONS[i] || CalendarCheck;
-                  return (
-                    <motion.div
-                      key={n}
-                      animate={{ y: active ? -6 : 0, scale: active ? 1.03 : 1 }}
-                      transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                      className={`relative overflow-hidden rounded-xl border p-4 transition-colors duration-500 ${
-                        active
-                          ? "border-sea-500 bg-sea-50 shadow-lg shadow-sea-500/20"
-                          : done
-                          ? "border-sea-200 bg-white"
-                          : "border-slate-200 bg-white"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-sea-700">{n}</span>
-                        <span
-                          className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-500 ${
-                            done ? "bg-sea-600 text-white" : active ? "bg-sea-100 text-sea-700" : "bg-slate-100 text-slate-400"
-                          }`}
-                        >
-                          {done ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm font-semibold text-ark-900">{label}</p>
-                      <p className={`text-xs ${active ? "font-medium text-sea-700" : "text-slate-500"}`}>
-                        {done ? d.statusDone : active ? d.statusActive : d.statusUpcoming}
-                      </p>
-                      {active && (
-                        <motion.span
-                          layoutId="hero-step-bar"
-                          className="absolute inset-x-0 bottom-0 h-0.5 bg-sea-500"
-                        />
-                      )}
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-ark-800 to-sea-600 p-5 text-white">
-              <motion.div
-                aria-hidden
-                animate={{ rotate: 360 }}
-                transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-                className="absolute -right-10 -top-10 h-40 w-40 rounded-full border border-dashed border-white/25"
-              />
-              <Globe2 className="relative h-6 w-6 text-sea-100" />
-              <p className="relative mt-3 text-sm font-semibold">{d.cardTitle}</p>
-              <p className="relative mt-1 text-xs text-sea-50/80">
-                {d.cardSub}
-              </p>
-              <div className="relative mt-4 flex items-center justify-between text-[11px] text-sea-50">
-                <span>{d.progressLabel}</span>
-                <span className="font-bold tabular-nums">{progress}%</span>
-              </div>
-              <div className="relative mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/20">
-                <motion.div
-                  animate={{ width: `${progress}%` }}
-                  transition={{ duration: 0.9, ease: EASE }}
-                  className="h-full rounded-full bg-white shadow-[0_0_12px_#fff]"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-    </div>
-  );
-}
-
-function Hero() {
-  const { t, lang } = useLang();
-  const h = getHomeSectionsT(lang).hero;
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
-  const blobY = useTransform(scrollYProgress, [0, 1], [0, 160]);
-  const textY = useTransform(scrollYProgress, [0, 1], [0, -40]);
-
-  const onMove = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
-  };
+function ConciergeHomeSection({ lang }) {
+  const c = getPlatformCopy(lang).home.concierge;
 
   return (
     <section
-      ref={ref}
-      onMouseMove={onMove}
-      className="relative overflow-hidden bg-white pt-32 [--mx:50%] [--my:30%]"
-    >
-      {/* Aurora background */}
-      <motion.div style={{ y: blobY }} aria-hidden className="pointer-events-none absolute inset-0">
-        <motion.div
-          animate={{ x: [0, 60, -30, 0], y: [0, 30, -20, 0], scale: [1, 1.15, 0.95, 1] }}
-          transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -left-20 top-0 h-[460px] w-[460px] rounded-full bg-sea-300/40 blur-[110px]"
-        />
-        <motion.div
-          animate={{ x: [0, -70, 30, 0], y: [0, 40, -10, 0], scale: [1, 0.9, 1.2, 1] }}
-          transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -right-24 top-10 h-[500px] w-[500px] rounded-full bg-sea-300/40 blur-[120px]"
-        />
-        <motion.div
-          animate={{ x: [0, 40, -40, 0], scale: [1, 1.2, 1, 1] }}
-          transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute left-1/3 top-48 h-[380px] w-[380px] rounded-full bg-sea-200/40 blur-[100px]"
-        />
-      </motion.div>
-
-      {/* Grid + cursor spotlight */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.35] [background-image:linear-gradient(#0f172a14_1px,transparent_1px),linear-gradient(90deg,#0f172a14_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_30%,black,transparent)]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 hidden sm:block [background:radial-gradient(420px_circle_at_var(--mx)_var(--my),rgba(86,139,141,0.14),transparent_70%)]"
-      />
-
-      <motion.div
-        key={lang}
-        style={{ y: textY }}
-        variants={stagger}
-        initial="hidden"
-        animate="show"
-        className="relative mx-auto flex max-w-4xl flex-col items-center px-6 text-center"
-      >
-        {/* Badge with shimmer */}
-        <motion.span
-          variants={fadeUp}
-          className="relative mb-6 inline-flex items-center gap-2 overflow-hidden rounded-full border border-sea-200 bg-white/70 px-4 py-1.5 text-xs font-semibold text-sea-800 shadow-sm backdrop-blur"
-        >
-          <motion.span
-            aria-hidden
-            animate={{ x: ["-120%", "320%"] }}
-            transition={{ duration: 3, repeat: Infinity, repeatDelay: 2, ease: "easeInOut" }}
-            className="absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-sea-300/50 to-transparent"
-          />
-          <Sparkles className="relative h-3.5 w-3.5" />
-          <span className="relative">{h.badge}</span>
-        </motion.span>
-
-        <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-ark-900 sm:text-6xl lg:text-7xl">
-          <motion.span variants={stagger} className="flex flex-wrap justify-center gap-x-3 sm:gap-x-4">
-            {h.titleTop.map((w) => (
-              <motion.span key={w} variants={wordIn} className="inline-block">
-                {w}
-              </motion.span>
-            ))}
-          </motion.span>
-          <motion.span
-            variants={wordIn}
-            className="mt-1 flex flex-wrap justify-center gap-x-3 sm:gap-x-4"
-          >
-            <span>{h.titlePrefix}</span>
-            <RotatingWord words={h.rotatingWords} />
-          </motion.span>
-        </h1>
-
-        <motion.p variants={fadeUp} className="mt-6 max-w-2xl text-base text-slate-600 sm:text-lg">
-          {h.subtitle}
-        </motion.p>
-
-        {/* 3 Exact Key Hero Buttons */}
-        <motion.div
-          variants={fadeUp}
-          className="mt-9 flex flex-wrap items-center justify-center gap-3"
-        >
-          <span className="relative">
-            <motion.span
-              aria-hidden
-              animate={{ scale: [1, 1.22, 1.22], opacity: [0.45, 0, 0] }}
-              transition={{ duration: 2.4, repeat: Infinity }}
-              className="absolute inset-0 rounded-full bg-sea-500"
-            />
-            <Button href="#medical-tourism">{h.btnExplore}</Button>
-          </span>
-          <Button href="#contact" variant="secondary">
-            {h.btnConsult}
-          </Button>
-          <Button href="#partners" variant="secondary" icon={false}>
-            {h.btnPartner}
-          </Button>
-        </motion.div>
-
-        {/* Count-up stats */}
-        <motion.dl
-          variants={fadeUp}
-          className="mt-12 grid w-full max-w-lg grid-cols-3 divide-x divide-slate-200"
-        >
-          {t.hero.stats.map((s) => (
-            <div key={s.label} className="flex flex-col px-2">
-              <dt className="order-2 text-[11px] text-slate-500 sm:text-xs">{s.label}</dt>
-              <dd className="text-2xl font-extrabold tabular-nums text-ark-900 sm:text-3xl">
-                <CountUp to={s.to} suffix={s.suffix} />
-              </dd>
-            </div>
-          ))}
-        </motion.dl>
-      </motion.div>
-
-      <HeroDashboard />
-    </section>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Bento services                                                             */
-/* -------------------------------------------------------------------------- */
-
-/** Card whose border + surface light up under the cursor */
-function SpotlightCard({ className = "", innerClassName = "", children, delay = 0 }) {
-  const onMove = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--x", `${e.clientX - r.left}px`);
-    e.currentTarget.style.setProperty("--y", `${e.clientY - r.top}px`);
-  };
-  return (
-    <motion.article
-      onMouseMove={onMove}
-      initial={{ opacity: 0, y: 60, scale: 0.96 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={viewport}
-      transition={{ duration: 0.9, ease: EASE, delay }}
-      whileHover={{ y: -8 }}
-      className={`group relative rounded-3xl bg-slate-200/80 p-px shadow-sm transition-shadow duration-500 [--x:50%] [--y:50%] hover:shadow-2xl hover:shadow-sea-900/20 ${className}`}
+      id="concierge"
+      className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-slate-50 pb-24 pt-32 sm:pb-28 sm:pt-40"
     >
       <div
         aria-hidden
-        className="absolute inset-0 rounded-3xl opacity-0 transition-opacity duration-500 group-hover:opacity-100 [background:radial-gradient(360px_circle_at_var(--x)_var(--y),#568b8d,transparent_65%)]"
-      />
-      <div
-        className={`relative flex h-full flex-col overflow-hidden rounded-[calc(1.5rem-1px)] p-6 sm:p-8 ${innerClassName}`}
-      >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 [background:radial-gradient(280px_circle_at_var(--x)_var(--y),rgba(86,139,141,0.14),transparent_70%)]"
-        />
-        {children}
-      </div>
-    </motion.article>
-  );
-}
-
-function CardHead({ index, icon: Icon, dark = false }) {
-  return (
-    <div className="relative mb-5 flex items-center justify-between">
-      <span
-        className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl shadow-sm transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110 ${
-          dark
-            ? "bg-sea-400/15 text-sea-300 ring-1 ring-sea-400/30"
-            : "bg-sea-50 text-sea-700 ring-1 ring-sea-100"
-        }`}
-      >
-        <Icon className="h-5 w-5" />
-      </span>
-      <span
-        className={`text-xs font-bold tracking-widest ${
-          dark ? "text-white/30" : "text-slate-300"
-        }`}
-      >
-        {index}
-      </span>
-    </div>
-  );
-}
-
-function LearnMore({ dark = false }) {
-  const { t } = useLang();
-  return (
-    <span
-      className={`relative mt-auto inline-flex items-center gap-1 pt-6 text-sm font-semibold ${
-        dark ? "text-sea-300" : "text-sea-700"
-      }`}
-    >
-      {t.services.learnMore}
-      <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" />
-    </span>
-  );
-}
-
-/** Animated flight path with a moving plane */
-function RouteVisual() {
-  const { t } = useLang();
-  const [cityA, cityB] = t.services.routeCities;
-  const d = "M30 105 Q 150 -15 270 85";
-  const pin = { transformBox: "fill-box", transformOrigin: "center" };
-  return (
-    <svg viewBox="0 0 300 130" className="relative my-6 h-32 w-full" fill="none" aria-hidden>
-      <motion.path
-        d={d}
-        stroke="#72a6a8"
-        strokeWidth="1.5"
-        strokeDasharray="4 5"
-        initial={{ pathLength: 0 }}
-        whileInView={{ pathLength: 1 }}
-        viewport={viewport}
-        transition={{ duration: 2, ease: "easeInOut", delay: 0.4 }}
-      />
-      {[[30, 105, cityA], [270, 85, cityB]].map(([x, y, label]) => (
-        <g key={label}>
-          <circle cx={x} cy={y} r="6" fill="#72a6a8" className="animate-ping" style={pin} opacity="0.5" />
-          <circle cx={x} cy={y} r="4.5" fill="#72a6a8" />
-          <text x={x} y={y + 18} textAnchor="middle" fontSize="9" fill="#94a3b8">
-            {label}
-          </text>
-        </g>
-      ))}
-      <path d="M-9 -5 L9 0 L-9 5 L-5 0Z" fill="#fff">
-        <animateMotion dur="4.5s" repeatCount="indefinite" rotate="auto" path={d} />
-      </path>
-    </svg>
-  );
-}
-
-const BARS = [30, 45, 38, 62, 55, 88];
-
-function Sparkline() {
-  return (
-    <svg viewBox="0 0 150 50" className="relative mt-5 h-16 w-full" fill="none" aria-hidden>
-      <defs>
-        <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#568b8d" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#568b8d" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <motion.path
-        d="M0 42 C 20 40, 28 22, 48 26 S 80 12, 100 16 S 130 5, 150 3 L150 50 L0 50Z"
-        fill="url(#spark)"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={viewport}
-        transition={{ delay: 1, duration: 1 }}
-      />
-      <motion.path
-        d="M0 42 C 20 40, 28 22, 48 26 S 80 12, 100 16 S 130 5, 150 3"
-        stroke="#447174"
-        strokeWidth="2"
-        strokeLinecap="round"
-        initial={{ pathLength: 0 }}
-        whileInView={{ pathLength: 1 }}
-        viewport={viewport}
-        transition={{ duration: 1.8, ease: "easeInOut", delay: 0.3 }}
-      />
-    </svg>
-  );
-}
-
-function ShipmentTrack() {
-  const { t } = useLang();
-  const c4 = t.services.card4;
-  return (
-    <div className="relative mt-5">
-      <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-        <span>{c4.from}</span>
-        <span>{c4.to}</span>
-      </div>
-      <div className="relative mt-2 h-1.5 rounded-full bg-slate-200">
-        <motion.div
-          initial={{ width: 0 }}
-          whileInView={{ width: "68%" }}
-          viewport={viewport}
-          transition={{ duration: 1.6, ease: EASE, delay: 0.4 }}
-          className="h-full rounded-full bg-gradient-to-r from-sea-500 to-sea-400"
-        />
-        <motion.span
-          initial={{ left: 0 }}
-          whileInView={{ left: "68%" }}
-          viewport={viewport}
-          transition={{ duration: 1.6, ease: EASE, delay: 0.4 }}
-          className="absolute -top-3 -translate-x-1/2 rounded-full bg-sea-600 p-1.5 text-white shadow-lg shadow-sea-600/40"
-        >
-          <Truck className="h-3.5 w-3.5" />
-        </motion.span>
-      </div>
-      <p className="mt-3 text-[11px] text-slate-500">
-        {c4.order} <span className="font-semibold text-sea-700">{c4.status}</span>
-      </p>
-    </div>
-  );
-}
-
-/** Looping fake concierge chat: messages arrive one by one with typing dots */
-function ConciergeChat() {
-  const { t } = useLang();
-  const chat = t.services.chat;
-  const messages = chat.messages;
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const timer = setTimeout(
-      () => setStep((s) => (s > messages.length + 1 ? 0 : s + 1)),
-      step > messages.length ? 3200 : 1700
-    );
-    return () => clearTimeout(timer);
-  }, [step, messages.length]);
-
-  const shown = messages.slice(0, Math.min(step, messages.length));
-  const typing = step < messages.length && messages[step].from === "bot";
-
-  return (
-    <div className="flex min-h-[17rem] flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur">
-      <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-        <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-sea-500/20 text-sea-300">
-          <MessageCircle className="h-4 w-4" />
-          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-ark-900 bg-sea-400" />
-        </span>
-        <div className="text-left">
-          <p className="text-xs font-bold text-white">{chat.title}</p>
-          <p className="text-[11px] text-sea-300">{chat.status}</p>
-        </div>
-      </div>
-
-      <div className="mt-3 flex flex-1 flex-col justify-end gap-2 overflow-hidden">
-        <AnimatePresence initial={false}>
-          {shown.map((m, i) => (
-            <motion.p
-              key={i}
-              layout
-              initial={{ opacity: 0, y: 14, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ type: "spring", stiffness: 340, damping: 26 }}
-              className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-left text-xs leading-relaxed ${
-                m.from === "user"
-                  ? "self-end rounded-br-sm bg-sea-500 text-ark-950"
-                  : "self-start rounded-bl-sm bg-white/10 text-slate-100"
-              }`}
-            >
-              {m.text}
-            </motion.p>
-          ))}
-          {typing && (
-            <motion.div
-              key="typing"
-              layout
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex w-fit gap-1 self-start rounded-2xl rounded-bl-sm bg-white/10 px-3.5 py-3"
-            >
-              {[0, 1, 2].map((d) => (
-                <motion.span
-                  key={d}
-                  animate={{ y: [0, -4, 0] }}
-                  transition={{ duration: 0.8, repeat: Infinity, delay: d * 0.15 }}
-                  className="h-1.5 w-1.5 rounded-full bg-slate-300"
-                />
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
-  );
-}
-
-/** Savings comparison bars + service highlights */
-function SavingsPanel() {
-  const { t } = useLang();
-  const sav = t.services.savings;
-  return (
-    <div className="flex min-h-[17rem] flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-bold text-white">{sav.title}</p>
-        <span className="rounded-full bg-sea-400/15 px-2 py-0.5 text-[10px] font-semibold text-sea-300">
-          {sav.badge}
-        </span>
-      </div>
-
-      <ul className="mt-4 flex flex-1 flex-col justify-between gap-3">
-        {sav.items.map((s, i) => (
-          <li key={s.label}>
-            <div className="mb-1.5 flex justify-between text-[11px]">
-              <span className="text-slate-300">{s.label}</span>
-              <span className="font-bold tabular-nums text-sea-300">-{s.pct}%</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-white/10">
-              <motion.div
-                initial={{ width: 0 }}
-                whileInView={{ width: `${s.pct}%` }}
-                viewport={viewport}
-                transition={{ duration: 1.3, ease: EASE, delay: 0.5 + i * 0.15 }}
-                className="relative h-full rounded-full bg-gradient-to-r from-sea-500 to-sea-300"
-              >
-                <motion.span
-                  aria-hidden
-                  animate={{ x: ["-100%", "400%"] }}
-                  transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 1.5, delay: i * 0.3 }}
-                  className="absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-white/60 to-transparent"
-                />
-              </motion.div>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-center">
-        {sav.stats.map(([v, l]) => (
-          <div key={l}>
-            <p className="text-sm font-extrabold text-white">{v}</p>
-            <p className="text-[10px] text-slate-400">{l}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function TourismExtras() {
-  return (
-    <div className="relative mt-6 grid flex-1 gap-4 md:grid-cols-2">
-      <ConciergeChat />
-      <SavingsPanel />
-    </div>
-  );
-}
-
-function BentoServices() {
-  const { t } = useLang();
-  const s = t.services;
-  return (
-    <section id="services" className="relative overflow-hidden bg-slate-50 py-28">
-      <div
-        aria-hidden
-        className="absolute inset-0 opacity-60 [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_top,black_20%,transparent_70%)]"
+        className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(ellipse_at_top,black_25%,transparent_75%)]"
       />
       <div
         aria-hidden
-        className="absolute -right-32 top-20 h-96 w-96 rounded-full bg-sea-200/40 blur-[110px]"
+        className="pointer-events-none absolute -right-24 top-16 h-[28rem] w-[28rem] rounded-full bg-sea-200/45 blur-[130px]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -left-24 bottom-0 h-96 w-96 rounded-full bg-sky-200/35 blur-[120px]"
       />
 
       <div className="relative mx-auto max-w-7xl px-6">
-        <div className="mb-14 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <Reveal>
-            <Eyebrow>{s.eyebrow}</Eyebrow>
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-ark-900 sm:text-5xl">
-              {s.titleLine1}
-              <br className="hidden sm:block" />{" "}
-              <span className="bg-gradient-to-r from-ark-800 to-sea-500 bg-clip-text text-transparent">
-                {s.titleHighlight}
-              </span>
-            </h2>
-          </Reveal>
-          <Reveal delay={0.15} className="max-w-sm text-slate-600">
-            {s.subtitle}
-          </Reveal>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {/* 01 Medical Tourism: dark hero card, spans 2 cols x 2 rows */}
-          <SpotlightCard
-            className="md:col-span-2 md:row-span-2"
-            innerClassName="bg-gradient-to-br from-ark-950 via-ark-900 to-sea-900 text-white"
-          >
-            <div
-              aria-hidden
-              className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-sea-500/20 blur-3xl"
-            />
-            <CardHead index="01" icon={Plane} dark />
-            <h3 className="relative text-2xl font-extrabold sm:text-4xl">{s.card1.title}</h3>
-            <p className="relative mt-3 max-w-md text-slate-300">
-              {s.card1.desc}
-            </p>
-            <RouteVisual />
-            <ul className="relative grid gap-3 sm:grid-cols-3">
-              {s.card1.bullets.map((item, i) => (
-                <motion.li
-                  key={item}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={viewport}
-                  transition={{ delay: 0.5 + i * 0.12, duration: 0.6, ease: EASE }}
-                  className="flex items-start gap-2.5 rounded-2xl border border-white/10 bg-white/5 p-3 text-xs font-medium text-slate-100 backdrop-blur transition-colors hover:border-sea-400/40 hover:bg-white/10"
-                >
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sea-400/20 text-sea-300">
-                    <Check className="h-3 w-3" />
-                  </span>
-                  {item}
-                </motion.li>
-              ))}
-            </ul>
-            <TourismExtras />
-            <LearnMore dark />
-          </SpotlightCard>
-
-          {/* 02 Consulting */}
-          <SpotlightCard delay={0.1} innerClassName="bg-white">
-            <CardHead index="02" icon={BarChart3} />
-            <div className="relative flex items-end justify-between gap-4">
-              <div>
-                <h3 className="text-xl font-bold text-ark-900">{s.card2.title}</h3>
-                <p className="mt-2 text-sm text-slate-600">
-                  {s.card2.desc}
-                </p>
-              </div>
-              <div className="flex h-24 shrink-0 items-end gap-1.5">
-                {BARS.map((h, i) => (
-                  <motion.span
-                    key={i}
-                    initial={{ height: 0 }}
-                    whileInView={{ height: `${h}%` }}
-                    viewport={viewport}
-                    transition={{ delay: 0.4 + i * 0.08, duration: 0.8, ease: EASE }}
-                    className="w-3 rounded-t-md bg-gradient-to-t from-sea-700 to-sea-400 transition-all duration-300 group-hover:brightness-110"
-                  />
-                ))}
-              </div>
-            </div>
-            <span className="relative mt-4 inline-flex w-fit items-center gap-1 rounded-full bg-sea-50 px-2.5 py-1 text-xs font-bold text-sea-700">
-              <TrendingUp className="h-3.5 w-3.5" /> {s.card2.badge}
-            </span>
-            <LearnMore />
-          </SpotlightCard>
-
-          {/* 03 + 04 */}
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-1">
-            <SpotlightCard delay={0.2} innerClassName="bg-sea-50">
-              <CardHead index="03" icon={Megaphone} />
-              <div className="relative flex items-start justify-between">
-                <h3 className="text-lg font-bold text-ark-900">{s.card3.title}</h3>
-                <span className="rounded-full bg-sea-600 px-2 py-0.5 text-[11px] font-bold text-white">
-                  +248%
-                </span>
-              </div>
-              <p className="relative mt-2 text-sm text-slate-600">
-                {s.card3.desc}
-              </p>
-              <Sparkline />
-              <LearnMore />
-            </SpotlightCard>
-
-            <SpotlightCard delay={0.3} innerClassName="bg-white">
-              <CardHead index="04" icon={Package} />
-              <h3 className="relative text-lg font-bold text-ark-900">{s.card4.title}</h3>
-              <p className="relative mt-2 text-sm text-slate-600">
-                {s.card4.desc}
-              </p>
-              <ShipmentTrack />
-              <LearnMore />
-            </SpotlightCard>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Marquee divider                                                            */
-/* -------------------------------------------------------------------------- */
-
-function Marquee() {
-  const { t } = useLang();
-  const items = t.marquee;
-  return (
-    <div dir="ltr" className="relative overflow-hidden bg-gradient-to-r from-ark-900 via-sea-800 to-sea-600 py-4 text-white">
-      <motion.div
-        animate={{ x: ["0%", "-50%"] }}
-        transition={{ duration: 32, repeat: Infinity, ease: "linear" }}
-        className="flex w-max gap-10 whitespace-nowrap"
-      >
-        {[...items, ...items].map((label, i) => (
-          <span
-            key={i}
-            className="flex items-center gap-10 text-sm font-semibold uppercase tracking-[0.25em]"
-          >
-            {label}
-            <Sparkles className="h-4 w-4 text-sea-200" />
-          </span>
-        ))}
-      </motion.div>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Value proposition (alternating Z-pattern)                                  */
-/* -------------------------------------------------------------------------- */
-
-const VALUE_MEDIA = [
-  {
-    icon: ShieldCheck,
-    image:
-      "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1200&q=80",
-    alt: "Glass globe on a modern clinic desk",
-  },
-  {
-    icon: HeartPulse,
-    image:
-      "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1200&q=80",
-    alt: "Doctors reviewing a tablet together",
-  },
-];
-
-/** Image that reveals with a wipe and drifts slower than the page */
-function ParallaxImage({ src, alt }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, amount: 0.15 });
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], ["-9%", "9%"]);
-  return (
-    <div ref={ref} className="relative">
-      <motion.div
-        initial={false}
-        animate={{ clipPath: inView ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)" }}
-        transition={{ duration: 1.3, ease: EASE }}
-        className="relative aspect-[4/3] overflow-hidden rounded-[2rem] bg-sea-100 shadow-2xl shadow-ark-900/20"
-      >
-        <motion.img
-          src={src}
-          alt={alt}
-          style={{ y, scale: 1.2 }}
-          whileHover={{ scale: 1.28 }}
-          transition={{ duration: 0.8, ease: EASE }}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-tr from-sea-900/30 via-transparent to-transparent" />
-      </motion.div>
-    </div>
-  );
-}
-
-function ValueRow({ row, media, reverse, index }) {
-  const Icon = media.icon;
-  return (
-    <div className="grid items-center gap-14 md:grid-cols-2 md:gap-20">
-      {/* Visual */}
-      <Reveal x={reverse ? 80 : -80} y={0} className={reverse ? "md:order-2" : ""}>
-        <div className="relative">
-          <div
-            aria-hidden
-            className={`absolute -inset-3 -z-10 rounded-[2.25rem] bg-gradient-to-br from-sea-300/60 to-sea-100 ${
-              reverse ? "-rotate-3" : "rotate-3"
-            }`}
-          />
-          <ParallaxImage src={media.image} alt={media.alt} />
+        <div className="grid gap-12 lg:grid-cols-[1.08fr_1fr] lg:items-center">
+          {/* Left Copy + CTAs */}
           <motion.div
-            animate={{ y: [0, -10, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-            className={`absolute -bottom-6 ${
-              reverse ? "-left-3 sm:-left-8" : "-right-3 sm:-right-8"
-            }`}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, ease: EASE }}
           >
-            <div className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/80 px-5 py-4 shadow-xl shadow-sea-900/10 backdrop-blur-xl">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sea-600 text-white">
-                <Icon className="h-5 w-5" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-sea-200 bg-sea-50/90 px-4 py-1.5 text-xs font-bold text-sea-800 shadow-2xs">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sea-500 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-sea-600" />
               </span>
-              <span>
-                <span className="block text-2xl font-extrabold leading-none text-ark-900">
-                  {row.stat.value}
-                </span>
-                <span className="text-xs text-slate-500">{row.stat.label}</span>
-              </span>
-            </div>
-          </motion.div>
-        </div>
-      </Reveal>
-
-      {/* Copy */}
-      <Reveal x={reverse ? -80 : 80} y={0} delay={0.1} className={reverse ? "md:order-1" : ""}>
-        <span className="block text-7xl font-black leading-none text-transparent [-webkit-text-stroke:1.5px_#98c2c4]">
-          0{index + 1}
-        </span>
-        <div className="mt-4">
-          <Eyebrow>{row.eyebrow}</Eyebrow>
-        </div>
-        <h3 className="mt-4 text-3xl font-extrabold tracking-tight text-ark-900 sm:text-4xl">
-          {row.title}
-        </h3>
-        <p className="mt-4 max-w-lg text-slate-600">{row.body}</p>
-        <motion.ul
-          variants={stagger}
-          initial="hidden"
-          whileInView="show"
-          viewport={viewport}
-          className="mt-6 space-y-3"
-        >
-          {row.bullets.map((b) => (
-            <motion.li
-              key={b}
-              variants={fadeUp}
-              className="flex items-center gap-3 text-sm font-medium text-ark-800"
-            >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-sea-100 text-sea-700">
-                <Check className="h-3.5 w-3.5" />
-              </span>
-              {b}
-            </motion.li>
-          ))}
-        </motion.ul>
-        <div className="mt-8">
-          <Button href="#network" variant="secondary">
-            {row.cta}
-          </Button>
-        </div>
-      </Reveal>
-    </div>
-  );
-}
-
-function ValueProp() {
-  const { t } = useLang();
-  return (
-    <section id="why-us" className="relative isolate overflow-hidden bg-white py-28">
-      <div
-        aria-hidden
-        className="absolute -left-40 top-1/3 h-96 w-96 rounded-full bg-sea-100/70 blur-[110px]"
-      />
-      <div className="relative mx-auto flex max-w-6xl flex-col gap-32 px-6">
-        {t.valueProp.map((row, i) => (
-          <ValueRow
-            key={i}
-            row={row}
-            media={VALUE_MEDIA[i]}
-            reverse={i % 2 === 1}
-            index={i}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Global reach                                                               */
-/* -------------------------------------------------------------------------- */
-
-const PARTNERS = ["VITALIS", "medixa", "AUREA HEALTH", "cardiclinic", "NOVACARE"];
-
-/* Map projection: equirectangular, lat 80 → -60 mapped onto a 1000×500 box */
-const MAP_W = 1000;
-const MAP_H = 500;
-const project = (lon, lat) => [
-  ((lon + 180) / 360) * MAP_W,
-  ((80 - lat) / 140) * MAP_H,
-];
-
-/* Rough continent outlines [lon, lat] used to build the dotted world map */
-const LAND = [
-  // North America
-  [[-168,66],[-160,71],[-140,70],[-120,70],[-95,72],[-80,73],[-62,66],[-55,52],[-66,45],[-76,38],[-81,30],[-80,25],[-83,29],[-90,29],[-97,26],[-97,20],[-87,21],[-83,15],[-79,9],[-85,10],[-92,15],[-105,20],[-110,24],[-115,30],[-118,34],[-124,40],[-124,48],[-135,58],[-150,60],[-165,60]],
-  // Greenland
-  [[-73,78],[-60,82],[-30,83],[-20,75],[-22,70],[-40,62],[-50,64],[-58,75]],
-  // South America
-  [[-80,9],[-72,12],[-62,10],[-50,0],[-35,-6],[-39,-15],[-48,-26],[-58,-37],[-65,-42],[-68,-52],[-72,-54],[-75,-47],[-73,-37],[-71,-20],[-76,-14],[-81,-5],[-80,0]],
-  // Eurasia
-  [[-10,36],[-9,43],[-2,44],[-5,48],[2,51],[8,54],[10,58],[5,62],[15,69],[28,71],[45,68],[60,70],[80,73],[105,77],[130,72],[160,70],[180,68],[180,65],[170,60],[160,55],[155,58],[142,59],[135,54],[140,48],[130,42],[126,37],[122,40],[121,31],[117,24],[108,21],[106,10],[100,13],[103,2],[98,8],[97,17],[92,22],[88,22],[80,15],[77,8],[73,18],[67,25],[62,25],[57,26],[56,24],[59,22],[52,16],[43,13],[39,21],[35,28],[34,31],[36,36],[28,36],[26,40],[24,37],[22,37],[19,42],[13,45],[16,41],[12,42],[8,44],[3,43],[-1,38],[-6,36]],
-  // Africa
-  [[-17,21],[-10,30],[-6,36],[10,37],[11,33],[20,31],[32,31],[35,28],[39,21],[43,12],[51,12],[48,5],[40,-3],[40,-15],[35,-24],[32,-29],[20,-35],[18,-32],[12,-17],[13,-6],[9,4],[-8,4],[-13,8],[-17,15]],
-  // Madagascar, Australia, UK, Japan, Indonesia
-  [[44,-17],[50,-15],[48,-25],[44,-24]],
-  [[114,-22],[122,-18],[130,-12],[137,-12],[142,-11],[146,-19],[153,-26],[150,-37],[141,-38],[135,-34],[129,-32],[115,-34]],
-  [[-5,50],[1,51],[0,53],[-3,58],[-6,58],[-3,54]],
-  [[130,31],[135,34],[141,38],[142,44],[140,41],[136,36],[131,34]],
-  [[95,5],[106,-6],[104,-5],[98,0]],
-  [[109,1],[117,7],[119,1],[116,-4],[110,-3]],
-  [[131,-1],[141,-3],[150,-10],[141,-9],[135,-4]],
-];
-
-function inPolygon(lon, lat, poly) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i];
-    const [xj, yj] = poly[j];
-    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
-/** One SVG path made of tiny round dots → fast even with thousands of points */
-function buildLandDots(step = 2.3) {
-  let d = "";
-  for (let lat = 78; lat > -58; lat -= step) {
-    for (let lon = -178; lon < 180; lon += step) {
-      if (LAND.some((p) => inPolygon(lon, lat, p))) {
-        const [x, y] = project(lon, lat);
-        d += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
-      }
-    }
-  }
-  return d;
-}
-
-const LOCATIONS = [
-  { id: "az", country: "Azerbaijan", flag: "🇦🇿", city: "Baku", lon: 49.9, lat: 40.4, partners: 42, focus: "Global HQ · Main Office & Operations Hub", hub: true },
-  { id: "tr", country: "Türkiye", flag: "🇹🇷", city: "Istanbul", lon: 29, lat: 41, partners: 48, focus: "Medical Tourism & JCI Hospital Hub" },
-  { id: "us", country: "United States", flag: "🇺🇸", city: "New York", lon: -74, lat: 40.7, partners: 22, focus: "Consulting & Procurement" },
-  { id: "br", country: "Brazil", flag: "🇧🇷", city: "São Paulo", lon: -46.6, lat: -23.5, partners: 11, focus: "Patient referrals" },
-  { id: "gb", country: "United Kingdom", flag: "🇬🇧", city: "London", lon: -0.1, lat: 51.5, partners: 19, focus: "Healthcare marketing" },
-  { id: "de", country: "Germany", flag: "🇩🇪", city: "Berlin", lon: 13.4, lat: 52.5, partners: 17, focus: "Medical equipment sourcing" },
-  { id: "eg", country: "Egypt", flag: "🇪🇬", city: "Cairo", lon: 31.2, lat: 30, partners: 9, focus: "Regional clinic network" },
-  { id: "ng", country: "Nigeria", flag: "🇳🇬", city: "Lagos", lon: 3.4, lat: 6.5, partners: 8, focus: "Patient travel programs" },
-  { id: "za", country: "South Africa", flag: "🇿🇦", city: "Johannesburg", lon: 28, lat: -26, partners: 10, focus: "Hospital partnerships" },
-  { id: "ae", country: "UAE", flag: "🇦🇪", city: "Dubai", lon: 55.3, lat: 25.2, partners: 21, focus: "Gulf patient concierge" },
-  { id: "in", country: "India", flag: "🇮🇳", city: "Mumbai", lon: 72.8, lat: 19, partners: 26, focus: "Specialist treatment centers" },
-  { id: "sg", country: "Singapore", flag: "🇸🇬", city: "Singapore", lon: 103.8, lat: 1.3, partners: 13, focus: "Asia-Pacific consulting" },
-  { id: "kr", country: "South Korea", flag: "🇰🇷", city: "Seoul", lon: 127, lat: 37.5, partners: 14, focus: "Aesthetic & oncology care" },
-  { id: "au", country: "Australia", flag: "🇦🇺", city: "Sydney", lon: 151.2, lat: -33.9, partners: 7, focus: "Procurement & logistics" },
-].map((l) => {
-  const [x, y] = project(l.lon, l.lat);
-  return { ...l, x, y, px: (x / MAP_W) * 100, py: (y / MAP_H) * 100 };
-});
-
-const HUB = LOCATIONS.find((l) => l.hub);
-
-/** Curved connection from the hub to a location */
-function arcPath(a, b) {
-  const mx = (a.x + b.x) / 2;
-  const dist = Math.hypot(b.x - a.x, b.y - a.y);
-  const my = Math.min(a.y, b.y) - dist * 0.28;
-  return `M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`;
-}
-
-const REACH_ICONS = [Globe2, Building2, Users];
-
-function LocationCard({ loc, compact = false }) {
-  const { t } = useLang();
-  return (
-    <div
-      className={`rounded-2xl border border-sea-400/30 bg-ark-950/80 p-4 text-left shadow-2xl shadow-sea-500/20 backdrop-blur-xl ${
-        compact ? "w-full" : "w-60"
-      }`}
-    >
-      <div className="flex items-center gap-3">
-        <span className="text-3xl leading-none">{loc.flag}</span>
-        <div>
-          <p className="text-sm font-bold text-white">{loc.country}</p>
-          <p className="flex items-center gap-1 text-xs text-slate-400">
-            <MapPin className="h-3 w-3 text-sea-400" />
-            {loc.city}
-          </p>
-        </div>
-        {loc.hub && (
-          <span className="ml-auto rounded-full bg-sea-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sea-300">
-            {t.network.hubBadge}
-          </span>
-        )}
-      </div>
-      <p className="mt-3 text-xs text-slate-300">{loc.focus}</p>
-      <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-xs">
-        <span className="text-slate-400">{t.network.partnerClinicsLabel}</span>
-        <span className="font-bold text-sea-300">{loc.partners}</span>
-      </div>
-      <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: `${Math.min(100, loc.partners * 2)}%` }}
-          transition={{ duration: 0.8, ease: EASE }}
-          className="h-full rounded-full bg-gradient-to-r from-sea-500 to-sea-300"
-        />
-      </div>
-    </div>
-  );
-}
-
-function WorldMap() {
-  const { t } = useLang();
-  const [active, setActive] = useState(null);
-  const landDots = useMemo(() => buildLandDots(), []);
-  const localizedLocations = useMemo(
-    () =>
-      LOCATIONS.map((l) => ({
-        ...l,
-        ...(t.network.locations?.[l.id] || {}),
-      })),
-    [t]
-  );
-  const activeLoc = localizedLocations.find((l) => l.id === active);
-
-  const onMove = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
-  };
-
-  return (
-    <div className="mt-12">
-      <div
-        dir="ltr"
-        onMouseMove={onMove}
-        onMouseLeave={() => setActive(null)}
-        className="relative mx-auto aspect-[2/1] max-w-5xl [--mx:50%] [--my:50%]"
-      >
-        {/* Cursor spotlight */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 hidden opacity-70 sm:block [background:radial-gradient(260px_circle_at_var(--mx)_var(--my),rgba(114,166,168,0.16),transparent_70%)]"
-        />
-
-        <svg
-          viewBox={`0 0 ${MAP_W} ${MAP_H}`}
-          className="absolute inset-0 h-full w-full"
-          fill="none"
-          aria-hidden
-        >
-          <defs>
-            <linearGradient id="arc" x1="0" x2="1">
-              <stop offset="0" stopColor="#72a6a8" stopOpacity="0.1" />
-              <stop offset="0.5" stopColor="#98c2c4" />
-              <stop offset="1" stopColor="#72a6a8" stopOpacity="0.1" />
-            </linearGradient>
-          </defs>
-
-          {/* Dotted continents */}
-          <motion.path
-            d={landDots}
-            stroke="#3f6f72"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 0.85 }}
-            viewport={viewport}
-            transition={{ duration: 1.6 }}
-          />
-
-          {/* Connection arcs */}
-          {LOCATIONS.filter((l) => !l.hub).map((l, i) => {
-            const d = arcPath(HUB, l);
-            const on = active === l.id;
-            return (
-              <g key={l.id}>
-                <motion.path
-                  d={d}
-                  stroke={on ? "#98c2c4" : "url(#arc)"}
-                  strokeWidth={on ? 2.2 : 1}
-                  strokeDasharray={on ? "0" : "3 5"}
-                  initial={{ pathLength: 0 }}
-                  whileInView={{ pathLength: 1 }}
-                  viewport={viewport}
-                  transition={{ duration: 1.8, delay: 0.4 + i * 0.12, ease: "easeInOut" }}
-                  style={{ filter: on ? "drop-shadow(0 0 6px #72a6a8)" : "none" }}
-                />
-                <circle r="2.4" fill="#c0dbdb">
-                  <animateMotion
-                    dur={`${3.5 + (i % 4) * 0.7}s`}
-                    begin={`${i * 0.4}s`}
-                    repeatCount="indefinite"
-                    path={d}
-                  />
-                </circle>
-              </g>
-            );
-          })}
-        </svg>
-
-        {/* Interactive markers */}
-        {localizedLocations.map((l, i) => {
-          const isActive = active === l.id;
-          const below = l.py < 40;
-          const alignX =
-            l.px < 22 ? "left-0" : l.px > 78 ? "right-0" : "left-1/2 -translate-x-1/2";
-          return (
-            <div
-              key={l.id}
-              style={{ left: `${l.px}%`, top: `${l.py}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 ${
-                isActive ? "z-30" : "z-10"
-              }`}
-            >
-              <motion.button
-                type="button"
-                aria-label={`${l.country}, ${l.city}`}
-                aria-expanded={isActive}
-                onMouseEnter={() => setActive(l.id)}
-                onFocus={() => setActive(l.id)}
-                onBlur={() => setActive(null)}
-                onClick={() => setActive(isActive ? null : l.id)}
-                initial={{ scale: 0, opacity: 0 }}
-                whileInView={{ scale: 1, opacity: 1 }}
-                viewport={viewport}
-                transition={{ delay: 0.3 + i * 0.08, type: "spring", stiffness: 300 }}
-                whileHover={{ scale: 1.5 }}
-                className="group relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-full outline-none"
-              >
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sea-400/40" />
-                <span
-                  className={`absolute h-5 w-5 rounded-full border transition-all duration-300 ${
-                    isActive
-                      ? "scale-125 border-sea-300"
-                      : "border-sea-400/30 group-hover:border-sea-300"
-                  }`}
-                />
-                <span
-                  className={`relative block rounded-full bg-sea-400 shadow-[0_0_16px_#72a6a8] ${
-                    l.hub ? "h-3.5 w-3.5 bg-sea-200" : "h-2.5 w-2.5"
-                  }`}
-                />
-              </motion.button>
-
-              {/* Tooltip (tablet/desktop) */}
-              <AnimatePresence>
-                {isActive && (
-                  <div
-                    className={`pointer-events-none absolute z-40 hidden sm:block ${alignX} ${
-                      below ? "top-full pt-3" : "bottom-full pb-3"
-                    }`}
-                  >
-                    <motion.div
-                      initial={{ opacity: 0, y: below ? -10 : 10, scale: 0.92 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.12 } }}
-                      transition={{ type: "spring", stiffness: 380, damping: 26 }}
-                    >
-                      <LocationCard loc={l} />
-                    </motion.div>
-                  </div>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Mobile detail card */}
-      <div className="mx-auto mt-4 min-h-[8rem] max-w-sm sm:hidden">
-        <AnimatePresence mode="wait">
-          {activeLoc ? (
-            <motion.div
-              key={activeLoc.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-            >
-              <LocationCard loc={activeLoc} compact />
-            </motion.div>
-          ) : (
-            <p className="pt-8 text-sm text-slate-500">{t.network.tapPrompt}</p>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Country chips (synced with dots) */}
-      <ul className="mx-auto mt-6 flex max-w-4xl flex-wrap justify-center gap-2">
-        {localizedLocations.map((l) => (
-          <li key={l.id}>
-            <button
-              type="button"
-              onMouseEnter={() => setActive(l.id)}
-              onMouseLeave={() => setActive(null)}
-              onClick={() => setActive(active === l.id ? null : l.id)}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-300 ${
-                active === l.id
-                  ? "scale-105 border-sea-400 bg-sea-400/15 text-sea-200 shadow-[0_0_20px_rgba(114,166,168,0.3)]"
-                  : "border-white/10 bg-white/5 text-slate-400 hover:border-sea-400/50 hover:text-white"
-              }`}
-            >
-              <span>{l.flag}</span>
-              {l.country}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function GlobalReach() {
-  const { lang } = useLang();
-  const ps = getHomeSectionsT(lang).partners;
-  const ntTypes = (NETWORK_TRANSLATIONS[lang] || NETWORK_TRANSLATIONS.en).typeLabels;
-  const networkStore = useNetworkStore();
-  const highlightedNetworkPartners = useMemo(() => {
-    const active = (networkStore.partners || []).filter(
-      (p) => p.active !== false
-    );
-    return [...active]
-      .sort((a, b) => {
-        if (Boolean(b.featured) !== Boolean(a.featured)) {
-          return b.featured ? 1 : -1;
-        }
-        return new Date(b.approvedAt || 0) - new Date(a.approvedAt || 0);
-      })
-      .slice(0, 3);
-  }, [networkStore.partners]);
-
-  return (
-    <section
-      id="partners"
-      className="relative overflow-hidden bg-ark-950 py-24 text-white sm:py-28"
-    >
-      {/* Ambient background */}
-      <div
-        aria-hidden
-        className="absolute left-1/2 top-0 h-96 w-[700px] -translate-x-1/2 rounded-full bg-sea-500/15 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
-      />
-
-      <div className="relative mx-auto max-w-7xl px-6">
-        <Reveal className="mx-auto max-w-3xl text-center">
-          <Eyebrow light>{ps.eyebrow}</Eyebrow>
-          <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
-            {ps.title}{" "}
-            <span className="bg-gradient-to-r from-sea-300 to-sea-200 bg-clip-text text-transparent">
-              {ps.titleHighlight}
+              {c.badge}
             </span>
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-sm text-slate-300 sm:text-base">
-            {ps.subtitle}
-          </p>
-        </Reveal>
 
-        {/* ArkMED Network (International Medical Partnership Network + Map + Highlight + CTA to /network) */}
-        <div
-          id="network"
-          className="mt-12 rounded-[2.25rem] border border-sea-400/30 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6 sm:p-10"
-        >
-          <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-center">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-sea-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sea-300">
-                {ps.networkBoxTitle}
+            <h1 className="mt-6 text-4xl font-black tracking-tight text-ark-950 sm:text-6xl">
+              {c.title}{" "}
+              <span className="bg-gradient-to-r from-ark-800 via-sea-600 to-sea-400 bg-clip-text text-transparent">
+                {c.titleHighlight}
               </span>
-              <h3 className="mt-2.5 text-2xl font-extrabold text-white sm:text-3xl">
-                {ps.networkBoxTitle}
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                {ps.networkBoxSub}
-              </p>
-            </div>
+            </h1>
 
-            <Link
-              href="/network"
-              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-sea-500 px-6 py-3.5 text-xs font-extrabold text-ark-950 shadow-xl shadow-sea-500/25 transition-all hover:scale-105 hover:bg-sea-400 sm:text-sm"
-            >
-              <Globe2 className="h-4 w-4" />
-              <span>{ps.networkCta}</span>
-              <ArrowUpRight className="h-4 w-4" />
-            </Link>
-          </div>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+              {c.subtitle}
+            </p>
 
-          {/* Network Stats */}
-          <div className="mt-7 grid max-w-2xl grid-cols-3 gap-3">
-            {ps.networkStats.map(({ value, label }, idx) => {
-              const Icon = REACH_ICONS[idx] || Globe2;
-              return (
-                <div
-                  key={label}
-                  className="rounded-2xl border border-white/10 bg-white/5 px-3 py-3.5 text-center backdrop-blur"
-                >
-                  <Icon className="mx-auto h-4 w-4 text-sea-400" />
-                  <p className="mt-1.5 text-lg font-extrabold sm:text-xl">
-                    {value}
-                  </p>
-                  <p className="text-[11px] text-slate-400">{label}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Interactive Global Country Database Map */}
-          <WorldMap />
-
-          {/* Small Partner Highlight Strip inside Network Section with CTA to /network */}
-          <div className="mt-12 rounded-3xl border border-white/10 bg-ark-900/70 p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-sea-300">
-                {ps.networkHighlightLabel}
-              </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link
-                href="/network"
-                className="inline-flex items-center gap-1 text-xs font-bold text-sea-300 hover:text-white"
+                href="/concierge"
+                className="group inline-flex items-center gap-2 rounded-full bg-ark-950 px-7 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-ark-950/20 transition-all hover:-translate-y-0.5 hover:bg-sea-600"
               >
-                {ps.networkCta}
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <Sparkles className="h-4 w-4 text-sea-300" />
+                <span>{c.primaryCta}</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+
+              <Link
+                href="/account"
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-ark-900 shadow-xs transition-all hover:border-sea-400 hover:bg-sea-50"
+              >
+                <Users className="h-4 w-4 text-sea-600" />
+                <span>{c.secondaryCta}</span>
               </Link>
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              {highlightedNetworkPartners.map((partner) => {
-                const { avg } = getPartnerRating(partner);
-                return (
-                  <Link
-                    key={partner.id}
-                    href={`/network/${partner.slug}`}
-                    className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 transition-all hover:border-sea-400/50 hover:bg-white/[0.09]"
-                  >
-                    {partner.avatar ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={partner.avatar}
-                        alt={partner.name}
-                        className="h-11 w-11 shrink-0 rounded-xl border border-white/15 object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sea-500 to-ark-800 text-xs font-extrabold text-white">
-                        {getInitials(partner.name)}
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-sea-300">
-                          <BadgeCheck className="h-3 w-3" />
-                          {ntTypes[partner.type] || partner.type}
-                        </span>
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-300">
-                          <Star className="h-3 w-3 fill-amber-300" />
-                          {avg.toFixed(1)}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 truncate text-xs font-extrabold text-white group-hover:text-sea-200">
-                        {partner.name}
-                      </p>
-                      <p className="truncate text-[11px] text-slate-400">
-                        {getCountryFlag(partner.country)} {partner.city},{" "}
-                        {partner.country}
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
+            {/* Trust Stats */}
+            <div className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-slate-200/80 pt-6">
+              {c.stats.map((s) => (
+                <div key={s.label}>
+                  <p className="text-xl font-black text-ark-900 sm:text-2xl">
+                    {s.value}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+                    {s.label}
+                  </p>
+                </div>
+              ))}
             </div>
-          </div>
+          </motion.div>
+
+          {/* Right Feature Cards */}
+          <motion.div
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75, delay: 0.1, ease: EASE }}
+            className="grid gap-4 sm:grid-cols-2"
+          >
+            {c.highlights.map((item, idx) => {
+              const Icon = CONCIERGE_ICONS[idx] || BadgeCheck;
+              return (
+                <div
+                  key={item.title}
+                  className="group rounded-3xl border border-slate-200/90 bg-white/90 p-6 shadow-sm backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:border-sea-300 hover:shadow-xl hover:shadow-sea-900/10"
+                >
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ark-950 text-sea-300 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:bg-sea-600 group-hover:text-white">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <h2 className="mt-4 text-base font-extrabold text-ark-900">
+                    {item.title}
+                  </h2>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </motion.div>
         </div>
       </div>
     </section>
@@ -2165,267 +377,111 @@ function GlobalReach() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Smart FAQ + Instant AI/Concierge Triage                                    */
+/*  Section 2: ArkMed Network (Exclusively for Corporate & Medical Partners)  */
 /* -------------------------------------------------------------------------- */
 
-function SmartFAQ() {
-  const { t, lang } = useLang();
-  const faqData = getHomeSectionsT(lang).faq;
-  const [catIdx, setCatIdx] = useState(0);
-  const [openIdx, setOpenIdx] = useState(0);
-  const [promptIdx, setPromptIdx] = useState(0);
-  const [customQuery, setCustomQuery] = useState("");
-  const [customQuestion, setCustomQuestion] = useState(null);
-
-  const activeCategory = faqData.categories[catIdx] || faqData.categories[0];
-  const filtered =
-    catIdx === 0
-      ? faqData.items
-      : faqData.items.filter((f) => f.cat === activeCategory);
-
-  const onAsk = (e) => {
-    e.preventDefault();
-    const q = customQuery.trim();
-    if (!q) return;
-    setCustomQuestion(q);
-    setCustomQuery("");
-    submitSiteForm({
-      category: "faq_question",
-      source: "faq",
-      contactName: "Website Visitor",
-      roleOrTopic: activeCategory,
-      message: q,
-      metadata: { lang, category: activeCategory },
-    }).catch(() => {});
-  };
-
-  const activeTriage = customQuestion
-    ? { q: customQuestion, a: t.faq.customReplyText }
-    : t.faq.quickPrompts[promptIdx] || t.faq.quickPrompts[0];
+function NetworkHomeSection({ lang }) {
+  const n = getPlatformCopy(lang).home.network;
 
   return (
-    <section id="faq" className="relative overflow-hidden bg-slate-50 py-24 sm:py-28">
+    <section
+      id="network"
+      className="relative overflow-hidden bg-ark-950 py-24 text-white sm:py-28"
+    >
       <div
         aria-hidden
-        className="pointer-events-none absolute right-0 top-1/4 h-96 w-96 rounded-full bg-sea-200/40 blur-[120px]"
+        className="pointer-events-none absolute -left-32 top-0 h-96 w-96 rounded-full bg-sea-500/20 blur-[130px]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-sky-500/15 blur-[130px]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:46px_46px]"
       />
 
       <div className="relative mx-auto max-w-7xl px-6">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <Reveal>
-            <Eyebrow>{faqData.eyebrow}</Eyebrow>
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-ark-900 sm:text-5xl">
-              {faqData.title}{" "}
-              <span className="bg-gradient-to-r from-ark-800 to-sea-500 bg-clip-text text-transparent">
-                {faqData.titleHighlight}
+        <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-sea-400/30 bg-sea-400/15 px-4 py-1.5 text-xs font-bold text-sea-200">
+              <ShieldCheck className="h-3.5 w-3.5 text-sea-300" />
+              {n.badge}
+            </span>
+
+            <h2 className="mt-5 text-3xl font-black tracking-tight sm:text-5xl">
+              {n.title}{" "}
+              <span className="bg-gradient-to-r from-sea-300 via-sky-200 to-white bg-clip-text text-transparent">
+                {n.titleHighlight}
               </span>
             </h2>
-          </Reveal>
+            <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
+              {n.subtitle}
+            </p>
+          </div>
 
-          {/* Category filter pills */}
-          <Reveal delay={0.1}>
-            <div className="flex flex-wrap gap-1.5">
-              {faqData.categories.map((c, idx) => {
-                const active = catIdx === idx;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => {
-                      setCatIdx(idx);
-                      setOpenIdx(0);
-                    }}
-                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                      active
-                        ? "bg-ark-950 text-white shadow-sm"
-                        : "border border-slate-200 bg-white text-slate-600 hover:border-sea-300 hover:text-ark-900"
-                    }`}
-                  >
-                    {c}
-                  </button>
-                );
-              })}
-            </div>
-          </Reveal>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/network"
+              className="group inline-flex items-center gap-2 rounded-full bg-sea-500 px-7 py-3.5 text-sm font-extrabold text-ark-950 shadow-xl shadow-sea-500/25 transition-all hover:-translate-y-0.5 hover:bg-sea-400"
+            >
+              <span>{n.primaryCta}</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+            <Link
+              href="/partner"
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
+            >
+              <LogIn className="h-4 w-4 text-sea-300" />
+              <span>{n.secondaryCta}</span>
+            </Link>
+          </div>
         </div>
 
-        <div className="mt-12 grid gap-8 lg:grid-cols-[1fr_1.35fr] lg:items-start">
-          {/* Left: Instant AI / Concierge Triage Box */}
-          <Reveal className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-ark-950 via-ark-900 to-sea-950 p-7 text-white shadow-2xl shadow-ark-950/20 sm:p-8">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-sea-400/20 blur-3xl"
-            />
-
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <div className="flex items-center gap-3">
-                <span className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-sea-500/20 text-sea-300">
-                  <MessageCircle className="h-5 w-5" />
-                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-ark-950 bg-sea-400" />
-                </span>
-                <div>
-                  <p className="text-sm font-bold">{t.faq.triageTitle}</p>
-                  <p className="text-[11px] text-sea-300">
-                    {t.faq.triageSub}
-                  </p>
-                </div>
-              </div>
-              <span className="rounded-full bg-sea-400/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-sea-300">
-                {t.faq.liveBadge}
-              </span>
-            </div>
-
-            <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {t.faq.tapPrompt}
-            </p>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {t.faq.quickPrompts.map((p, idx) => {
-                const active = !customQuestion && promptIdx === idx;
-                return (
-                  <button
-                    key={p.q}
-                    type="button"
-                    onClick={() => {
-                      setCustomQuestion(null);
-                      setPromptIdx(idx);
-                    }}
-                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-left text-xs font-medium transition-all ${
-                      active
-                        ? "border-sea-400 bg-sea-400/20 text-white shadow-sm"
-                        : "border-white/10 bg-white/5 text-slate-300 hover:border-sea-400/40 hover:text-white"
-                    }`}
-                  >
-                    {p.q}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Active Answer Bubble */}
-            <AnimatePresence mode="wait">
+        {/* Partner Category Preview Cards -> Sub-Landing Pages */}
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {n.categories.map((cat, idx) => {
+            const Icon = NETWORK_CAT_ICONS[cat.id] || Stethoscope;
+            return (
               <motion.div
-                key={activeTriage.q}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.25, ease: EASE }}
-                className="mt-5 rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur"
+                key={cat.id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.5, delay: idx * 0.07, ease: EASE }}
               >
-                <p className="text-xs font-bold text-sea-300">
-                  “{activeTriage.q}”
-                </p>
-                <p className="mt-2 text-xs leading-relaxed text-slate-200 sm:text-sm">
-                  {activeTriage.a}
-                </p>
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Ask custom prompt */}
-            <form onSubmit={onAsk} className="mt-5 flex gap-2">
-              <input
-                type="text"
-                value={customQuery}
-                onChange={(e) => setCustomQuery(e.target.value)}
-                placeholder={t.faq.inputPlaceholder}
-                className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-xs text-white outline-none placeholder:text-slate-400 focus:border-sea-400"
-              />
-              <button
-                type="submit"
-                aria-label="Send question"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-sea-500 text-ark-950 transition-transform hover:scale-105 hover:bg-sea-400"
-              >
-                <Send className="h-3.5 w-3.5" />
-              </button>
-            </form>
-
-            <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-xs">
-              <span className="text-slate-400">{t.faq.needReview}</span>
-              <a
-                href="#contact"
-                className="inline-flex items-center gap-1 font-bold text-sea-300 hover:text-white"
-              >
-                {t.faq.connectCta}
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-            </div>
-          </Reveal>
-
-          {/* Right: Accordion */}
-          <div className="space-y-3">
-            <AnimatePresence initial={false}>
-              {filtered.map((item, idx) => {
-                const isOpen = openIdx === idx;
-                return (
-                  <motion.div
-                    key={item.q}
-                    layout
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.25, ease: EASE }}
-                    className={`overflow-hidden rounded-3xl border transition-colors ${
-                      isOpen
-                        ? "border-sea-400 bg-white shadow-lg shadow-sea-900/5"
-                        : "border-slate-200/90 bg-white/80 hover:border-sea-200"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => setOpenIdx(isOpen ? -1 : idx)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-5 text-left"
-                    >
-                      <div className="flex items-center gap-3.5">
-                        <span
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold transition-colors ${
-                            isOpen
-                              ? "bg-ark-950 text-sea-300"
-                              : "bg-slate-100 text-slate-500"
-                          }`}
-                        >
-                          0{idx + 1}
-                        </span>
-                        <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-sea-600">
-                            {item.cat}
-                          </span>
-                          <h3 className="text-sm font-bold text-ark-900 sm:text-base">
-                            {item.q}
-                          </h3>
-                        </div>
-                      </div>
-
-                      <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
-                          isOpen
-                            ? "rotate-45 border-ark-950 bg-ark-950 text-white"
-                            : "border-slate-200 text-slate-500"
-                        }`}
-                      >
-                        <Plus className="h-4 w-4" />
+                <Link
+                  href={cat.href}
+                  className="group flex h-full flex-col justify-between rounded-3xl border border-white/10 bg-white/[0.05] p-6 backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-sea-400/50 hover:bg-white/[0.09]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sea-500/20 text-sea-300 transition-transform duration-300 group-hover:scale-110">
+                        <Icon className="h-5 w-5" />
                       </span>
-                    </button>
+                      <span className="font-mono text-xs font-bold text-white/30">
+                        0{idx + 1}
+                      </span>
+                    </div>
+                    <p className="mt-4 text-[10px] font-extrabold uppercase tracking-wider text-sea-300">
+                      {cat.tag}
+                    </p>
+                    <h3 className="mt-1 text-lg font-extrabold text-white">
+                      {cat.title}
+                    </h3>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                      {cat.desc}
+                    </p>
+                  </div>
 
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.28, ease: EASE }}
-                          className="overflow-hidden"
-                        >
-                          <p className="border-t border-slate-100 px-6 pb-6 pt-4 text-sm leading-relaxed text-slate-600">
-                            {item.a}
-                          </p>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
-          </div>
+                  <span className="mt-5 inline-flex items-center gap-1.5 border-t border-white/10 pt-4 text-xs font-bold text-sea-300 transition-transform group-hover:translate-x-0.5">
+                    <span>{n.learnMore}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                </Link>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -2433,136 +489,123 @@ function SmartFAQ() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  CTA + Footer                                                               */
+/*  Section 3: Frequently Asked Questions (#faq)                              */
 /* -------------------------------------------------------------------------- */
 
-function CTA() {
-  const { t } = useLang();
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-
-  const onSubmit = (e) => {
-    e.preventDefault();
-    if (email) setSent(true);
-  };
+function FaqHomeSection({ lang }) {
+  const faq = getPlatformCopy(lang).home.faq;
+  const [openIdx, setOpenIdx] = useState(0);
 
   return (
-    <section id="contact" className="bg-white px-6 py-28">
-      <Reveal className="relative mx-auto max-w-5xl">
-        {/* Animated gradient border */}
-        <div className="relative overflow-hidden rounded-[2.25rem] p-px">
-          <motion.div
-            aria-hidden
-            animate={{ rotate: 360 }}
-            transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-            className="absolute left-1/2 top-1/2 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2 [background:conic-gradient(from_0deg,transparent_0_70%,#72a6a8_85%,transparent_100%)]"
-          />
-          <div className="relative overflow-hidden rounded-[calc(2.25rem-1px)] bg-ark-950 px-6 py-20 text-center sm:px-16">
-            {/* Aurora */}
-            <motion.div
-              aria-hidden
-              animate={{ x: [0, 50, -30, 0], y: [0, -20, 20, 0], scale: [1, 1.2, 1] }}
-              transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute -left-20 -top-24 h-80 w-80 rounded-full bg-sea-500/30 blur-[100px]"
-            />
-            <motion.div
-              aria-hidden
-              animate={{ x: [0, -60, 30, 0], y: [0, 30, -20, 0], scale: [1, 0.9, 1.15, 1] }}
-              transition={{ duration: 17, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-sea-400/25 blur-[100px]"
-            />
-            <div
-              aria-hidden
-              className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]"
-            />
-
-            <div className="relative">
-              <Eyebrow light>{t.cta.eyebrow}</Eyebrow>
-              <h2 className="mx-auto mt-5 max-w-3xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-                {t.cta.title}{" "}
-                <span className="bg-gradient-to-r from-sea-300 to-sea-200 bg-clip-text text-transparent">
-                  {t.cta.titleHighlight}
-                </span>
-              </h2>
-              <p className="mx-auto mt-5 max-w-md text-slate-400">
-                {t.cta.subtitle}
-              </p>
-
-              <form
-                onSubmit={onSubmit}
-                className="mx-auto mt-10 flex max-w-md flex-col gap-3 rounded-[1.75rem] border border-white/10 bg-white/5 p-2 backdrop-blur-xl focus-within:border-sea-400/60 sm:flex-row sm:rounded-full"
-              >
-                <label htmlFor="cta-email" className="sr-only">
-                  Email address
-                </label>
-                <input
-                  id="cta-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t.cta.placeholder}
-                  className="min-w-0 flex-1 bg-transparent px-5 py-3 text-sm text-white outline-none placeholder:text-slate-500"
-                />
-                <motion.button
-                  type="submit"
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-sea-500 px-6 py-3 text-sm font-semibold text-ark-950 shadow-lg shadow-sea-500/30 transition-colors hover:bg-sea-400"
-                >
-                  <span
-                    aria-hidden
-                    className="absolute inset-y-0 left-0 w-1/3 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/50 to-transparent transition-transform duration-700 group-hover:translate-x-[320%]"
-                  />
-                  <span className="relative">
-                    {sent ? t.cta.sent : t.cta.button}
-                  </span>
-                  {sent ? (
-                    <Check className="relative h-4 w-4" />
-                  ) : (
-                    <Send className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                  )}
-                </motion.button>
-              </form>
-
-              <p className="mt-5 flex items-center justify-center gap-2 text-xs text-slate-500">
-                <ShieldCheck className="h-3.5 w-3.5 text-sea-400" />
-                {t.cta.note}
-              </p>
-            </div>
-          </div>
+    <section
+      id="faq"
+      className="relative overflow-hidden bg-slate-50 py-24 sm:py-28"
+    >
+      <div className="mx-auto max-w-4xl px-6">
+        <div className="text-center">
+          <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-sea-700">
+            <span className="h-px w-6 bg-current" />
+            {faq.eyebrow}
+          </span>
+          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-ark-900 sm:text-5xl">
+            {faq.title}{" "}
+            <span className="bg-gradient-to-r from-ark-800 to-sea-500 bg-clip-text text-transparent">
+              {faq.titleHighlight}
+            </span>
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
+            {faq.subtitle}
+          </p>
         </div>
-      </Reveal>
+
+        <div className="mt-12 space-y-3">
+          {faq.items.map((item, idx) => {
+            const isOpen = openIdx === idx;
+            return (
+              <div
+                key={item.q}
+                className={`overflow-hidden rounded-3xl border bg-white transition-all duration-300 ${
+                  isOpen
+                    ? "border-sea-300 shadow-lg shadow-sea-900/5"
+                    : "border-slate-200/90 hover:border-sea-200"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenIdx(isOpen ? -1 : idx)}
+                  aria-expanded={isOpen}
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-5 text-start"
+                >
+                  <div className="min-w-0">
+                    <span className="inline-block rounded-full bg-sea-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-sea-700">
+                      {item.cat}
+                    </span>
+                    <h3 className="mt-1.5 text-sm font-extrabold text-ark-900 sm:text-base">
+                      {item.q}
+                    </h3>
+                  </div>
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
+                      isOpen
+                        ? "rotate-180 border-ark-950 bg-ark-950 text-white"
+                        : "border-slate-200 bg-slate-50 text-slate-500"
+                    }`}
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </span>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.25, ease: EASE }}
+                      className="overflow-hidden"
+                    >
+                      <p className="border-t border-slate-100 px-6 pb-6 pt-4 text-sm leading-relaxed text-slate-600">
+                        {item.a}
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </section>
   );
 }
 
-function Footer() {
-  const { t } = useLang();
+/* -------------------------------------------------------------------------- */
+/*  Footer                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function Footer({ lang }) {
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
+  const pc = getPlatformCopy(lang);
+  const nh = pc.networkHub;
+
   return (
     <footer className="relative overflow-hidden bg-ark-950 text-slate-400">
       <div
         aria-hidden
         className="absolute left-1/2 top-0 h-px w-2/3 -translate-x-1/2 bg-gradient-to-r from-transparent via-sea-400/60 to-transparent"
       />
-      <div
-        aria-hidden
-        className="absolute left-1/2 top-0 h-40 w-[600px] -translate-x-1/2 rounded-full bg-sea-500/10 blur-3xl"
-      />
 
-      <div className="relative mx-auto grid max-w-7xl gap-12 px-6 pb-10 pt-20 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-        <Reveal>
+      <div className="relative mx-auto grid max-w-7xl gap-12 px-6 pb-12 pt-16 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
+        <div>
           <Image
             src={logoFullLight}
-            alt="ArkMED Global Health and Travel"
+            alt="ArkMED Global Health"
             width={900}
             height={812}
-            className="h-36 w-auto"
+            className="h-28 w-auto"
           />
-          <p className="mt-4 max-w-xs text-sm">
-            {t.footer.tagline}
-          </p>
-          <ul className="mt-6 space-y-3 text-sm">
+          <p className="mt-4 max-w-xs text-sm">{t.footer.tagline}</p>
+          <ul className="mt-6 space-y-2.5 text-sm">
             {[
               [Mail, ARKMED_CONTACT.email],
               [Phone, ARKMED_CONTACT.phonePrimary],
@@ -2572,57 +615,80 @@ function Footer() {
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-sea-400">
                   <Icon className="h-4 w-4" />
                 </span>
-                {text}
+                <span>{text}</span>
               </li>
             ))}
           </ul>
-        </Reveal>
+        </div>
 
-        {t.footer.cols.map((c, i) => (
-          <Reveal key={c.title} delay={0.1 + i * 0.08}>
-            <nav aria-label={c.title}>
-              <h4 className="text-sm font-semibold text-white">{c.title}</h4>
-              <ul className="mt-5 space-y-3">
-                {c.links.map((l) => (
-                  <li key={l}>
-                    <a
-                      href="#"
-                      className="group inline-flex items-center gap-1 text-sm transition-colors hover:text-sea-300"
-                    >
-                      <span className="h-px w-0 bg-sea-400 transition-all duration-300 group-hover:w-3" />
-                      {l}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </Reveal>
-        ))}
-      </div>
+        <div>
+          <h4 className="text-sm font-bold text-white">{pc.nav.concierge}</h4>
+          <ul className="mt-4 space-y-2.5 text-sm">
+            <li>
+              <Link href="/concierge" className="transition-colors hover:text-sea-300">
+                {pc.nav.concierge}
+              </Link>
+            </li>
+            <li>
+              <Link href="/account" className="transition-colors hover:text-sea-300">
+                {pc.nav.clientAccount}
+              </Link>
+            </li>
+            <li>
+              <a href="#faq" className="transition-colors hover:text-sea-300">
+                {pc.nav.faq}
+              </a>
+            </li>
+          </ul>
+        </div>
 
-      {/* Giant outlined wordmark */}
-      <div
-        aria-hidden
-        className="pointer-events-none relative select-none overflow-hidden text-center text-[22vw] font-black leading-[0.8] tracking-tighter text-transparent [-webkit-text-stroke:1.5px_rgba(114,166,168,0.18)] [mask-image:linear-gradient(to_bottom,black_30%,transparent)] sm:text-[15vw]"
-      >
-        ARKMED
+        <div>
+          <h4 className="text-sm font-bold text-white">{pc.nav.network}</h4>
+          <ul className="mt-4 space-y-2.5 text-sm">
+            <li>
+              <Link href="/network" className="transition-colors hover:text-sea-300">
+                {pc.nav.network}
+              </Link>
+            </li>
+            <li>
+              <Link href="/network/doctors" className="transition-colors hover:text-sea-300">
+                {nh.categories.doctors.title}
+              </Link>
+            </li>
+            <li>
+              <Link href="/network/clinics" className="transition-colors hover:text-sea-300">
+                {nh.categories.clinics.title}
+              </Link>
+            </li>
+            <li>
+              <Link href="/network/hospitals" className="transition-colors hover:text-sea-300">
+                {nh.categories.hospitals.title}
+              </Link>
+            </li>
+            <li>
+              <Link href="/network/suppliers" className="transition-colors hover:text-sea-300">
+                {nh.categories.suppliers.title}
+              </Link>
+            </li>
+            <li>
+              <Link href="/partner" className="transition-colors hover:text-sea-300">
+                {pc.nav.partnerLogin}
+              </Link>
+            </li>
+          </ul>
+        </div>
       </div>
 
       <div className="relative border-t border-white/10 py-6">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 text-xs sm:flex-row">
           <p>{t.footer.rights}</p>
-          <div className="flex items-center gap-6">
-            <a href="#" className="transition-colors hover:text-sea-300">{t.footer.privacy}</a>
-            <a href="#" className="transition-colors hover:text-sea-300">{t.footer.terms}</a>
-            <motion.a
-              href="#"
-              aria-label="Back to top"
-              whileHover={{ y: -4, scale: 1.1 }}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-sea-300 transition-colors hover:border-sea-400/60"
-            >
-              <ArrowUp className="h-4 w-4" />
-            </motion.a>
-          </div>
+          <a
+            href="#"
+            aria-label="Back to top"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-sea-300 transition-colors hover:border-sea-400/60"
+          >
+            <ArrowUp className="h-4 w-4" />
+          </a>
         </div>
       </div>
     </footer>
@@ -2630,37 +696,19 @@ function Footer() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Page                                                                       */
+/*  Main Page (arkmed.az — Strictly 3 Sections: Concierge, Network, FAQ)      */
 /* -------------------------------------------------------------------------- */
 
-export default function Page() {
+export default function HomePage() {
   const [lang, setLang] = useAppLang();
 
-  const langValue = useMemo(
-    () => ({
-      lang,
-      setLang,
-      t: TRANSLATIONS[lang] || TRANSLATIONS.en,
-    }),
-    [lang, setLang]
-  );
-
   return (
-    <LangContext.Provider value={langValue}>
-      <main className="overflow-x-clip bg-white font-sans antialiased">
-        <Navbar />
-        <Hero />
-        <ServicesHubSection lang={lang} />
-        <Marquee />
-        <WhyChooseSection lang={lang} />
-        <HowItWorksSection lang={lang} />
-        <GlobalReach />
-        <DestinationsSection lang={lang} />
-        <ConciergeComingSoonSection lang={lang} />
-        <SmartFAQ />
-        <ContactUsSection lang={lang} />
-        <Footer />
-      </main>
-    </LangContext.Provider>
+    <main className="overflow-x-clip bg-white font-sans antialiased">
+      <Navbar lang={lang} setLang={setLang} />
+      <ConciergeHomeSection lang={lang} />
+      <NetworkHomeSection lang={lang} />
+      <FaqHomeSection lang={lang} />
+      <Footer lang={lang} />
+    </main>
   );
 }

@@ -567,7 +567,7 @@ export default function PartnerPortalPage() {
             <LanguageSwitcher lang={lang} setLang={setLang} dark />
 
             <Link
-              href={`/network/${partner.slug}`}
+              href={`/concierge/${partner.slug}`}
               className="inline-flex items-center gap-1.5 rounded-full border border-sea-400/40 bg-sea-500/15 px-3.5 py-1.5 text-xs font-bold text-sea-200 transition-colors hover:bg-sea-500/25"
             >
               <Globe2 className="h-3.5 w-3.5" />
@@ -639,7 +639,7 @@ export default function PartnerPortalPage() {
                   </span>
                   <span>·</span>
                   <span className="font-mono text-sea-300">
-                    /network/{partner.slug}
+                    /concierge/{partner.slug}
                   </span>
                 </div>
               </div>

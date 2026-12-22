@@ -455,7 +455,7 @@ export default function ArkMedSuperAdminConsole({
       TYPE_STYLES[p.type]?.label || p.type,
       p.name,
       p.title || "",
-      `arkmed.az/network/${p.slug}`,
+      `arkmed.az/concierge/${p.slug}`,
       p.specialty || "",
       (p.expertise || []).join("; "),
       Number(p.experienceYears || 0),
@@ -769,7 +769,7 @@ export default function ArkMedSuperAdminConsole({
           a.status,
           TYPE_STYLES[a.type]?.label || a.type,
           a.name,
-          `arkmed.az/network/${a.slug || slugifyHandle(a.name)}`,
+          `arkmed.az/concierge/${a.slug || slugifyHandle(a.name)}`,
           a.specialty || "",
           Number(a.experienceYears || 0),
           a.country || "",
@@ -951,7 +951,7 @@ export default function ArkMedSuperAdminConsole({
     const created = await approveApplication(id, options);
     if (created) {
       showToast(
-        `${created.name} approved! Live at /network/${created.slug}.`
+        `${created.name} approved! Live on ArkMed Concierge at /concierge/${created.slug}.`
       );
     }
   };
@@ -2609,11 +2609,11 @@ export default function ArkMedSuperAdminConsole({
                               · {p.specialty}
                             </p>
                             <Link
-                              href={`/network/${p.slug}`}
+                              href={`/concierge/${p.slug}`}
                               className="mt-1 inline-flex items-center gap-1 font-mono text-[10px] font-bold text-sea-600 hover:underline"
                             >
                               <Link2 className="h-3 w-3" />
-                              /network/{p.slug}
+                              /concierge/{p.slug}
                             </Link>
                           </div>
                         </div>
@@ -3117,10 +3117,10 @@ export default function ArkMedSuperAdminConsole({
                             <td className="py-3 pr-3">
                               <p className="font-bold text-ark-900">{p.name}</p>
                               <Link
-                                href={`/network/${p.slug}`}
+                                href={`/concierge/${p.slug}`}
                                 className="font-mono text-[10px] font-semibold text-sea-600 hover:underline"
                               >
-                                /network/{p.slug}
+                                /concierge/{p.slug}
                               </Link>
                             </td>
                             <td className="py-3 pr-3 font-medium text-slate-700">
@@ -3279,10 +3279,10 @@ export default function ArkMedSuperAdminConsole({
                             </p>
                             {acc.partnerSlug && (
                               <Link
-                                href={`/network/${acc.partnerSlug}`}
+                                href={`/concierge/${acc.partnerSlug}`}
                                 className="font-mono text-[10px] font-semibold text-sea-600 hover:underline"
                               >
-                                /network/{acc.partnerSlug}
+                                /concierge/{acc.partnerSlug}
                               </Link>
                             )}
                           </td>

@@ -97,7 +97,7 @@ function PartnerMiniCard({ partner, pt, ntTypes, onRemove, removeLabel }) {
             </span>
           </div>
           <Link
-            href={`/network/${partner.slug}`}
+            href={`/concierge/${partner.slug}`}
             className="mt-1 block truncate text-sm font-extrabold text-ark-900 hover:text-sea-600"
           >
             {partner.name}
@@ -110,7 +110,7 @@ function PartnerMiniCard({ partner, pt, ntTypes, onRemove, removeLabel }) {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
         <Link
-          href={`/network/${partner.slug}`}
+          href={`/concierge/${partner.slug}`}
           className="inline-flex items-center gap-1 rounded-full bg-ark-950 px-3.5 py-1.5 text-[11px] font-bold text-white hover:bg-sea-600"
         >
           {pt.common.openProfile}
@@ -118,7 +118,7 @@ function PartnerMiniCard({ partner, pt, ntTypes, onRemove, removeLabel }) {
         </Link>
         <div className="flex items-center gap-2">
           <Link
-            href={`/network/${partner.slug}#consult`}
+            href={`/concierge/${partner.slug}#consult`}
             className="rounded-full border border-sea-300 bg-sea-50 px-3 py-1.5 text-[11px] font-bold text-sea-800 hover:bg-sea-100"
           >
             {pt.account.consultBtn}
@@ -329,7 +329,7 @@ export default function CustomerAccountPage() {
       <div className="min-h-screen bg-ark-950 px-4 py-8 font-sans text-white antialiased sm:px-6">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link href="/network" className="inline-flex items-center gap-2">
+            <Link href="/concierge" className="inline-flex items-center gap-2">
               <Image
                 src={logoMarkLight}
                 alt="ArkMED"
@@ -347,7 +347,7 @@ export default function CustomerAccountPage() {
             <div className="flex items-center gap-2">
               <LanguageSwitcher lang={lang} setLang={setLang} dark />
               <Link
-                href="/network"
+                href="/concierge"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-white/10"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
@@ -593,7 +593,7 @@ export default function CustomerAccountPage() {
     <div className="min-h-screen bg-slate-50 font-sans antialiased">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ark-950 text-white shadow-lg">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <Link href="/network" className="flex items-center gap-2">
+          <Link href="/concierge" className="flex items-center gap-2">
             <Image
               src={logoMarkLight}
               alt="ArkMED"
@@ -615,7 +615,7 @@ export default function CustomerAccountPage() {
             <LanguageSwitcher lang={lang} setLang={setLang} dark />
 
             <Link
-              href="/network"
+              href="/concierge"
               className="inline-flex items-center gap-1.5 rounded-full border border-sea-400/40 bg-sea-500/15 px-3.5 py-1.5 text-xs font-bold text-sea-200 hover:bg-sea-500/25"
             >
               <Globe2 className="h-3.5 w-3.5" />
@@ -843,7 +843,7 @@ export default function CustomerAccountPage() {
                   {at.emptyFollowingSub}
                 </p>
                 <Link
-                  href="/network"
+                  href="/concierge"
                   className="mt-5 inline-flex items-center gap-2 rounded-full bg-ark-950 px-6 py-2.5 text-xs font-bold text-white hover:bg-sea-600"
                 >
                   {pt.common.exploreNetwork}
@@ -933,7 +933,7 @@ export default function CustomerAccountPage() {
                   {at.emptyConsultsSub}
                 </p>
                 <Link
-                  href="/network"
+                  href="/concierge"
                   className="mt-5 inline-flex items-center gap-2 rounded-full bg-ark-950 px-6 py-2.5 text-xs font-bold text-white hover:bg-sea-600"
                 >
                   {at.browseDoctors}
@@ -996,7 +996,7 @@ export default function CustomerAccountPage() {
                     {partner && (
                       <div className="mt-3 flex justify-end">
                         <Link
-                          href={`/network/${partner.slug}`}
+                          href={`/concierge/${partner.slug}`}
                           className="inline-flex items-center gap-1 text-xs font-bold text-sea-600 hover:underline"
                         >
                           {at.viewPartner} {partner.name}
