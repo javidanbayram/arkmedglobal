@@ -53,6 +53,10 @@ import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
 import { NETWORK_TRANSLATIONS } from "../networkTranslations";
 import { getPortalT } from "../../../lib/portalTranslations";
 import { getSupplyCompanyT } from "../../../lib/supplyCompanyConfig";
+import {
+  PROCUREMENT_CATEGORIES,
+  getHomeSectionsT,
+} from "../../../lib/homeSectionsData";
 import CustomerAuthModal from "../../../components/CustomerAuthModal";
 import LeaderboardModal from "../../../components/LeaderboardModal";
 import { ProfileQrBadge } from "../../../components/PartnerQrCode";
@@ -143,6 +147,8 @@ export default function PartnerProfileClient({ slug }) {
   const [consultEmail, setConsultEmail] = useState("");
   const [consultPhone, setConsultPhone] = useState("");
   const [consultMessage, setConsultMessage] = useState("");
+  const [rfqOrg, setRfqOrg] = useState("");
+  const [rfqCategory, setRfqCategory] = useState("");
   const [consultSentId, setConsultSentId] = useState(null);
 
   const [lightboxImg, setLightboxImg] = useState(null);
@@ -233,6 +239,16 @@ export default function PartnerProfileClient({ slug }) {
   const sp = partner.supplyProfile || {};
   const sc = getSupplyCompanyT(lang);
   const scp = sc.profile;
+  const pr = getHomeSectionsT(lang).procurement;
+  const rfqCategoryOptions = Array.from(
+    new Set([
+      ...(Array.isArray(sp.productCategories) ? sp.productCategories : []),
+      ...PROCUREMENT_CATEGORIES.map((c) => pr.categories[c.id]?.title).filter(
+        Boolean
+      ),
+    ])
+  );
+  const effectiveRfqCategory = rfqCategory || rfqCategoryOptions[0] || "";
   const socialLinksList = String(sp.socialLinks || "")
     .split(/[\n,]+/)
     .map((s) => s.trim())
@@ -372,12 +388,18 @@ export default function PartnerProfileClient({ slug }) {
     const finalEmail = (consultEmail || customer?.email || "").trim();
     const finalPhone = (consultPhone || customer?.phone || "").trim();
     if (!finalName || !finalEmail) return;
+    if (isSupply && (!rfqOrg.trim() || !consultMessage.trim())) return;
+
+    const finalMessage = isSupply
+      ? `[RFQ · ${pr.rfq.title}]\n${pr.rfq.orgLabel.replace(/\s*\*$/, "")}: ${rfqOrg.trim()}\n${pr.rfq.catLabel.replace(/\s*\*$/, "")}: ${effectiveRfqCategory}\n${pr.rfq.qtyLabel.replace(/\s*\*$/, "")}: ${consultMessage.trim()}`
+      : consultMessage;
+
     try {
       const inq = await submitConsultationInquiry(partner, {
         patientName: finalName,
         email: finalEmail,
         phone: finalPhone,
-        message: consultMessage,
+        message: finalMessage,
       });
       if (inq) {
         setConsultSentId(inq.id);
@@ -389,6 +411,7 @@ export default function PartnerProfileClient({ slug }) {
       setConsultEmail("");
       setConsultPhone("");
       setConsultMessage("");
+      setRfqOrg("");
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
         setAuthModalState({
@@ -783,10 +806,10 @@ export default function PartnerProfileClient({ slug }) {
                 </span>
                 <div>
                   <p className="text-xs font-extrabold">
-                    {isSupply ? scp.contactCompanyBtn : nt.profile.tabConsult}
+                    {isSupply ? pr.rfq.title : nt.profile.tabConsult}
                   </p>
                   <p className="text-[11px] text-sea-200">
-                    {isSupply ? scp.contactCompanySub : partner.consultationFee}
+                    {isSupply ? scp.contactCompanyBtn : partner.consultationFee}
                   </p>
                 </div>
               </div>
@@ -1502,7 +1525,7 @@ export default function PartnerProfileClient({ slug }) {
               </div>
             </div>
 
-            {/* Direct Consultation Form Card */}
+            {/* Direct Consultation / Supplier RFQ Form Card */}
             <div
               id="consult"
               className="scroll-mt-24 rounded-[2rem] border border-sea-200/80 bg-gradient-to-br from-ark-950 via-ark-900 to-sea-950 p-6 text-white shadow-xl shadow-ark-950/20"
@@ -1513,7 +1536,7 @@ export default function PartnerProfileClient({ slug }) {
                     <CheckCircle2 className="h-6 w-6" />
                   </span>
                   <h3 className="mt-4 text-lg font-extrabold">
-                    {nt.profile.consultSentTitle}
+                    {isSupply ? pr.rfq.sentTitle : nt.profile.consultSentTitle}
                   </h3>
                   <p className="mt-2 text-xs leading-relaxed text-slate-300">
                     <span className="font-mono font-bold text-sea-300">
@@ -1532,9 +1555,125 @@ export default function PartnerProfileClient({ slug }) {
                     onClick={() => setConsultSentId(null)}
                     className="mt-5 cursor-pointer rounded-full bg-white px-5 py-2 text-xs font-bold text-ark-950"
                   >
-                    {nt.profile.sendAnother}
+                    {isSupply ? pr.tabRfq : nt.profile.sendAnother}
                   </button>
                 </div>
+              ) : isSupply ? (
+                <form onSubmit={handleConsultSubmit} className="space-y-3.5">
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-400/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-200">
+                        <Package className="h-3 w-3 text-sea-300" />
+                        {pr.tabRfq}
+                      </span>
+                      <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-200">
+                        +{POINT_RULES.consult.points} {pt.common.pts}{" "}
+                        {pt.toasts.consultRewardBadge}
+                      </span>
+                    </div>
+                    <h3 className="mt-2.5 text-lg font-extrabold">
+                      {pr.rfq.title}
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-300">
+                      {pr.rfq.sub}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-sea-200">
+                      {pr.rfq.orgLabel}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={rfqOrg}
+                      onChange={(e) => setRfqOrg(e.target.value)}
+                      placeholder={pr.rfq.orgLabel.replace(/\s*\*$/, "")}
+                      className="mt-1 w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-sea-200">
+                      {pr.rfq.contactLabel}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={consultName !== "" ? consultName : customer?.name || ""}
+                      onChange={(e) => setConsultName(e.target.value)}
+                      placeholder={pr.rfq.contactLabel.replace(/\s*\*$/, "")}
+                      className="mt-1 w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-sea-200">
+                      {pr.rfq.catLabel}
+                    </label>
+                    <select
+                      value={effectiveRfqCategory}
+                      onChange={(e) => setRfqCategory(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-white/15 bg-ark-900 px-3.5 py-2.5 text-xs font-semibold text-white outline-none focus:border-sea-400"
+                    >
+                      {rfqCategoryOptions.map((catLabel) => (
+                        <option key={catLabel} value={catLabel}>
+                          {catLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-sea-200">
+                      {pr.rfq.emailLabel}
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={consultEmail !== "" ? consultEmail : customer?.email || ""}
+                      onChange={(e) => setConsultEmail(e.target.value)}
+                      placeholder={pr.rfq.emailLabel.replace(/\s*\*$/, "")}
+                      className="mt-1 w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-sea-200">
+                      {pr.rfq.phoneLabel}
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={consultPhone !== "" ? consultPhone : customer?.phone || ""}
+                      onChange={(e) => setConsultPhone(e.target.value)}
+                      placeholder="+994 50 000 00 00"
+                      className="mt-1 w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-sea-200">
+                      {pr.rfq.qtyLabel}
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={consultMessage}
+                      onChange={(e) => setConsultMessage(e.target.value)}
+                      placeholder={pr.rfq.qtyPh}
+                      className="mt-1 w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-sea-500 px-5 py-3 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-colors hover:bg-sea-400"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    {pr.rfq.submit}
+                  </button>
+                </form>
               ) : (
                 <form onSubmit={handleConsultSubmit} className="space-y-3.5">
                   <div>
@@ -1549,12 +1688,10 @@ export default function PartnerProfileClient({ slug }) {
                     </span>
                   </div>
                     <h3 className="mt-2.5 text-lg font-extrabold">
-                      {isSupply
-                        ? `${scp.inquiryHeading} ${partner.name}`
-                        : `${nt.profile.requestConsultWith} ${partner.name}`}
+                      {nt.profile.requestConsultWith} {partner.name}
                     </h3>
                     <p className="mt-1 text-xs text-slate-300">
-                      {isSupply ? scp.inquirySub : nt.profile.consultSub}
+                      {nt.profile.consultSub}
                     </p>
                   </div>
 
@@ -1586,11 +1723,7 @@ export default function PartnerProfileClient({ slug }) {
                     required
                     value={consultMessage}
                     onChange={(e) => setConsultMessage(e.target.value)}
-                    placeholder={
-                      isSupply
-                        ? scp.inquiryPlaceholder
-                        : nt.profile.inquiryPlaceholder
-                    }
+                    placeholder={nt.profile.inquiryPlaceholder}
                     className="w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
                   />
 
@@ -1599,7 +1732,7 @@ export default function PartnerProfileClient({ slug }) {
                     className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-sea-500 px-5 py-3 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-colors hover:bg-sea-400"
                   >
                     <Send className="h-3.5 w-3.5" />
-                    {isSupply ? scp.inquirySubmit : nt.profile.submitConsult}
+                    {nt.profile.submitConsult}
                   </button>
                 </form>
               )}

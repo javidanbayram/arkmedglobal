@@ -22,12 +22,10 @@ import {
 } from "../lib/homeSectionsData";
 import {
   ConciergeComingSoonSection,
-  ConsultingMarketingSection,
   ContactUsSection,
   DestinationsSection,
   HowItWorksSection,
-  MedicalTourismSection,
-  ProcurementSection,
+  ServicesHubSection,
   WhyChooseSection,
 } from "../components/HomeSections";
 import {
@@ -201,8 +199,6 @@ function Navbar() {
         "partners",
         "destinations",
         "concierge",
-        "consulting",
-        "procurement",
         "faq",
         "contact",
       ];
@@ -378,7 +374,7 @@ function Navbar() {
                       {navServices.map((s, idx) => {
                         const Icon = SERVICE_ICONS[idx] || Plane;
                         return (
-                          <a
+                          <Link
                             key={s.title}
                             href={s.href}
                             onClick={() => setServicesOpen(false)}
@@ -400,7 +396,7 @@ function Navbar() {
                                 {s.desc}
                               </p>
                             </div>
-                          </a>
+                          </Link>
                         );
                       })}
                     </div>
@@ -553,7 +549,7 @@ function Navbar() {
                   {navServices.map((s, idx) => {
                     const Icon = SERVICE_ICONS[idx] || Plane;
                     return (
-                      <a
+                      <Link
                         key={s.title}
                         href={s.href}
                         onClick={() => setOpen(false)}
@@ -570,7 +566,7 @@ function Navbar() {
                             {s.tag}
                           </p>
                         </div>
-                      </a>
+                      </Link>
                     );
                   })}
                 </div>
@@ -2654,15 +2650,13 @@ export default function Page() {
       <main className="overflow-x-clip bg-white font-sans antialiased">
         <Navbar />
         <Hero />
-        <MedicalTourismSection lang={lang} />
+        <ServicesHubSection lang={lang} />
         <Marquee />
         <WhyChooseSection lang={lang} />
         <HowItWorksSection lang={lang} />
         <GlobalReach />
         <DestinationsSection lang={lang} />
         <ConciergeComingSoonSection lang={lang} />
-        <ConsultingMarketingSection lang={lang} />
-        <ProcurementSection lang={lang} />
         <SmartFAQ />
         <ContactUsSection lang={lang} />
         <Footer />

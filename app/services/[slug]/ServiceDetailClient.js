@@ -262,7 +262,7 @@ export default function ServiceDetailClient({ slug }) {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
-              href="/#medical-tourism"
+              href="/medical-tourism"
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50"
             >
               <ArrowLeft className="h-3.5 w-3.5 text-sea-600" />

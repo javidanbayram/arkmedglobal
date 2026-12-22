@@ -128,7 +128,452 @@ function SectionEyebrow({ children, light = false }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  2. MEDICAL TOURISM (11 Services in Exact Order -> /services/<slug>)       */
+/*  2A. HOMEPAGE 4-CATEGORY CTA HUB (Opens 4 Dedicated Pages)                 */
+/* -------------------------------------------------------------------------- */
+
+const SERVICES_HUB_T = {
+  en: {
+    eyebrow: "ArkMED Core Pillars",
+    title: "Four Dedicated",
+    titleHighlight: "Healthcare Divisions.",
+    subtitle:
+      "Select a division to open its dedicated page with full service details, partner pathways, and tailored coordination.",
+    cards: [
+      {
+        id: "medical-tourism",
+        num: "01",
+        tag: "11 Clinical Specialties",
+        title: "Medical Tourism",
+        desc: "End-to-end international patient coordination across 11 specialties — IVF, Dentistry, Hair Transplant, Naftalan Oil Therapy, Diagnostics & more.",
+        highlights: ["11 Specialties", "Azerbaijan & Global Hubs", "Full Travel Care"],
+        cta: "Explore Medical Tourism",
+        href: "/medical-tourism",
+        icon: "Plane",
+        theme: "from-ark-950 via-ark-900 to-sea-950 text-white border-ark-800",
+        dark: true,
+        badgeCls: "bg-sea-400/20 text-sea-200 border-sea-400/30",
+        btnCls: "bg-sea-500 text-ark-950 hover:bg-sea-400 shadow-sea-500/25",
+      },
+      {
+        id: "medical-consulting",
+        num: "02",
+        tag: "B2B Advisory",
+        title: "Medical Consulting",
+        desc: "Hospital & clinic management advisory, International Patient Department (IPD) design, global partnerships, and JCI / ISO accreditation readiness.",
+        highlights: ["Hospital Operations", "IPD Architecture", "JCI / ISO Readiness"],
+        cta: "Open Medical Consulting",
+        href: "/medical-consulting",
+        icon: "BarChart3",
+        theme: "from-white via-slate-50 to-sky-50/70 text-ark-900 border-slate-200/90",
+        dark: false,
+        badgeCls: "bg-sky-100 text-sky-800 border-sky-200",
+        btnCls: "bg-ark-950 text-white hover:bg-sea-600 shadow-ark-950/15",
+      },
+      {
+        id: "healthcare-marketing",
+        num: "03",
+        tag: "Growth & SMM",
+        title: "Healthcare Marketing",
+        desc: "Compliant medical brand positioning, healthcare SMM studios, multilingual patient acquisition funnels, and physician reputation management.",
+        highlights: ["Healthcare SMM", "Multilingual Funnels", "Doctor Branding"],
+        cta: "Open Healthcare Marketing",
+        href: "/healthcare-marketing",
+        icon: "Megaphone",
+        theme: "from-white via-sea-50/40 to-emerald-50/50 text-ark-900 border-sea-200/80",
+        dark: false,
+        badgeCls: "bg-sea-100 text-sea-800 border-sea-200",
+        btnCls: "bg-ark-950 text-white hover:bg-sea-600 shadow-ark-950/15",
+      },
+      {
+        id: "medical-procurement",
+        num: "04",
+        tag: "9 Equipment Categories",
+        title: "Medical Procurement",
+        desc: "Certified medical equipment, diagnostic imaging, laboratory systems, consumables, and direct RFQ access via verified ArkMed Network suppliers.",
+        highlights: ["CE & ISO 13485", "9 Product Lines", "ArkMed Network RFQs"],
+        cta: "Explore Medical Procurement",
+        href: "/medical-procurement",
+        icon: "Package",
+        theme: "from-indigo-950 via-ark-950 to-slate-900 text-white border-indigo-900/70",
+        dark: true,
+        badgeCls: "bg-indigo-400/20 text-indigo-200 border-indigo-300/30",
+        btnCls: "bg-white text-ark-950 hover:bg-sea-300 shadow-black/20",
+      },
+    ],
+  },
+  az: {
+    eyebrow: "ArkMED Əsas İstiqamətlər",
+    title: "Dörd İxtisaslaşmış",
+    titleHighlight: "Səhiyyə Bölməsi.",
+    subtitle:
+      "Tam xidmət kataloqu, prosedurlar və fərdi əməkdaşlıq imkanları üçün istənilən istiqamətin öz səhifəsinə keçid edin.",
+    cards: [
+      {
+        id: "medical-tourism",
+        num: "01",
+        tag: "11 Tibbi Sahə",
+        title: "Tibbi Turizm",
+        desc: "IVF, Stomatologiya, Saç Əkimi, Naftalan Neft Müalicəsi, Diaqnostika və daha çox — 11 istiqamət üzrə başdan-sona pasiyent koordinasiyası.",
+        highlights: ["11 Xidmət", "Azərbaycan və Dünya", "Tam Səyahət Dəstəyi"],
+        cta: "Tibbi Turizm Səhifəsinə Keç",
+        href: "/medical-tourism",
+        icon: "Plane",
+        theme: "from-ark-950 via-ark-900 to-sea-950 text-white border-ark-800",
+        dark: true,
+        badgeCls: "bg-sea-400/20 text-sea-200 border-sea-400/30",
+        btnCls: "bg-sea-500 text-ark-950 hover:bg-sea-400 shadow-sea-500/25",
+      },
+      {
+        id: "medical-consulting",
+        num: "02",
+        tag: "B2B Məsləhət",
+        title: "Tibbi Konsaltinq",
+        desc: "Klinika və xəstəxanalar üçün idarəetmə konsaltinqi, beynəlxalq pasiyent şöbəsinin (IPD) qurulması və JCI / ISO akkreditasiyasına hazırlıq.",
+        highlights: ["Klinika İdarəetməsi", "IPD Qurulması", "JCI / ISO Hazırlıq"],
+        cta: "Tibbi Konsaltinq Səhifəsinə Keç",
+        href: "/medical-consulting",
+        icon: "BarChart3",
+        theme: "from-white via-slate-50 to-sky-50/70 text-ark-900 border-slate-200/90",
+        dark: false,
+        badgeCls: "bg-sky-100 text-sky-800 border-sky-200",
+        btnCls: "bg-ark-950 text-white hover:bg-sea-600 shadow-ark-950/15",
+      },
+      {
+        id: "healthcare-marketing",
+        num: "03",
+        tag: "İnkişaf və SMM",
+        title: "Səhiyyə Marketinqi",
+        desc: "Tibbi brend strategiyası, səhiyyə SMM, çoxdilli rəqəmsal reklam kampaniyaları və həkim şəxsi brendinqi ilə beynəlxalq pasiyent cəlbi.",
+        highlights: ["Səhiyyə SMM", "Çoxdilli Reklam", "Həkim Brendinqi"],
+        cta: "Səhiyyə Marketinqi Səhifəsinə Keç",
+        href: "/healthcare-marketing",
+        icon: "Megaphone",
+        theme: "from-white via-sea-50/40 to-emerald-50/50 text-ark-900 border-sea-200/80",
+        dark: false,
+        badgeCls: "bg-sea-100 text-sea-800 border-sea-200",
+        btnCls: "bg-ark-950 text-white hover:bg-sea-600 shadow-ark-950/15",
+      },
+      {
+        id: "medical-procurement",
+        num: "04",
+        tag: "9 Təchizat Kateqoriyası",
+        title: "Tibbi Təchizat",
+        desc: "Sertifikatlı tibbi avadanlıq, diaqnostika, laboratoriya sistemləri, sərf materialları və ArkMed Network təchizatçılarından birbaşa qiymət sorğusu.",
+        highlights: ["CE və ISO 13485", "9 Kataloq Sahəsi", "ArkMed Network RFQ"],
+        cta: "Tibbi Təchizat Səhifəsinə Keç",
+        href: "/medical-procurement",
+        icon: "Package",
+        theme: "from-indigo-950 via-ark-950 to-slate-900 text-white border-indigo-900/70",
+        dark: true,
+        badgeCls: "bg-indigo-400/20 text-indigo-200 border-indigo-300/30",
+        btnCls: "bg-white text-ark-950 hover:bg-sea-300 shadow-black/20",
+      },
+    ],
+  },
+  ru: {
+    eyebrow: "Ключевые направления ArkMED",
+    title: "Четыре профильных",
+    titleHighlight: "направления медицины.",
+    subtitle:
+      "Выберите нужное направление, чтобы перейти на отдельную страницу с полным перечнем услуг и партнёрскими решениями.",
+    cards: [
+      {
+        id: "medical-tourism",
+        num: "01",
+        tag: "11 специальностей",
+        title: "Медицинский туризм",
+        desc: "Полное сопровождение пациентов по 11 направлениям — ЭКО, стоматология, пересадка волос, нафталанотерапия, диагностика и другое.",
+        highlights: ["11 направлений", "Азербайджан и мир", "Полный консьерж"],
+        cta: "Открыть Медтуризм",
+        href: "/medical-tourism",
+        icon: "Plane",
+        theme: "from-ark-950 via-ark-900 to-sea-950 text-white border-ark-800",
+        dark: true,
+        badgeCls: "bg-sea-400/20 text-sea-200 border-sea-400/30",
+        btnCls: "bg-sea-500 text-ark-950 hover:bg-sea-400 shadow-sea-500/25",
+      },
+      {
+        id: "medical-consulting",
+        num: "02",
+        tag: "B2B Консалтинг",
+        title: "Медицинский консалтинг",
+        desc: "Операционное управление клиниками, создание международных отделов (IPD), глобальные партнёрства и подготовка к аккредитации JCI / ISO.",
+        highlights: ["Управление клиниками", "Отдел IPD", "Аккредитация JCI/ISO"],
+        cta: "Открыть Медконсалтинг",
+        href: "/medical-consulting",
+        icon: "BarChart3",
+        theme: "from-white via-slate-50 to-sky-50/70 text-ark-900 border-slate-200/90",
+        dark: false,
+        badgeCls: "bg-sky-100 text-sky-800 border-sky-200",
+        btnCls: "bg-ark-950 text-white hover:bg-sea-600 shadow-ark-950/15",
+      },
+      {
+        id: "healthcare-marketing",
+        num: "03",
+        tag: "Рост и SMM",
+        title: "Медицинский маркетинг",
+        desc: "Бренд-стратегия клиник, медицинский SMM, мультиязычные воронки привлечения иностранных пациентов и личный бренд врачей.",
+        highlights: ["Медицинский SMM", "Международный трафик", "Бренд врача"],
+        cta: "Открыть Медмаркетинг",
+        href: "/healthcare-marketing",
+        icon: "Megaphone",
+        theme: "from-white via-sea-50/40 to-emerald-50/50 text-ark-900 border-sea-200/80",
+        dark: false,
+        badgeCls: "bg-sea-100 text-sea-800 border-sea-200",
+        btnCls: "bg-ark-950 text-white hover:bg-sea-600 shadow-ark-950/15",
+      },
+      {
+        id: "medical-procurement",
+        num: "04",
+        tag: "9 категорий каталога",
+        title: "Медицинские закупки",
+        desc: "Сертифицированное медоборудование, диагностика, лаборатории, расходные материалы и прямые запросы цен (RFQ) у поставщиков в ArkMed Network.",
+        highlights: ["CE и ISO 13485", "9 категорий", "RFQ в ArkMed Network"],
+        cta: "Открыть Медзакупки",
+        href: "/medical-procurement",
+        icon: "Package",
+        theme: "from-indigo-950 via-ark-950 to-slate-900 text-white border-indigo-900/70",
+        dark: true,
+        badgeCls: "bg-indigo-400/20 text-indigo-200 border-indigo-300/30",
+        btnCls: "bg-white text-ark-950 hover:bg-sea-300 shadow-black/20",
+      },
+    ],
+  },
+  ar: {
+    eyebrow: "القطاعات الأساسية في ArkMED",
+    title: "أربعة أقسام متخصصة",
+    titleHighlight: "للرعاية الصحية.",
+    subtitle:
+      "اختر أي قسم لفتح صفحته المخصصة واستكشاف كامل الخدمات والشراكات وخيارات التنسيق.",
+    cards: [
+      {
+        id: "medical-tourism",
+        num: "01",
+        tag: "11 تخصصاً طبياً",
+        title: "السياحة العلاجية",
+        desc: "تنسيق علاجي متكامل للمرضى الدوليين عبر 11 تخصصاً طبياً — الخصوبة، طب الأسنان، زراعة الشعر، علاج نفطلان، الفحوصات الشاملة والمزيد.",
+        highlights: ["11 تخصصاً", "أذربيجان والعالم", "تنسيق السفر والإقامة"],
+        cta: "افتح صفحة السياحة العلاجية",
+        href: "/medical-tourism",
+        icon: "Plane",
+        theme: "from-ark-950 via-ark-900 to-sea-950 text-white border-ark-800",
+        dark: true,
+        badgeCls: "bg-sea-400/20 text-sea-200 border-sea-400/30",
+        btnCls: "bg-sea-500 text-ark-950 hover:bg-sea-400 shadow-sea-500/25",
+      },
+      {
+        id: "medical-consulting",
+        num: "02",
+        tag: "استشارات B2B",
+        title: "الاستشارات الطبية",
+        desc: "استشارات الإدارة والتشغيل للمستشفيات والعيادات، تأسيس أقسام المرضى الدوليين، والشراكات العالمية وتأهيل الاعتماد الدولي JCI / ISO.",
+        highlights: ["إدارة المستشفيات", "قسم المرضى الدوليين", "اعتماد JCI / ISO"],
+        cta: "افتح صفحة الاستشارات الطبية",
+        href: "/medical-consulting",
+        icon: "BarChart3",
+        theme: "from-white via-slate-50 to-sky-50/70 text-ark-900 border-slate-200/90",
+        dark: false,
+        badgeCls: "bg-sky-100 text-sky-800 border-sky-200",
+        btnCls: "bg-ark-950 text-white hover:bg-sea-600 shadow-ark-950/15",
+      },
+      {
+        id: "healthcare-marketing",
+        num: "03",
+        tag: "النمو والتسويق",
+        title: "التسويق الصحي",
+        desc: "بناء العلامة الطبية، إدارة السوشيال ميديا الصحية، حملات استقطاب المرضى الدوليين بلغات متعددة، وبناء السمعة الرقمية للأطباء.",
+        highlights: ["سوشيال ميديا صحية", "حملات متعددة اللغات", "هوية الأطباء"],
+        cta: "افتح صفحة التسويق الصحي",
+        href: "/healthcare-marketing",
+        icon: "Megaphone",
+        theme: "from-white via-sea-50/40 to-emerald-50/50 text-ark-900 border-sea-200/80",
+        dark: false,
+        badgeCls: "bg-sea-100 text-sea-800 border-sea-200",
+        btnCls: "bg-ark-950 text-white hover:bg-sea-600 shadow-ark-950/15",
+      },
+      {
+        id: "medical-procurement",
+        num: "04",
+        tag: "9 فئات توريد",
+        title: "التوريد الطبي",
+        desc: "أجهزة ومعدات ومستهلكات طبية ومخبرية معتمدة مع وصول مباشر إلى الموردين الموثقين وطلب عروض الأسعار (RFQ) عبر ArkMed Network.",
+        highlights: ["CE و ISO 13485", "9 فئات منتجات", "عروض أسعار عبر الشبكة"],
+        cta: "افتح صفحة التوريد الطبي",
+        href: "/medical-procurement",
+        icon: "Package",
+        theme: "from-indigo-950 via-ark-950 to-slate-900 text-white border-indigo-900/70",
+        dark: true,
+        badgeCls: "bg-indigo-400/20 text-indigo-200 border-indigo-300/30",
+        btnCls: "bg-white text-ark-950 hover:bg-sea-300 shadow-black/20",
+      },
+    ],
+  },
+};
+
+const HUB_ICONS = { Plane, BarChart3, Megaphone, Package };
+
+export function ServicesHubSection({ lang = "en" }) {
+  const hub = SERVICES_HUB_T[lang] || SERVICES_HUB_T.en;
+
+  return (
+    <section
+      id="medical-tourism"
+      className="relative overflow-hidden bg-slate-50 py-24 sm:py-28"
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_80%)]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-32 top-10 h-96 w-96 rounded-full bg-sea-200/45 blur-[120px]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -left-32 bottom-10 h-96 w-96 rounded-full bg-indigo-200/35 blur-[120px]"
+      />
+
+      <div className="relative mx-auto max-w-7xl px-6">
+        <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={viewport}
+            transition={{ duration: 0.7, ease: EASE }}
+          >
+            <SectionEyebrow>{hub.eyebrow}</SectionEyebrow>
+            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-ark-900 sm:text-5xl">
+              {hub.title}{" "}
+              <span className="bg-gradient-to-r from-ark-800 to-sea-500 bg-clip-text text-transparent">
+                {hub.titleHighlight}
+              </span>
+            </h2>
+          </motion.div>
+          <p className="max-w-md text-sm leading-relaxed text-slate-600">
+            {hub.subtitle}
+          </p>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          {hub.cards.map((card, idx) => {
+            const Icon = HUB_ICONS[card.icon] || Plane;
+            return (
+              <motion.article
+                key={card.id}
+                initial={{ opacity: 0, y: 28 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={viewport}
+                transition={{ duration: 0.6, delay: idx * 0.08, ease: EASE }}
+                className={`group relative flex flex-col justify-between overflow-hidden rounded-[2.25rem] border bg-gradient-to-br p-7 shadow-lg transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl sm:p-9 ${card.theme}`}
+              >
+                {/* Ambient pattern & glow */}
+                <div
+                  aria-hidden
+                  className={`pointer-events-none absolute inset-0 ${
+                    card.dark
+                      ? "opacity-[0.07] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:38px_38px]"
+                      : "opacity-[0.35] [background-image:radial-gradient(#94a3b8_0.75px,transparent_0.75px)] [background-size:20px_20px]"
+                  }`}
+                />
+                <div
+                  aria-hidden
+                  className={`pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full blur-3xl transition-opacity duration-500 ${
+                    card.dark
+                      ? "bg-sea-400/20 opacity-70 group-hover:opacity-100"
+                      : "bg-sea-200/60 opacity-50 group-hover:opacity-90"
+                  }`}
+                />
+
+                <div className="relative">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`flex h-13 w-13 items-center justify-center rounded-2xl shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${
+                          card.dark
+                            ? "bg-white/10 text-sea-300 ring-1 ring-white/15"
+                            : "bg-ark-950 text-sea-300"
+                        }`}
+                      >
+                        <Icon className="h-6 w-6" />
+                      </span>
+                      <span
+                        className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider ${card.badgeCls}`}
+                      >
+                        {card.tag}
+                      </span>
+                    </div>
+                    <span
+                      className={`font-mono text-2xl font-black tracking-tighter ${
+                        card.dark ? "text-white/20" : "text-slate-300"
+                      }`}
+                    >
+                      {card.num}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-6 text-2xl font-black tracking-tight sm:text-3xl">
+                    {card.title}
+                  </h3>
+                  <p
+                    className={`mt-3 text-sm leading-relaxed ${
+                      card.dark ? "text-slate-300" : "text-slate-600"
+                    }`}
+                  >
+                    {card.desc}
+                  </p>
+
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {card.highlights.map((h) => (
+                      <span
+                        key={h}
+                        className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                          card.dark
+                            ? "border border-white/10 bg-white/[0.06] text-slate-200"
+                            : "border border-slate-200 bg-white/90 text-ark-900"
+                        }`}
+                      >
+                        {h}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div
+                  className={`relative mt-8 flex items-center justify-between border-t pt-6 ${
+                    card.dark ? "border-white/10" : "border-slate-200/80"
+                  }`}
+                >
+                  <Link
+                    href={card.href}
+                    className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-extrabold shadow-lg transition-all duration-300 group-hover:gap-3 sm:text-sm ${card.btnCls}`}
+                  >
+                    <span>{card.cta}</span>
+                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  </Link>
+
+                  <Link
+                    href={card.href}
+                    aria-label={card.title}
+                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all duration-300 group-hover:rotate-45 ${
+                      card.dark
+                        ? "border-white/15 bg-white/10 text-sea-300 hover:bg-white/20"
+                        : "border-slate-200 bg-white text-ark-900 hover:border-sea-400"
+                    }`}
+                  >
+                    <ArrowUpRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </motion.article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  2B. MEDICAL TOURISM (11 Services in Exact Order -> /services/<slug>)      */
 /* -------------------------------------------------------------------------- */
 
 export function MedicalTourismSection({ lang = "en" }) {
@@ -603,10 +1048,12 @@ export function ConciergeComingSoonSection({ lang = "en" }) {
 /*  7. MEDICAL CONSULTING & HEALTHCARE MARKETING                              */
 /* -------------------------------------------------------------------------- */
 
-export function ConsultingMarketingSection({ lang = "en" }) {
+export function ConsultingMarketingSection({ lang = "en", mode = "both" }) {
   const cm = getHomeSectionsT(lang).consultingMarketing;
   const f = cm.form;
-  const [track, setTrack] = useState("consulting");
+  const initialTrack =
+    mode === "marketing" ? "marketing" : mode === "consulting" ? "consulting" : "consulting";
+  const [track, setTrack] = useState(initialTrack);
   const [org, setOrg] = useState("");
   const [contact, setContact] = useState("");
   const [email, setEmail] = useState("");
@@ -615,6 +1062,23 @@ export function ConsultingMarketingSection({ lang = "en" }) {
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState("");
   const [refId, setRefId] = useState(null);
+
+  const showConsulting = mode === "both" || mode === "consulting";
+  const showMarketing = mode === "both" || mode === "marketing";
+  const headerTitle =
+    mode === "consulting"
+      ? cm.consulting.title
+      : mode === "marketing"
+      ? cm.marketing.title
+      : cm.title;
+  const headerHighlight =
+    mode === "both" ? cm.titleHighlight : "";
+  const headerSubtitle =
+    mode === "consulting"
+      ? cm.consulting.desc
+      : mode === "marketing"
+      ? cm.marketing.desc
+      : cm.subtitle;
 
   const selectTrackAndScroll = (nextTrack) => {
     setTrack(nextTrack);
@@ -674,18 +1138,21 @@ export function ConsultingMarketingSection({ lang = "en" }) {
         <div className="mx-auto max-w-2xl text-center">
           <SectionEyebrow>{cm.eyebrow}</SectionEyebrow>
           <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-ark-900 sm:text-5xl">
-            {cm.title}{" "}
-            <span className="bg-gradient-to-r from-ark-800 to-sea-500 bg-clip-text text-transparent">
-              {cm.titleHighlight}
-            </span>
+            {headerTitle}{" "}
+            {headerHighlight && (
+              <span className="bg-gradient-to-r from-ark-800 to-sea-500 bg-clip-text text-transparent">
+                {headerHighlight}
+              </span>
+            )}
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
-            {cm.subtitle}
+            {headerSubtitle}
           </p>
         </div>
 
-        <div className="mt-14 grid gap-6 lg:grid-cols-2">
+        <div className={`mt-14 grid gap-6 ${mode === "both" ? "lg:grid-cols-2" : "mx-auto max-w-4xl"}`}>
           {/* Pillar 1: Medical Consulting */}
+          {showConsulting && (
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -735,8 +1202,10 @@ export function ConsultingMarketingSection({ lang = "en" }) {
               </button>
             </div>
           </motion.div>
+          )}
 
           {/* Pillar 2: Healthcare Marketing */}
+          {showMarketing && (
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -786,6 +1255,7 @@ export function ConsultingMarketingSection({ lang = "en" }) {
               </button>
             </div>
           </motion.div>
+          )}
         </div>
 
         {/* Dedicated B2B Consulting & Healthcare Marketing Inquiry Form -> Super Admin */}
@@ -932,112 +1402,78 @@ export function ConsultingMarketingSection({ lang = "en" }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  8. MEDICAL PROCUREMENT (9 Categories + Catalog + RFQ + Supplier Contact)  */
+/*  8. MEDICAL PROCUREMENT (9 Categories Catalog + ArkMed Network CTA)        */
 /* -------------------------------------------------------------------------- */
+
+const PROCUREMENT_NETWORK_CTA = {
+  en: {
+    badge: "ArkMed Network · Verified Medical Supply Companies",
+    title: "Request Quotes Directly from Verified Suppliers on ArkMed Network",
+    desc: "Compare certified manufacturers, distributors, and medical supply companies on ArkMed Network. Open any supplier profile to inspect their CE/ISO certifications, downloadable catalogs, and submit a Request a Quote (RFQ) directly.",
+    primaryBtn: "Browse Medical Supply Companies",
+    secondaryBtn: "Explore Full ArkMed Network",
+    selectedPrefix: "Selected category:",
+    highlights: [
+      "Direct RFQ form on every supplier profile",
+      "Verified CE / ISO 13485 certificates & PDF catalogs",
+      "All quotes vetted by ArkMED Super Admin",
+    ],
+  },
+  az: {
+    badge: "ArkMed Network · Təsdiqlənmiş Tibbi Təchizat Şirkətləri",
+    title: "ArkMed Network Təchizatçılarından Birbaşa Qiymət Sorğusu (RFQ) Göndərin",
+    desc: "ArkMed Network platformasında sertifikatlı istehsalçılar, distribyutorlar və tibbi təchizat şirkətləri ilə tanış olun. İstənilən təchizatçının profilinə daxil olaraq kataloqları yükləyin və birbaşa Qiymət Sorğusu (RFQ) göndərin.",
+    primaryBtn: "Təchizat Şirkətlərinə Bax",
+    secondaryBtn: "ArkMed Network-ü Kəşf Et",
+    selectedPrefix: "Seçilmiş kateqoriya:",
+    highlights: [
+      "Hər təchizatçının profilində birbaşa Qiymət Sorğusu (RFQ) formu",
+      "Təsdiqlənmiş CE / ISO 13485 sertifikatları və PDF kataloqlar",
+      "Bütün sorğular ArkMED Super Admin nəzarəti ilə yönləndirilir",
+    ],
+  },
+  ru: {
+    badge: "ArkMed Network · Проверенные поставщики медоборудования",
+    title: "Запрашивайте цены (RFQ) напрямую у поставщиков в ArkMed Network",
+    desc: "Изучайте профили сертифицированных производителей, дистрибьюторов и компаний медтехники в ArkMed Network. Открывайте профили, скачивайте каталоги и отправляйте запрос цены (RFQ) напрямую.",
+    primaryBtn: "Открыть компании медснабжения",
+    secondaryBtn: "Перейти в ArkMed Network",
+    selectedPrefix: "Выбранная категория:",
+    highlights: [
+      "Форма запроса цены (RFQ) в профиле каждого поставщика",
+      "Проверенные сертификаты CE / ISO 13485 и PDF-каталоги",
+      "Модерация и контроль со стороны ArkMED Super Admin",
+    ],
+  },
+  ar: {
+    badge: "ArkMed Network · شركات التوريد الطبي المعتمدة",
+    title: "اطلب عروض الأسعار (RFQ) مباشرة من الموردين الموثقين في ArkMed Network",
+    desc: "تصفح الشركات المصنّعة والموزعين وشركات المستلزمات الطبية المعتمدة في ArkMed Network. افتح ملف أي شركة للاطلاع على الشهادات والكتالوجات وتقديم طلب عرض سعر (RFQ) مباشرة.",
+    primaryBtn: "تصفح شركات التوريد الطبي",
+    secondaryBtn: "استكشف ArkMed Network",
+    selectedPrefix: "الفئة المختارة:",
+    highlights: [
+      "نموذج طلب عرض سعر (RFQ) مباشر في ملف كل مورد",
+      "شهادات CE / ISO 13485 وكتالوجات PDF معتمدة",
+      "توجيه ومراجعة الطلبات عبر إدارة ArkMED",
+    ],
+  },
+};
 
 export function ProcurementSection({ lang = "en" }) {
   const pr = getHomeSectionsT(lang).procurement;
+  const cta = PROCUREMENT_NETWORK_CTA[lang] || PROCUREMENT_NETWORK_CTA.en;
   const [selectedCat, setSelectedCat] = useState(PROCUREMENT_CATEGORIES[0].id);
-  const [activeTab, setActiveTab] = useState("rfq");
-
-  // RFQ state
-  const [org, setOrg] = useState("");
-  const [person, setPerson] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [specs, setSpecs] = useState("");
-  const [rfqBusy, setRfqBusy] = useState(false);
-  const [rfqErr, setRfqErr] = useState("");
-  const [rfqRef, setRfqRef] = useState(null);
-
-  // Supplier contact state
-  const [supRole, setSupRole] = useState("clinic");
-  const [supOrg, setSupOrg] = useState("");
-  const [supEmail, setSupEmail] = useState("");
-  const [supMsg, setSupMsg] = useState("");
-  const [supBusy, setSupBusy] = useState(false);
-  const [supErr, setSupErr] = useState("");
-  const [supRef, setSupRef] = useState(null);
 
   const currentCatObj =
     PROCUREMENT_CATEGORIES.find((c) => c.id === selectedCat) ||
     PROCUREMENT_CATEGORIES[0];
   const currentCatT = pr.categories[selectedCat] || pr.categories.equipment;
 
-  const submitRfq = async (e) => {
-    e.preventDefault();
-    if (!org.trim() || !person.trim() || !email.trim() || !specs.trim() || rfqBusy) return;
-    setRfqBusy(true);
-    setRfqErr("");
-    try {
-      const created = await submitSiteForm({
-        category: "procurement_rfq",
-        source: "procurement_rfq",
-        organization: org.trim(),
-        contactName: person.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        roleOrTopic: currentCatT.title,
-        message: specs.trim(),
-        metadata: {
-          categoryId: selectedCat,
-          cert: currentCatObj.cert,
-          leadTime: currentCatObj.leadTime,
-          lang,
-        },
-      });
-      setRfqRef(created?.id || "RFQ-SUBMITTED");
-      setOrg("");
-      setPerson("");
-      setEmail("");
-      setPhone("");
-      setSpecs("");
-    } catch (error) {
-      setRfqErr(error.message || "Could not submit RFQ.");
-    } finally {
-      setRfqBusy(false);
-    }
-  };
-
-  const submitSupplier = async (e) => {
-    e.preventDefault();
-    if (!supOrg.trim() || !supEmail.trim() || !supMsg.trim() || supBusy) return;
-    setSupBusy(true);
-    setSupErr("");
-    try {
-      const created = await submitSiteForm({
-        category: "procurement_supplier",
-        source: "procurement_supplier",
-        organization: supOrg.trim(),
-        contactName: supOrg.trim(),
-        email: supEmail.trim(),
-        roleOrTopic:
-          supRole === "clinic"
-            ? pr.supplier.roleClinic
-            : pr.supplier.roleManufacturer,
-        message: supMsg.trim(),
-        metadata: {
-          role: supRole,
-          categoryId: selectedCat,
-          categoryTitle: currentCatT.title,
-          lang,
-        },
-      });
-      setSupRef(created?.id || "SUP-SUBMITTED");
-      setSupOrg("");
-      setSupEmail("");
-      setSupMsg("");
-    } catch (error) {
-      setSupErr(error.message || "Could not submit supplier inquiry.");
-    } finally {
-      setSupBusy(false);
-    }
-  };
-
   return (
     <section
       id="procurement"
-      className="relative overflow-hidden bg-slate-50 py-24 sm:py-28"
+      className="relative overflow-hidden bg-slate-50 py-20 sm:py-24"
     >
       <div className="relative mx-auto max-w-7xl px-6">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -1062,7 +1498,10 @@ export function ProcurementSection({ lang = "en" }) {
               <Package className="h-4 w-4 text-sea-600" />
               {pr.catalogTitle}
             </h3>
-            <p className="text-xs text-slate-500">{pr.catalogHint}</p>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sea-200 bg-sea-50 px-3 py-1 text-[11px] font-bold text-sea-800">
+              <BadgeCheck className="h-3.5 w-3.5" />
+              {cta.selectedPrefix} {currentCatT.title} · {currentCatObj.leadTime}
+            </span>
           </div>
 
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -1074,10 +1513,7 @@ export function ProcurementSection({ lang = "en" }) {
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => {
-                    setSelectedCat(cat.id);
-                    setActiveTab("rfq");
-                  }}
+                  onClick={() => setSelectedCat(cat.id)}
                   className={`group flex cursor-pointer flex-col rounded-3xl border p-5 text-start transition-all duration-300 ${
                     active
                       ? "border-sea-500 bg-ark-950 text-white shadow-xl shadow-ark-950/15"
@@ -1134,270 +1570,60 @@ export function ProcurementSection({ lang = "en" }) {
           </div>
         </div>
 
-        {/* RFQ Form + Contact Suppliers Desk */}
-        <div className="mt-10 overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-lg">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/80 px-6 py-4">
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab("rfq")}
-                className={`cursor-pointer rounded-full px-4 py-2 text-xs font-extrabold transition-all ${
-                  activeTab === "rfq"
-                    ? "bg-ark-950 text-white shadow-sm"
-                    : "border border-slate-200 bg-white text-slate-600 hover:border-sea-300"
-                }`}
-              >
-                {pr.tabRfq}
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("supplier")}
-                className={`cursor-pointer rounded-full px-4 py-2 text-xs font-extrabold transition-all ${
-                  activeTab === "supplier"
-                    ? "bg-ark-950 text-white shadow-sm"
-                    : "border border-slate-200 bg-white text-slate-600 hover:border-sea-300"
-                }`}
-              >
-                {pr.tabSupplier}
-              </button>
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sea-200 bg-sea-50 px-3 py-1 text-[11px] font-bold text-sea-800">
-              <BadgeCheck className="h-3.5 w-3.5" />
-              {currentCatT.title} · {currentCatObj.leadTime}
-            </span>
-          </div>
+        {/* ArkMed Network Medical Supply Companies CTA Card (RFQ moved to Supplier Profiles) */}
+        <div className="relative mt-12 overflow-hidden rounded-[2.5rem] border border-indigo-400/30 bg-gradient-to-br from-ark-950 via-ark-900 to-indigo-950 p-8 text-white shadow-2xl shadow-ark-950/20 sm:p-12">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-sea-400/20 blur-[110px]"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:40px_40px]"
+          />
 
-          <div className="p-6 sm:p-8">
-            {activeTab === "rfq" ? (
-              rfqRef ? (
-                <div className="py-8 text-center">
-                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-                    <CheckCircle2 className="h-6 w-6" />
-                  </span>
-                  <h4 className="mt-3 text-lg font-extrabold text-ark-900">
-                    {pr.rfq.sentTitle}
-                  </h4>
-                  <p className="mt-1 text-xs text-slate-600">
-                    <span className="font-mono font-bold text-sea-700">
-                      {rfqRef}
-                    </span>{" "}
-                    {pr.rfq.sentDesc}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setRfqRef(null)}
-                    className="mt-4 cursor-pointer rounded-full bg-ark-950 px-5 py-2 text-xs font-bold text-white"
-                  >
-                    {pr.tabRfq}
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={submitRfq} className="space-y-4">
-                  <div>
-                    <h4 className="text-lg font-extrabold text-ark-900">
-                      {pr.rfq.title}
-                    </h4>
-                    <p className="mt-1 text-xs text-slate-500">{pr.rfq.sub}</p>
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-600">
-                        {pr.rfq.orgLabel}
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={org}
-                        onChange={(e) => setOrg(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-600">
-                        {pr.rfq.contactLabel}
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={person}
-                        onChange={(e) => setPerson(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-600">
-                        {pr.rfq.catLabel}
-                      </label>
-                      <select
-                        value={selectedCat}
-                        onChange={(e) => setSelectedCat(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-ark-900 outline-none focus:border-sea-500 focus:bg-white"
-                      >
-                        {PROCUREMENT_CATEGORIES.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {pr.categories[c.id].title}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-600">
-                        {pr.rfq.emailLabel}
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-600">
-                        {pr.rfq.phoneLabel}
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+994 50 000 00 00"
-                        className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600">
-                      {pr.rfq.qtyLabel}
-                    </label>
-                    <textarea
-                      rows={3}
-                      required
-                      value={specs}
-                      onChange={(e) => setSpecs(e.target.value)}
-                      placeholder={pr.rfq.qtyPh}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
-                    />
-                  </div>
-                  {rfqErr && (
-                    <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">
-                      {rfqErr}
-                    </p>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={rfqBusy}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-ark-950 px-7 py-3 text-xs font-extrabold text-white shadow-lg transition-colors hover:bg-sea-600 disabled:opacity-60"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    {rfqBusy ? "..." : pr.rfq.submit}
-                  </button>
-                </form>
-              )
-            ) : supRef ? (
-              <div className="py-8 text-center">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-                  <CheckCircle2 className="h-6 w-6" />
-                </span>
-                <h4 className="mt-3 text-lg font-extrabold text-ark-900">
-                  {pr.supplier.sentTitle}
-                </h4>
-                <p className="mt-1 text-xs text-slate-600">
-                  <span className="font-mono font-bold text-sea-700">
-                    {supRef}
-                  </span>{" "}
-                  · {pr.supplier.sentDesc}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setSupRef(null)}
-                  className="mt-4 cursor-pointer rounded-full bg-ark-950 px-5 py-2 text-xs font-bold text-white"
+          <div className="relative grid gap-8 lg:grid-cols-[1.35fr_1fr] lg:items-center">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-indigo-300/35 bg-indigo-400/15 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-indigo-200">
+                <Package className="h-3.5 w-3.5 text-sea-300" />
+                {cta.badge}
+              </span>
+              <h3 className="mt-4 text-2xl font-black tracking-tight sm:text-4xl">
+                {cta.title}
+              </h3>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">
+                {cta.desc}
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/network?type=supply_company"
+                  className="inline-flex items-center gap-2 rounded-full bg-sea-500 px-7 py-3.5 text-xs font-extrabold text-ark-950 shadow-xl shadow-sea-500/25 transition-all hover:-translate-y-0.5 hover:bg-sea-400 sm:text-sm"
                 >
-                  {pr.tabSupplier}
-                </button>
+                  <Globe2 className="h-4 w-4" />
+                  <span>{cta.primaryBtn}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/network"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-6 py-3.5 text-xs font-bold text-white backdrop-blur transition-colors hover:bg-white/20 sm:text-sm"
+                >
+                  <span>{cta.secondaryBtn}</span>
+                  <ArrowUpRight className="h-4 w-4 text-sea-300" />
+                </Link>
               </div>
-            ) : (
-              <form onSubmit={submitSupplier} className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h4 className="text-lg font-extrabold text-ark-900">
-                      {pr.supplier.title}
-                    </h4>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {pr.supplier.sub}
-                    </p>
-                  </div>
-                  <a
-                    href={`mailto:${ARKMED_CONTACT.procurementEmail}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-ark-900 hover:border-sea-400"
-                  >
-                    <Mail className="h-3.5 w-3.5 text-sea-600" />
-                    {pr.supplier.directEmailLabel}{" "}
-                    {ARKMED_CONTACT.procurementEmail}
-                  </a>
-                </div>
+            </div>
 
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { id: "clinic", label: pr.supplier.roleClinic },
-                    { id: "manufacturer", label: pr.supplier.roleManufacturer },
-                  ].map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => setSupRole(r.id)}
-                      className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
-                        supRole === r.id
-                          ? "bg-sea-600 text-white"
-                          : "border border-slate-200 bg-slate-50 text-slate-600"
-                      }`}
-                    >
-                      {r.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    required
-                    value={supOrg}
-                    onChange={(e) => setSupOrg(e.target.value)}
-                    placeholder={pr.rfq.orgLabel}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
-                  />
-                  <input
-                    type="email"
-                    required
-                    value={supEmail}
-                    onChange={(e) => setSupEmail(e.target.value)}
-                    placeholder={pr.rfq.emailLabel}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
-                  />
-                </div>
-                <textarea
-                  rows={3}
-                  required
-                  value={supMsg}
-                  onChange={(e) => setSupMsg(e.target.value)}
-                  placeholder={pr.supplier.msgPh}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs outline-none focus:border-sea-500 focus:bg-white"
-                />
-                {supErr && (
-                  <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">
-                    {supErr}
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  disabled={supBusy}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-sea-600 px-7 py-3 text-xs font-extrabold text-white shadow-lg transition-colors hover:bg-ark-950 disabled:opacity-60"
+            <div className="space-y-3 rounded-3xl border border-white/10 bg-white/[0.05] p-6 backdrop-blur">
+              {cta.highlights.map((item) => (
+                <div
+                  key={item}
+                  className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs font-semibold text-slate-200"
                 >
-                  <Handshake className="h-4 w-4" />
-                  {supBusy ? "..." : pr.supplier.submit}
-                </button>
-              </form>
-            )}
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sea-300" />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

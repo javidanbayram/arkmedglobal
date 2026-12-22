@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1817,6 +1817,19 @@ export default function ArkMedNetworkPage() {
   const [countryFilter, setCountryFilter] = useState("all");
   const [sortBy, setSortBy] = useState("featured");
   const [savedOnly, setSavedOnly] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const reqType = params.get("type");
+    if (
+      reqType &&
+      ["doctor", "clinic", "hospital", "supply_company"].includes(reqType)
+    ) {
+      const raf = window.requestAnimationFrame(() => setTypeFilter(reqType));
+      return () => window.cancelAnimationFrame(raf);
+    }
+  }, []);
 
   const [applyOpen, setApplyOpen] = useState(false);
   const [compareIds, setCompareIds] = useState([]);
