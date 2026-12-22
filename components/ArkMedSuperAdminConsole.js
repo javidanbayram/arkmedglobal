@@ -72,6 +72,7 @@ import {
   rejectConsultationInquiry,
   rejectProfileUpdateRequest,
   rejectReviewDeletionRequest,
+  requestMoreInfoApplication,
   resetNetworkStore,
   restoreApplication,
   saveApplicationCommercialTerms,
@@ -259,6 +260,11 @@ export default function ArkMedSuperAdminConsole({
 
   const pendingApps = useMemo(
     () => (store.applications || []).filter((a) => a.status === "pending"),
+    [store.applications]
+  );
+  const infoRequestedApps = useMemo(
+    () =>
+      (store.applications || []).filter((a) => a.status === "info_requested"),
     [store.applications]
   );
   const approvedApps = useMemo(
@@ -637,6 +643,11 @@ export default function ArkMedSuperAdminConsole({
       ["Category", "Doctor", list.filter((p) => p.type === "doctor").length],
       ["Category", "Clinic", list.filter((p) => p.type === "clinic").length],
       ["Category", "Hospital", list.filter((p) => p.type === "hospital").length],
+      [
+        "Category",
+        "Medical Supply Company",
+        list.filter((p) => p.type === "supply_company").length,
+      ],
     ];
     const specMap = {};
     const countryMap = {};
@@ -681,6 +692,11 @@ export default function ArkMedSuperAdminConsole({
         name: "Hospitals",
         headers: PARTNER_EXPORT_HEADERS,
         rows: all.filter((p) => p.type === "hospital").map(toPartnerRow),
+      },
+      {
+        name: "Medical Supply Companies",
+        headers: PARTNER_EXPORT_HEADERS,
+        rows: all.filter((p) => p.type === "supply_company").map(toPartnerRow),
       },
       buildSummarySheet(all),
     ]);
@@ -938,6 +954,11 @@ export default function ArkMedSuperAdminConsole({
         `${created.name} approved! Live at /network/${created.slug}.`
       );
     }
+  };
+
+  const handleRequestInfo = async (id, note) => {
+    await requestMoreInfoApplication(id, note);
+    showToast("Additional information requested from applicant.");
   };
 
   const handleReject = async (id, note) => {
@@ -2141,6 +2162,10 @@ export default function ArkMedSuperAdminConsole({
                       label: `${pt.common.pending} (${pendingApps.length})`,
                     },
                     {
+                      id: "info_requested",
+                      label: `Info Requested (${infoRequestedApps.length})`,
+                    },
+                    {
                       id: "approved",
                       label: `${pt.common.approved} (${approvedApps.length})`,
                     },
@@ -2204,9 +2229,11 @@ export default function ArkMedSuperAdminConsole({
                       <ApplicationReviewCard
                         key={app.id}
                         app={app}
+                        lang={lang}
                         pt={pt}
                         ntTypes={ntTypes}
                         onApproved={handleApprove}
+                        onRequestInfo={handleRequestInfo}
                         onRejected={handleReject}
                         onRestored={handleRestore}
                         onSaveCommercial={handleSaveAppCommercial}
@@ -3022,6 +3049,9 @@ export default function ArkMedSuperAdminConsole({
                       <option value="doctor">Doctors Only</option>
                       <option value="clinic">Clinics Only</option>
                       <option value="hospital">Hospitals Only</option>
+                      <option value="supply_company">
+                        Medical Supply Companies Only
+                      </option>
                     </select>
                     <select
                       value={exportSpecialtyFilter}

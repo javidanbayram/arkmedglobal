@@ -4,7 +4,7 @@ import { saveUploadedImage } from "../../../../lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_BYTES = 8 * 1024 * 1024; // 8 MB per uploaded image
+const MAX_BYTES = 15 * 1024 * 1024; // 15 MB per uploaded image or PDF document
 
 export async function POST(request) {
   try {
@@ -14,17 +14,20 @@ export async function POST(request) {
     const kind = String(formData.get("kind") || "photo");
 
     if (!file || typeof file.arrayBuffer !== "function") {
-      return NextResponse.json({ error: "No image file provided" }, { status: 400 });
+      return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
-    if (!file.type || !file.type.startsWith("image/")) {
+    const isAllowed =
+      Boolean(file.type) &&
+      (file.type.startsWith("image/") || file.type === "application/pdf");
+    if (!isAllowed) {
       return NextResponse.json(
-        { error: "Only image files (JPG, PNG, WebP, GIF) are allowed" },
+        { error: "Only PDF, JPG, PNG, WebP, or GIF files are allowed" },
         { status: 400 }
       );
     }
     if (file.size > MAX_BYTES) {
       return NextResponse.json(
-        { error: "Image exceeds maximum size of 8MB" },
+        { error: "File exceeds maximum size of 15MB" },
         { status: 400 }
       );
     }
@@ -33,9 +36,8 @@ export async function POST(request) {
     return NextResponse.json(saved, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err.message || "Failed to save image" },
+      { error: err.message || "Failed to save uploaded file" },
       { status: 500 }
     );
   }
 }
-

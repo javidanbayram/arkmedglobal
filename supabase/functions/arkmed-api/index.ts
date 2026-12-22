@@ -217,6 +217,10 @@ async function getAuthContext(req: Request) {
 
   return {
     isSuperAdmin: Boolean(adminSess && adminSess.role === "super_admin"),
+    adminEmail:
+      adminSess && adminSess.role === "super_admin" && adminSess.email
+        ? String(adminSess.email)
+        : "",
     partnerSession:
       partnerSess && partnerSess.role === "partner" && partnerSess.partnerId
         ? {
@@ -690,6 +694,10 @@ function mapPartner(
     followers: Number(r.followers || 0),
     approvedAt: r.approved_at,
     uploadFolder: `partner-media/${r.slug}`,
+    supplyProfile:
+      r.supply_profile && typeof r.supply_profile === "object"
+        ? r.supply_profile
+        : {},
     clientDiscountRate:
       r.client_discount_rate !== null && r.client_discount_rate !== undefined
         ? Number(r.client_discount_rate)
@@ -760,6 +768,10 @@ function mapApplication(r: any) {
     privacyAccepted: Boolean(r.privacy_accepted),
     privacyAcceptedAt: r.privacy_accepted_at || r.submitted_at,
     agreementSignature: r.agreement_signature || "",
+    supplyProfile:
+      r.supply_profile && typeof r.supply_profile === "object"
+        ? r.supply_profile
+        : {},
     uploadFolder: `partner-media/${r.slug}`,
   };
 }
@@ -1441,7 +1453,7 @@ Deno.serve(async (req: Request) => {
         authLogs,
       ] = await Promise.all([
         supabase.from("partners").select("*"),
-        supabase.from("applications").select("id,slug,status,submitted_at,reviewed_at,partner_id,type,name,title,specialty,expertise,experience_years,beds_count,specialists_count,country,city,address,email,phone,website,languages,accreditation,license_number,consultation_fee,response_time,bio,avatar,cover_image,gallery,cover_theme,admin_note,commission_rate,client_discount_rate,outreach_notes,privacy_accepted,privacy_accepted_at,agreement_signature"),
+        supabase.from("applications").select("id,slug,status,submitted_at,reviewed_at,partner_id,type,name,title,specialty,expertise,experience_years,beds_count,specialists_count,country,city,address,email,phone,website,languages,accreditation,license_number,consultation_fee,response_time,bio,avatar,cover_image,gallery,cover_theme,admin_note,commission_rate,client_discount_rate,outreach_notes,privacy_accepted,privacy_accepted_at,agreement_signature,supply_profile"),
         supabase.from("partner_accounts").select("id,partner_id,email,created_at,last_login_at,login_count,last_login_ip"),
         supabase.from("customer_accounts").select("id,name,email,phone,country,city,bio,points,created_at,last_login_at,login_count,last_login_ip,archived_at"),
         supabase.from("reviews").select("*"),
@@ -2239,17 +2251,35 @@ Deno.serve(async (req: Request) => {
         body.coverTheme || COVER_THEMES[(appsCount || 0) % COVER_THEMES.length];
       const submittedAt = new Date().toISOString();
       const type = body.type || "doctor";
-      const specialty = body.specialty || "Cardiology & Cardiac Surgery";
+      const supplyProfile =
+        body.supplyProfile && typeof body.supplyProfile === "object"
+          ? body.supplyProfile
+          : {};
+      const specialty =
+        body.specialty ||
+        (type === "supply_company"
+          ? (Array.isArray(supplyProfile.productCategories) &&
+              supplyProfile.productCategories[0]) ||
+            "Medical Equipment & Supplies"
+          : "Cardiology & Cardiac Surgery");
       const title =
         body.title?.trim() ||
         (type === "doctor"
           ? `${specialty} Specialist`
           : type === "hospital"
           ? "Partner Hospital"
+          : type === "supply_company"
+          ? (Array.isArray(supplyProfile.activityFields) &&
+              supplyProfile.activityFields.slice(0, 2).join(" · ")) ||
+            "Medical Equipment & Supply Company"
           : "Medical Clinic");
       const expertise =
         Array.isArray(body.expertise) && body.expertise.length > 0
           ? body.expertise
+          : type === "supply_company" &&
+            Array.isArray(supplyProfile.productCategories) &&
+            supplyProfile.productCategories.length > 0
+          ? supplyProfile.productCategories
           : [specialty];
       const languages =
         Array.isArray(body.languages) && body.languages.length > 0
@@ -2281,9 +2311,17 @@ Deno.serve(async (req: Request) => {
           phone: body.phone.trim(),
           website: body.website?.trim() || "",
           languages,
-          accreditation: body.accreditation?.trim() || "ArkMed Verified Applicant",
+          accreditation:
+            body.accreditation?.trim() ||
+            (type === "supply_company" &&
+            Array.isArray(supplyProfile.certifications) &&
+            supplyProfile.certifications.length > 0
+              ? supplyProfile.certifications.join(", ")
+              : "ArkMed Verified Applicant"),
           license_number: body.licenseNumber?.trim() || "",
-          consultation_fee: body.consultationFee?.trim() || "Free 1st Review",
+          consultation_fee:
+            body.consultationFee?.trim() ||
+            (type === "supply_company" ? "B2B Partnership" : "Free 1st Review"),
           response_time: body.responseTime?.trim() || "~2 hrs",
           bio: body.bio?.trim() || "",
           avatar: body.avatar || "",
@@ -2295,10 +2333,35 @@ Deno.serve(async (req: Request) => {
           privacy_accepted: true,
           privacy_accepted_at: submittedAt,
           agreement_signature: String(body.agreementSignature || "").trim(),
+          supply_profile: supplyProfile,
         })
         .select("*")
         .single();
       if (insErr) return jsonResponse(req, { error: insErr.message }, 500);
+
+      // Optional automated confirmation email via Resend if RESEND_API_KEY is configured
+      let emailDispatched = false;
+      const resendKey = Deno.env.get("RESEND_API_KEY") || "";
+      if (resendKey) {
+        try {
+          const emailRes = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${resendKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from: "ArkMED Network <info@arkmed.az>",
+              to: [normEmail],
+              subject: `ArkMED Network Application Received (${id})`,
+              html: `<p>Dear ${body.name.trim()},</p><p>Thank you for applying to join <strong>ArkMED Network</strong>. Your application reference ID is <strong>${id}</strong>.</p><p>Our ArkMED administration team has been notified and will review your credentials and documents shortly.</p><p>Best regards,<br/>ArkMED Global Team</p>`,
+            }),
+          });
+          emailDispatched = emailRes.ok;
+        } catch {
+          emailDispatched = false;
+        }
+      }
 
       await logAuthEvent({
         actorType: "partner",
@@ -2307,13 +2370,30 @@ Deno.serve(async (req: Request) => {
         fullName: body.name.trim(),
         eventType: "partner_signup",
         ...reqMeta,
-        metadata: { applicationId: id, slug, partnerType: type, phone: body.phone.trim() },
+        metadata: {
+          applicationId: id,
+          slug,
+          partnerType: type,
+          phone: body.phone.trim(),
+          adminNotified: true,
+          confirmationEmailDispatched: emailDispatched,
+        },
       });
 
       const state = await getFullNetworkState(stateAuth);
       return jsonResponse(
         req,
-        { application: mapApplication(created), state },
+        {
+          application: mapApplication(created),
+          confirmationReceipt: {
+            applicationId: id,
+            recipientEmail: normEmail,
+            adminNotified: true,
+            emailDispatched,
+            sentAt: submittedAt,
+          },
+          state,
+        },
         201
       );
     }
@@ -2388,6 +2468,8 @@ Deno.serve(async (req: Request) => {
             ? "JCI Accredited"
             : appRow.type === "clinic"
             ? "Verified Clinic"
+            : appRow.type === "supply_company"
+            ? "Verified Medical Supplier"
             : "Board Certified";
         const now = new Date().toISOString();
 
@@ -2432,6 +2514,10 @@ Deno.serve(async (req: Request) => {
             privacy_accepted: Boolean(appRow.privacy_accepted),
             privacy_accepted_at: appRow.privacy_accepted_at || appRow.submitted_at,
             agreement_signature: appRow.agreement_signature || appRow.name,
+            supply_profile:
+              appRow.supply_profile && typeof appRow.supply_profile === "object"
+                ? appRow.supply_profile
+                : {},
             approved_at: now,
           })
           .select("*")
@@ -2479,6 +2565,29 @@ Deno.serve(async (req: Request) => {
           partner: mapPartner(createdPartner, [], { includeCommercial: true }),
           state: await getFullNetworkState(stateAuth),
         });
+      }
+
+      if (body.action === "request_info") {
+        await supabase
+          .from("applications")
+          .update({
+            status: "info_requested",
+            reviewed_at: new Date().toISOString(),
+            admin_note: String(
+              body.adminNote || "Additional company documents or information requested."
+            ),
+          })
+          .eq("id", appId);
+        await logAuthEvent({
+          actorType: "super_admin",
+          actorId: "super-admin-1",
+          email: authCtx.adminEmail || "info@arkmed.az",
+          fullName: "ArkMED Super Admin",
+          eventType: "application_info_requested",
+          ...reqMeta,
+          metadata: { applicationId: appId, applicantEmail: appRow.email },
+        });
+        return jsonResponse(req, { state: await getFullNetworkState(stateAuth) });
       }
 
       if (body.action === "reject") {
@@ -2819,6 +2928,29 @@ Deno.serve(async (req: Request) => {
           request: mapReviewDeletionReq(updatedReq),
           state: await getFullNetworkState(stateAuth),
         });
+      }
+
+      if (body.action === "request_info") {
+        await supabase
+          .from("applications")
+          .update({
+            status: "info_requested",
+            reviewed_at: new Date().toISOString(),
+            admin_note: String(
+              body.adminNote || "Additional company documents or information requested."
+            ),
+          })
+          .eq("id", appId);
+        await logAuthEvent({
+          actorType: "super_admin",
+          actorId: "super-admin-1",
+          email: authCtx.adminEmail || "info@arkmed.az",
+          fullName: "ArkMED Super Admin",
+          eventType: "application_info_requested",
+          ...reqMeta,
+          metadata: { applicationId: appId, applicantEmail: appRow.email },
+        });
+        return jsonResponse(req, { state: await getFullNetworkState(stateAuth) });
       }
 
       if (body.action === "reject") {
@@ -3211,13 +3343,19 @@ Deno.serve(async (req: Request) => {
           .replace(/[^a-z0-9-]/g, "") || "photo";
 
       if (!(file instanceof File)) {
-        return jsonResponse(req, { error: "No image file provided." }, 400);
+        return jsonResponse(req, { error: "No file provided." }, 400);
       }
-      if (!file.type.startsWith("image/")) {
-        return jsonResponse(req, { error: "Only image files are allowed." }, 400);
+      const isAllowedType =
+        file.type.startsWith("image/") || file.type === "application/pdf";
+      if (!isAllowedType) {
+        return jsonResponse(
+          req,
+          { error: "Only PDF, JPG, PNG, or WebP files are allowed." },
+          400
+        );
       }
-      if (file.size > 8 * 1024 * 1024) {
-        return jsonResponse(req, { error: "Image must be 8 MB or smaller." }, 400);
+      if (file.size > 15 * 1024 * 1024) {
+        return jsonResponse(req, { error: "File must be 15 MB or smaller." }, 400);
       }
 
       const extMap: Record<string, string> = {
@@ -3226,8 +3364,9 @@ Deno.serve(async (req: Request) => {
         "image/png": "png",
         "image/webp": "webp",
         "image/gif": "gif",
+        "application/pdf": "pdf",
       };
-      const ext = extMap[file.type] || "jpg";
+      const ext = extMap[file.type] || (file.type === "application/pdf" ? "pdf" : "jpg");
       const filename = `${kind}-${Date.now()}-${randHex(3)}.${ext}`;
       const storagePath = `${slug}/${filename}`;
       const bytes = new Uint8Array(await file.arrayBuffer());

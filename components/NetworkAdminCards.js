@@ -10,12 +10,16 @@ import {
   Building2,
   CheckCircle2,
   Edit3,
+  ExternalLink,
+  FileText,
   Globe2,
+  HelpCircle,
   Hospital,
   KeyRound,
   Languages,
   Mail,
   MapPin,
+  Package,
   PenTool,
   Percent,
   Phone,
@@ -31,6 +35,7 @@ import {
   getInitials,
   slugifyHandle,
 } from "../lib/networkStore";
+import { getSupplyCompanyT } from "../lib/supplyCompanyConfig";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -40,6 +45,7 @@ export const VERIFIED_BADGES = [
   "JCI Accredited",
   "Top Specialist",
   "Top Rated Clinic",
+  "Verified Medical Supplier",
 ];
 
 export const TYPE_STYLES = {
@@ -58,10 +64,16 @@ export const TYPE_STYLES = {
     icon: Hospital,
     cls: "bg-amber-50 text-amber-700 border-amber-200",
   },
+  supply_company: {
+    label: "Medical Supply Company",
+    icon: Package,
+    cls: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
 };
 
 export const STATUS_STYLES = {
   pending: "bg-amber-100 text-amber-800 border-amber-200",
+  info_requested: "bg-sky-100 text-sky-800 border-sky-200",
   approved: "bg-emerald-100 text-emerald-800 border-emerald-200",
   rejected: "bg-rose-100 text-rose-800 border-rose-200",
 };
@@ -157,20 +169,27 @@ function renderDiffVal(field, val) {
 
 export function ApplicationReviewCard({
   app,
+  lang = "en",
   pt,
   ntTypes,
   onApproved,
+  onRequestInfo,
   onRejected,
   onRestored,
   onSaveCommercial,
 }) {
   const ad = pt.admin;
+  const sc = getSupplyCompanyT(lang);
+  const isSupply = app.type === "supply_company";
+  const sp = app.supplyProfile || {};
   const [slug, setSlug] = useState(app.slug || slugifyHandle(app.name));
   const [badge, setBadge] = useState(
     app.type === "hospital"
       ? "JCI Accredited"
       : app.type === "clinic"
       ? "Top Rated Clinic"
+      : app.type === "supply_company"
+      ? "Verified Medical Supplier"
       : "Board Certified"
   );
   const [featured, setFeatured] = useState(true);
@@ -183,7 +202,9 @@ export function ApplicationReviewCard({
   );
   const [outreachNotes, setOutreachNotes] = useState(app.outreachNotes || "");
   const [savingDraft, setSavingDraft] = useState(false);
-  const [expanded, setExpanded] = useState(app.status === "pending");
+  const [expanded, setExpanded] = useState(
+    app.status === "pending" || app.status === "info_requested"
+  );
 
   const commNum = commissionRate !== "" ? Number(commissionRate) : null;
   const discNum = clientDiscountRate !== "" ? Number(clientDiscountRate) : null;
@@ -242,7 +263,9 @@ export function ApplicationReviewCard({
                   STATUS_STYLES[app.status] || STATUS_STYLES.pending
                 }`}
               >
-                {pt.common[app.status] || app.status}
+                {app.status === "info_requested"
+                  ? sc.admin.infoRequestedBadge
+                  : pt.common[app.status] || app.status}
               </span>
             </div>
 
@@ -355,6 +378,159 @@ export function ApplicationReviewCard({
                   ))}
                 </div>
 
+                {/* Supply Company Structured Details (Sections A–G + Uploaded Docs) */}
+                {isSupply && (
+                  <div className="space-y-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4 text-xs">
+                    <p className="font-extrabold uppercase tracking-wider text-indigo-900">
+                      {sc.admin.supplySummaryTitle}
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {sp.contactPerson && (
+                        <p className="text-slate-700">
+                          <strong className="text-ark-900">Contact Person:</strong>{" "}
+                          {sp.contactPerson}
+                        </p>
+                      )}
+                      {sp.establishmentYear && (
+                        <p className="text-slate-700">
+                          <strong className="text-ark-900">Established:</strong>{" "}
+                          {sp.establishmentYear}
+                        </p>
+                      )}
+                      {Array.isArray(sp.businessRoles) &&
+                        sp.businessRoles.length > 0 && (
+                          <p className="text-slate-700">
+                            <strong className="text-ark-900">Role:</strong>{" "}
+                            {sp.businessRoles.join(", ")}
+                          </p>
+                        )}
+                      {sp.operatingCountries && (
+                        <p className="text-slate-700">
+                          <strong className="text-ark-900">Operates in:</strong>{" "}
+                          {sp.operatingCountries}
+                        </p>
+                      )}
+                      {sp.internationalBrands && (
+                        <p className="sm:col-span-2 text-slate-700">
+                          <strong className="text-ark-900">
+                            International Brands:
+                          </strong>{" "}
+                          {sp.internationalBrands}
+                        </p>
+                      )}
+                      {sp.targetCooperationCountries && (
+                        <p className="sm:col-span-2 text-slate-700">
+                          <strong className="text-ark-900">
+                            Target Markets:
+                          </strong>{" "}
+                          {sp.targetCooperationCountries}
+                        </p>
+                      )}
+                    </div>
+
+                    {Array.isArray(sp.activityFields) &&
+                      sp.activityFields.length > 0 && (
+                        <div>
+                          <p className="text-[10px] font-bold uppercase text-indigo-800">
+                            Fields of Activity
+                          </p>
+                          <div className="mt-1 flex flex-wrap gap-1.5">
+                            {sp.activityFields.map((f) => (
+                              <span
+                                key={f}
+                                className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-indigo-900"
+                              >
+                                {f}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                    <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                      <span className="rounded-full bg-white px-2.5 py-1 text-slate-700">
+                        Export: {sp.hasExportExperience ? "Yes" : "No"}
+                      </span>
+                      <span className="rounded-full bg-white px-2.5 py-1 text-slate-700">
+                        Int&apos;l Distribution:{" "}
+                        {sp.internationalDistribution ? "Yes" : "No"}
+                      </span>
+                      <span className="rounded-full bg-white px-2.5 py-1 text-slate-700">
+                        Installation/Support:{" "}
+                        {sp.installationSupport ? "Yes" : "No"}
+                      </span>
+                      <span className="rounded-full bg-white px-2.5 py-1 text-slate-700">
+                        Maintenance/Training:{" "}
+                        {sp.maintenanceTraining ? "Yes" : "No"}
+                      </span>
+                      <span className="rounded-full bg-white px-2.5 py-1 text-slate-700">
+                        Catalog: {sp.hasProductCatalog ? "Yes" : "No"}
+                      </span>
+                    </div>
+
+                    {sp.expectations && (
+                      <p className="text-slate-700">
+                        <strong className="text-ark-900">Expectations:</strong>{" "}
+                        {sp.expectations}
+                      </p>
+                    )}
+
+                    {/* Uploaded PDF / Image Documents */}
+                    {(sp.companyPresentation ||
+                      sp.productCatalogDoc ||
+                      (sp.registrationDocs || []).length > 0 ||
+                      (sp.certificateDocs || []).length > 0) && (
+                      <div className="border-t border-indigo-200/70 pt-2.5">
+                        <p className="text-[10px] font-bold uppercase text-indigo-800">
+                          Submitted Documents
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {sp.companyPresentation && (
+                            <a
+                              href={sp.companyPresentation.url || "#"}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100"
+                            >
+                              <FileText className="h-3 w-3" />
+                              Presentation: {sp.companyPresentation.name}
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                          {sp.productCatalogDoc && (
+                            <a
+                              href={sp.productCatalogDoc.url || "#"}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50"
+                            >
+                              <FileText className="h-3 w-3" />
+                              Catalog: {sp.productCatalogDoc.name}
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                          {[
+                            ...(sp.registrationDocs || []),
+                            ...(sp.certificateDocs || []),
+                          ].map((doc, i) => (
+                            <a
+                              key={`${doc.name}-${i}`}
+                              href={doc.url || "#"}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-ark-900 hover:border-sea-400"
+                            >
+                              <FileText className="h-3 w-3 text-sea-600" />
+                              {doc.name}
+                              {doc.url && <ExternalLink className="h-3 w-3" />}
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-xs">
                     <p className="flex items-center gap-1.5 font-extrabold text-emerald-900">
@@ -414,7 +590,7 @@ export function ApplicationReviewCard({
               </div>
 
               <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5">
-                {app.status === "pending" ? (
+                {app.status === "pending" || app.status === "info_requested" ? (
                   <>
                     <div className="space-y-4">
                       <p className="text-xs font-extrabold uppercase tracking-wider text-ark-900">
@@ -655,6 +831,17 @@ export function ApplicationReviewCard({
                         <CheckCircle2 className="h-4 w-4" />
                         {ad.approveActivateBtn}
                       </button>
+
+                      {onRequestInfo && (
+                        <button
+                          type="button"
+                          onClick={() => onRequestInfo(app.id, note)}
+                          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-bold text-sky-800 transition-colors hover:bg-sky-100"
+                        >
+                          <HelpCircle className="h-4 w-4" />
+                          {sc.admin.requestInfoBtn}
+                        </button>
+                      )}
 
                       <button
                         type="button"

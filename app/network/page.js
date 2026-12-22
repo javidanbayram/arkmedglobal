@@ -30,6 +30,7 @@ import {
   LogIn,
   MapPin,
   MessageSquare,
+  Package,
   PenTool,
   Plus,
   Scale,
@@ -53,8 +54,10 @@ import logoMark from "../../public/network-logo-mark.png";
 import { LanguageSwitcher, useAppLang } from "../../lib/langStore";
 import { NETWORK_TRANSLATIONS } from "./networkTranslations";
 import { getPortalT } from "../../lib/portalTranslations";
+import { getSupplyCompanyT } from "../../lib/supplyCompanyConfig";
 import CustomerAuthModal from "../../components/CustomerAuthModal";
 import LeaderboardModal from "../../components/LeaderboardModal";
+import SupplyCompanyApplicationFields from "../../components/SupplyCompanyApplicationFields";
 import {
   AUTH_REQUIRED_MESSAGE,
   COUNTRIES,
@@ -96,6 +99,13 @@ const TYPE_META = {
     icon: Hospital,
     pill: "bg-amber-400/20 text-amber-200 border-amber-400/30",
     lightPill: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  supply_company: {
+    label: "Medical Supply Company",
+    plural: "Medical Supply Companies",
+    icon: Package,
+    pill: "bg-indigo-400/25 text-indigo-100 border-indigo-300/40",
+    lightPill: "bg-indigo-50 text-indigo-700 border-indigo-200",
   },
 };
 
@@ -184,6 +194,8 @@ function PartnerCard({
   const { avg, count } = getPartnerRating(partner);
   const flag = getCountryFlag(partner.country);
   const profileHref = `/network/${partner.slug}`;
+  const isSupply = partner.type === "supply_company";
+  const sp = partner.supplyProfile || {};
 
   return (
     <motion.article
@@ -337,7 +349,9 @@ function PartnerCard({
           </span>
           <span className="inline-flex items-center gap-1">
             <Award className="h-3.5 w-3.5 text-sea-500" />
-            {partner.experienceYears}+ {nt.card.yrs}
+            {isSupply && sp.establishmentYear
+              ? `Est. ${sp.establishmentYear}`
+              : `${partner.experienceYears}+ ${nt.card.yrs}`}
           </span>
           {partner.bedsCount ? (
             <span className="inline-flex items-center gap-1">
@@ -461,7 +475,7 @@ function PartnerCard({
               onClick={() => onConsult(partner)}
               className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-sea-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-sea-500"
             >
-              <span>{nt.card.consult}</span>
+              <span>{isSupply ? "Contact" : nt.card.consult}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -617,7 +631,8 @@ function CompareModal({ partners, nt, onClose, onRemove }) {
 /*  Partner Application Modal (Doctor / Clinic / Hospital)                     */
 /* -------------------------------------------------------------------------- */
 
-function ApplicationModal({ nt, pt, onClose }) {
+function ApplicationModal({ nt, pt, lang, onClose }) {
+  const sc = getSupplyCompanyT(lang);
   const [type, setType] = useState("doctor");
   const [name, setName] = useState("");
   const [customSlug, setCustomSlug] = useState("");
@@ -645,6 +660,33 @@ function ApplicationModal({ nt, pt, onClose }) {
   const [avatar, setAvatar] = useState("");
   const [coverImage, setCoverImage] = useState("");
   const [gallery, setGallery] = useState([]);
+  const [supply, setSupply] = useState({
+    establishmentYear: "",
+    contactPerson: "",
+    activityFields: [],
+    activityOther: "",
+    productCategories: [],
+    productCategoryOther: "",
+    businessRoles: [],
+    representsInternationalBrands: false,
+    internationalBrands: "",
+    certifications: [],
+    certificationsOther: "",
+    registrationDocs: [],
+    operatingCountries: "",
+    hasExportExperience: false,
+    exportExperienceDetails: "",
+    internationalDistribution: false,
+    installationSupport: false,
+    maintenanceTraining: false,
+    hasProductCatalog: false,
+    targetCooperationCountries: "",
+    companyPresentation: null,
+    productCatalogDoc: null,
+    certificateDocs: [],
+    expectations: "",
+    socialLinks: "",
+  });
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [agreementSignature, setAgreementSignature] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -732,16 +774,62 @@ function ApplicationModal({ nt, pt, onClose }) {
     setSubmitting(true);
     setUploadError("");
     try {
+      const isSupply = type === "supply_company";
+      const allActivities = isSupply
+        ? [
+            ...(supply.activityFields || []).filter((x) => x !== "Other"),
+            ...(supply.activityFields?.includes("Other") &&
+            supply.activityOther?.trim()
+              ? [supply.activityOther.trim()]
+              : []),
+          ]
+        : [];
+      const allCategories = isSupply
+        ? [
+            ...(supply.productCategories || []).filter((x) => x !== "Other"),
+            ...(supply.productCategories?.includes("Other") &&
+            supply.productCategoryOther?.trim()
+              ? [supply.productCategoryOther.trim()]
+              : []),
+          ]
+        : [];
+      const allCerts = isSupply
+        ? [
+            ...(supply.certifications || []),
+            ...(supply.certificationsOther?.trim()
+              ? [supply.certificationsOther.trim()]
+              : []),
+          ]
+        : [];
+      const estYearNum = Number(supply.establishmentYear);
+      const computedSupplyYears =
+        isSupply && estYearNum >= 1900 && estYearNum <= 2026
+          ? Math.max(1, 2026 - estYearNum)
+          : Number(experienceYears) || 5;
+
       const created = await submitPartnerApplication({
         type,
         name,
         slug: customSlug || slugifyHandle(name),
-        title,
-        specialty,
-        expertise: expertise.length > 0 ? expertise : [specialty],
-        experienceYears,
+        title: isSupply
+          ? allActivities.slice(0, 2).join(" · ") || sc.categoryShort
+          : title,
+        specialty: isSupply
+          ? allCategories[0] || sc.categoryShort
+          : specialty,
+        expertise: isSupply
+          ? allCategories.length > 0
+            ? allCategories
+            : [sc.categoryShort]
+          : expertise.length > 0
+          ? expertise
+          : [specialty],
+        experienceYears: isSupply ? computedSupplyYears : experienceYears,
         bedsCount: type === "hospital" ? bedsCount : undefined,
-        specialistsCount: type !== "doctor" ? specialistsCount : undefined,
+        specialistsCount:
+          type === "clinic" || type === "hospital"
+            ? specialistsCount
+            : undefined,
         country,
         city,
         address,
@@ -749,14 +837,30 @@ function ApplicationModal({ nt, pt, onClose }) {
         password,
         phone,
         website,
-        accreditation,
+        accreditation: isSupply
+          ? allCerts.join(", ") || "Medical Supply Partner Applicant"
+          : accreditation,
         licenseNumber,
-        consultationFee,
+        consultationFee: isSupply ? "B2B Partnership" : consultationFee,
         languages,
-        bio,
+        bio:
+          bio.trim() ||
+          (isSupply
+            ? `${name.trim()} — ${
+                allActivities.join(", ") || sc.categoryFullName
+              } based in ${city}, ${country}.`
+            : ""),
         avatar,
         coverImage,
         gallery,
+        supplyProfile: isSupply
+          ? {
+              ...supply,
+              activityFields: allActivities,
+              productCategories: allCategories,
+              certifications: allCerts,
+            }
+          : {},
         privacyAccepted,
         agreementSignature: agreementSignature.trim(),
       });
@@ -789,10 +893,10 @@ function ApplicationModal({ nt, pt, onClose }) {
           <div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-sea-300">
               <Sparkles className="h-3.5 w-3.5" />
-              {nt.apply.eyebrow}
+              {type === "supply_company" ? sc.categoryFullName : nt.apply.eyebrow}
             </span>
             <h2 className="mt-0.5 text-lg font-extrabold sm:text-xl">
-              {nt.apply.title}
+              {type === "supply_company" ? sc.formTitle : nt.apply.title}
             </h2>
           </div>
           <button
@@ -837,7 +941,23 @@ function ApplicationModal({ nt, pt, onClose }) {
                 arkmed.az/network/{submittedApp.slug}
               </div>
 
-              <div className="mx-auto mt-4 max-w-md rounded-2xl border border-slate-200 bg-slate-50 p-4 text-start text-xs text-slate-600">
+              <div className="mx-auto mt-4 max-w-md rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-start text-xs text-emerald-950">
+                <p className="flex items-center gap-1.5 font-extrabold text-emerald-900">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  {sc.receiptTitle}
+                </p>
+                <p className="mt-1 leading-relaxed text-emerald-800">
+                  {sc.receiptAdminLine}
+                </p>
+                <p className="mt-1 leading-relaxed text-emerald-800">
+                  {sc.receiptEmailLine}{" "}
+                  <span className="font-mono font-bold text-emerald-950">
+                    {submittedApp.email}
+                  </span>
+                </p>
+              </div>
+
+              <div className="mx-auto mt-3 max-w-md rounded-2xl border border-slate-200 bg-slate-50 p-4 text-start text-xs text-slate-600">
                 <p className="flex items-center gap-1.5 font-extrabold text-ark-900">
                   <KeyRound className="h-3.5 w-3.5 text-sea-600" />
                   {pt.applyExtra.submittedPortalTitle}
@@ -877,12 +997,12 @@ function ApplicationModal({ nt, pt, onClose }) {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Step 1: Entity Type */}
+              {/* Step 1: Entity Type (4 Categories) */}
               <div>
                 <label className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                   {nt.apply.step1}
                 </label>
-                <div className="mt-2.5 grid grid-cols-3 gap-2.5">
+                <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {[
                     {
                       id: "doctor",
@@ -901,6 +1021,12 @@ function ApplicationModal({ nt, pt, onClose }) {
                       label: nt.apply.catHospital,
                       sub: nt.apply.catHospitalSub,
                       icon: Hospital,
+                    },
+                    {
+                      id: "supply_company",
+                      label: sc.categoryShort,
+                      sub: sc.categorySub,
+                      icon: Package,
                     },
                   ].map((opt) => {
                     const Icon = opt.icon;
@@ -925,10 +1051,10 @@ function ApplicationModal({ nt, pt, onClose }) {
                         >
                           <Icon className="h-4 w-4" />
                         </span>
-                        <span className="mt-2.5 text-xs font-extrabold text-ark-900 sm:text-sm">
+                        <span className="mt-2.5 text-xs font-extrabold text-ark-900">
                           {opt.label}
                         </span>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[10.5px] leading-snug text-slate-500">
                           {opt.sub}
                         </span>
                       </button>
@@ -937,6 +1063,42 @@ function ApplicationModal({ nt, pt, onClose }) {
                 </div>
               </div>
 
+              {type === "supply_company" ? (
+                <SupplyCompanyApplicationFields
+                  sc={sc}
+                  pt={pt}
+                  name={name}
+                  setName={setName}
+                  customSlug={customSlug}
+                  setCustomSlug={setCustomSlug}
+                  country={country}
+                  setCountry={setCountry}
+                  city={city}
+                  setCity={setCity}
+                  website={website}
+                  setWebsite={setWebsite}
+                  email={email}
+                  setEmail={setEmail}
+                  phone={phone}
+                  setPhone={setPhone}
+                  password={password}
+                  setPassword={setPassword}
+                  confirmPassword={confirmPassword}
+                  setConfirmPassword={setConfirmPassword}
+                  showPassword={showPassword}
+                  setShowPassword={setShowPassword}
+                  bio={bio}
+                  setBio={setBio}
+                  avatar={avatar}
+                  setAvatar={setAvatar}
+                  supply={supply}
+                  setSupply={setSupply}
+                  uploading={uploading}
+                  setUploading={setUploading}
+                  setUploadError={setUploadError}
+                />
+              ) : (
+                <>
               {/* Step 2: Identity & Expertise */}
               <div className="space-y-4 rounded-3xl border border-slate-200/80 bg-slate-50/60 p-5">
                 <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
@@ -1534,6 +1696,8 @@ function ApplicationModal({ nt, pt, onClose }) {
                 </div>
 
               </div>
+                </>
+              )}
 
               {/* Step 5: Privacy Policy, Partner Agreement & Digital Signature */}
               <div className="space-y-4 rounded-3xl border border-sea-200/90 bg-gradient-to-br from-sea-50/60 via-white to-slate-50 p-5">
@@ -1625,7 +1789,7 @@ function ApplicationModal({ nt, pt, onClose }) {
                   className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-ark-950 px-7 py-3 text-sm font-bold text-white shadow-xl shadow-ark-950/20 transition-all hover:bg-sea-600 disabled:opacity-60 sm:w-auto"
                 >
                   <Send className="h-4 w-4" />
-                  {nt.apply.submitApp}
+                  {type === "supply_company" ? sc.submitBtn : nt.apply.submitApp}
                 </button>
               </div>
             </form>
@@ -2078,13 +2242,18 @@ export default function ArkMedNetworkPage() {
       {/* Interactive Filter & Discovery Bar */}
       <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
         <div className="flex flex-col gap-4 rounded-3xl border border-slate-200/90 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-          {/* Entity Type Segmented Tabs (Doctor vs Clinic vs Hospital) */}
+          {/* Entity Type Segmented Tabs (Doctor vs Clinic vs Hospital vs Supply Company) */}
           <div className="flex flex-wrap items-center gap-1 rounded-2xl bg-slate-100 p-1">
             {[
               { id: "all", label: nt.tabs.all, icon: Globe2 },
               { id: "doctor", label: nt.tabs.doctor, icon: Stethoscope },
               { id: "clinic", label: nt.tabs.clinic, icon: Building2 },
               { id: "hospital", label: nt.tabs.hospital, icon: Hospital },
+              {
+                id: "supply_company",
+                label: nt.tabs.supply_company,
+                icon: Package,
+              },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = typeFilter === tab.id;
@@ -2371,6 +2540,7 @@ export default function ArkMedNetworkPage() {
           <ApplicationModal
             nt={nt}
             pt={pt}
+            lang={lang}
             onClose={() => setApplyOpen(false)}
           />
         )}

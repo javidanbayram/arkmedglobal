@@ -3,6 +3,7 @@ import {
   approveApplicationInDb,
   getFullNetworkState,
   rejectApplicationInDb,
+  requestInfoApplicationInDb,
   restoreApplicationInDb,
   updateApplicationCommercialTermsInDb,
 } from "../../../../../lib/db";
@@ -67,6 +68,13 @@ export async function PATCH(request, context) {
       }
       return NextResponse.json({
         partner,
+        state: getFullNetworkState({ isSuperAdmin: true }),
+      });
+    }
+
+    if (body.action === "request_info") {
+      requestInfoApplicationInDb(id, body.adminNote || "");
+      return NextResponse.json({
         state: getFullNetworkState({ isSuperAdmin: true }),
       });
     }

@@ -17,6 +17,10 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Download,
+  ExternalLink,
+  FileText,
+  Globe2,
   Heart,
   Hospital,
   Languages,
@@ -25,6 +29,7 @@ import {
   Mail,
   MapPin,
   MessageSquare,
+  Package,
   Percent,
   Phone,
   Send,
@@ -47,6 +52,7 @@ import logoMark from "../../../public/network-logo-mark.png";
 import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
 import { NETWORK_TRANSLATIONS } from "../networkTranslations";
 import { getPortalT } from "../../../lib/portalTranslations";
+import { getSupplyCompanyT } from "../../../lib/supplyCompanyConfig";
 import CustomerAuthModal from "../../../components/CustomerAuthModal";
 import LeaderboardModal from "../../../components/LeaderboardModal";
 import { ProfileQrBadge } from "../../../components/PartnerQrCode";
@@ -81,6 +87,10 @@ const TYPE_META = {
   hospital: {
     icon: Hospital,
     pill: "bg-amber-400/20 text-amber-200 border-amber-400/35",
+  },
+  supply_company: {
+    icon: Package,
+    pill: "bg-indigo-400/25 text-indigo-100 border-indigo-300/45",
   },
 };
 
@@ -219,6 +229,14 @@ export default function PartnerProfileClient({ slug }) {
   const typeLabel = nt.typeLabels[partner.type] || partner.type;
   const { avg, count } = getPartnerRating(partner);
   const flag = getCountryFlag(partner.country);
+  const isSupply = partner.type === "supply_company";
+  const sp = partner.supplyProfile || {};
+  const sc = getSupplyCompanyT(lang);
+  const scp = sc.profile;
+  const socialLinksList = String(sp.socialLinks || "")
+    .split(/[\n,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   const liked = store.userInteractions.likedIds.includes(partner.id);
   const followed = store.userInteractions.followedIds.includes(partner.id);
@@ -598,7 +616,9 @@ export default function PartnerProfileClient({ slug }) {
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Award className="h-4 w-4 text-sea-600" />
-                    {partner.experienceYears}+ {nt.card.yrs}
+                    {isSupply && sp.establishmentYear
+                      ? `${scp.establishedIn} ${sp.establishmentYear}`
+                      : `${partner.experienceYears}+ ${nt.card.yrs}`}
                   </span>
                   {partner.bedsCount ? (
                     <span className="inline-flex items-center gap-1">
@@ -742,7 +762,11 @@ export default function PartnerProfileClient({ slug }) {
             )}
 
           {/* Linktree-Style Quick Action Links Bar */}
-          <div className="mt-7 grid gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            className={`mt-7 grid gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2 ${
+              isSupply && partner.website ? "lg:grid-cols-4" : "lg:grid-cols-3"
+            }`}
+          >
             <a
               href="#consult"
               onClick={(e) => {
@@ -759,15 +783,43 @@ export default function PartnerProfileClient({ slug }) {
                 </span>
                 <div>
                   <p className="text-xs font-extrabold">
-                    {nt.profile.tabConsult}
+                    {isSupply ? scp.contactCompanyBtn : nt.profile.tabConsult}
                   </p>
                   <p className="text-[11px] text-sea-200">
-                    {partner.consultationFee}
+                    {isSupply ? scp.contactCompanySub : partner.consultationFee}
                   </p>
                 </div>
               </div>
               <ArrowUpRight className="h-4 w-4 text-sea-300 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
+
+            {isSupply && partner.website && (
+              <a
+                href={
+                  partner.website.startsWith("http")
+                    ? partner.website
+                    : `https://${partner.website}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center justify-between rounded-2xl border border-indigo-200 bg-indigo-50/70 px-5 py-4 text-ark-900 transition-all hover:-translate-y-0.5 hover:border-indigo-400 hover:bg-indigo-100/70"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-xs">
+                    <Globe2 className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold">
+                      {scp.officialWebsiteBtn}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500">
+                      {partner.website.replace(/^https?:\/\//, "")}
+                    </p>
+                  </div>
+                </div>
+                <ExternalLink className="h-4 w-4 text-indigo-500" />
+              </a>
+            )}
 
             {partner.phone && (
               <a
@@ -813,50 +865,270 @@ export default function PartnerProfileClient({ slug }) {
         <div className="mt-8 grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-start">
           {/* Left Column: About, Expertise, Gallery, Reviews */}
           <div className="space-y-8">
-            {/* About & Specialties */}
+            {/* About & Specialties (or Supply Company Overview, Activity, Products, Brands, Docs & Catalog) */}
             <section className="rounded-[2rem] border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-sea-600">
-                {nt.profile.about}
+                {isSupply ? scp.companyOverview : nt.profile.about}
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-slate-700 sm:text-base">
                 {partner.bio}
               </p>
 
-              <div className="mt-7 border-t border-slate-100 pt-6">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                  {nt.profile.expertise}
-                </h3>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <span className="rounded-full bg-ark-950 px-3.5 py-1.5 text-xs font-bold text-sea-200">
-                    {partner.specialty}
-                  </span>
-                  {(partner.expertise || []).map((exp) => (
-                    <span
-                      key={exp}
-                      className="rounded-full border border-sea-200 bg-sea-50/70 px-3.5 py-1.5 text-xs font-semibold text-ark-900"
-                    >
-                      {exp}
-                    </span>
-                  ))}
-                </div>
-              </div>
+              {isSupply ? (
+                <>
+                  {/* 4. Field of Activity (Manufacturer / Distributor / Supplier + Activity Fields) */}
+                  <div className="mt-7 border-t border-slate-100 pt-6">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                      {scp.fieldOfActivity}
+                    </h3>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {(sp.businessRoles || []).map((role) => (
+                        <span
+                          key={role}
+                          className="rounded-full bg-ark-950 px-3.5 py-1.5 text-xs font-extrabold text-sea-200"
+                        >
+                          {role}
+                        </span>
+                      ))}
+                      {(sp.activityFields || []).map((af) => (
+                        <span
+                          key={af}
+                          className="rounded-full border border-indigo-200 bg-indigo-50/70 px-3.5 py-1.5 text-xs font-semibold text-indigo-900"
+                        >
+                          {af}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
 
-              <div className="mt-6 border-t border-slate-100 pt-6">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                  {nt.profile.languages}
-                </h3>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {(partner.languages || []).map((l) => (
-                    <span
-                      key={l}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-slate-700"
-                    >
-                      <Languages className="h-3.5 w-3.5 text-sea-600" />
-                      {l}
-                    </span>
-                  ))}
-                </div>
-              </div>
+                  {/* 5. Product & Service Categories */}
+                  <div className="mt-6 border-t border-slate-100 pt-6">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                      {scp.productCategories}
+                    </h3>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {(
+                        (sp.productCategories && sp.productCategories.length > 0
+                          ? sp.productCategories
+                          : partner.expertise) || []
+                      ).map((cat) => (
+                        <span
+                          key={cat}
+                          className="rounded-full border border-sea-200 bg-sea-50/70 px-3.5 py-1.5 text-xs font-semibold text-ark-900"
+                        >
+                          {cat}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 6. International Brands Represented */}
+                  {(sp.representsInternationalBrands ||
+                    sp.internationalBrands) && (
+                    <div className="mt-6 border-t border-slate-100 pt-6">
+                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                        {scp.internationalBrands}
+                      </h3>
+                      <p className="mt-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-ark-900">
+                        {sp.internationalBrands || sc.yes}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* 7. Certificates & Verified Documents */}
+                  {((sp.certifications && sp.certifications.length > 0) ||
+                    (sp.certificateDocs && sp.certificateDocs.length > 0) ||
+                    (sp.registrationDocs && sp.registrationDocs.length > 0)) && (
+                    <div className="mt-6 border-t border-slate-100 pt-6">
+                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                        {scp.certificatesDocs}
+                      </h3>
+                      {sp.certifications && sp.certifications.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {sp.certifications.map((cert) => (
+                            <span
+                              key={cert}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-emerald-800"
+                            >
+                              <BadgeCheck className="h-3.5 w-3.5" />
+                              {cert}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {((sp.certificateDocs && sp.certificateDocs.length > 0) ||
+                        (sp.registrationDocs &&
+                          sp.registrationDocs.length > 0)) && (
+                        <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                          {[
+                            ...(sp.certificateDocs || []),
+                            ...(sp.registrationDocs || []),
+                          ].map((doc, idx) => (
+                            <a
+                              key={`${doc.name}-${idx}`}
+                              href={doc.url || "#"}
+                              target={doc.url ? "_blank" : undefined}
+                              rel="noopener noreferrer"
+                              className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-bold text-ark-900 transition-colors hover:border-sea-400 hover:bg-sea-50/60"
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                <FileText className="h-4 w-4 shrink-0 text-emerald-600" />
+                                <span className="truncate">{doc.name}</span>
+                              </span>
+                              {doc.url && (
+                                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sea-600" />
+                              )}
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 8. Product Catalog & Company Presentation */}
+                  {(sp.productCatalogDoc ||
+                    sp.companyPresentation ||
+                    sp.hasProductCatalog) && (
+                    <div className="mt-6 border-t border-slate-100 pt-6">
+                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                        {scp.productCatalog}
+                      </h3>
+                      <div className="mt-3 flex flex-wrap gap-3">
+                        {sp.productCatalogDoc?.url && (
+                          <a
+                            href={sp.productCatalogDoc.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 rounded-2xl bg-ark-950 px-5 py-3 text-xs font-extrabold text-white shadow-md transition-colors hover:bg-sea-600"
+                          >
+                            <Download className="h-4 w-4 text-sea-300" />
+                            <span>{scp.downloadCatalog}</span>
+                          </a>
+                        )}
+                        {sp.companyPresentation?.url && (
+                          <a
+                            href={sp.companyPresentation.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 rounded-2xl border border-sea-300 bg-sea-50 px-5 py-3 text-xs font-extrabold text-sea-900 transition-colors hover:bg-sea-100"
+                          >
+                            <FileText className="h-4 w-4 text-sea-700" />
+                            <span>{scp.downloadPresentation}</span>
+                          </a>
+                        )}
+                        {!sp.productCatalogDoc?.url && sp.hasProductCatalog && (
+                          <a
+                            href="#consult"
+                            className="inline-flex items-center gap-2 rounded-2xl border border-sea-300 bg-sea-50 px-4 py-2.5 text-xs font-bold text-sea-900 hover:bg-sea-100"
+                          >
+                            <FileText className="h-4 w-4 text-sea-700" />
+                            <span>{scp.productCatalog} — {scp.contactCompanyBtn}</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Operational & Cooperation Capabilities */}
+                  <div className="mt-6 border-t border-slate-100 pt-6">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                      {scp.operationalCapabilities}
+                    </h3>
+                    <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                      {[
+                        {
+                          label: scp.exportExperience,
+                          val: sp.hasExportExperience,
+                        },
+                        {
+                          label: scp.intlDistribution,
+                          val: sp.internationalDistribution,
+                        },
+                        {
+                          label: scp.installationSupport,
+                          val: sp.installationSupport,
+                        },
+                        {
+                          label: scp.maintenanceTraining,
+                          val: sp.maintenanceTraining,
+                        },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 text-xs"
+                        >
+                          <span className="font-semibold text-slate-700">
+                            {item.label}
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                              item.val
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-slate-200 text-slate-600"
+                            }`}
+                          >
+                            {item.val ? sc.yes : sc.no}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    {sp.operatingCountries && (
+                      <p className="mt-3 text-xs text-slate-600">
+                        <strong className="text-ark-900">
+                          {scp.operatingIn}:
+                        </strong>{" "}
+                        {sp.operatingCountries}
+                      </p>
+                    )}
+                    {sp.targetCooperationCountries && (
+                      <p className="mt-1.5 text-xs text-slate-600">
+                        <strong className="text-ark-900">
+                          {scp.targetMarkets}:
+                        </strong>{" "}
+                        {sp.targetCooperationCountries}
+                      </p>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="mt-7 border-t border-slate-100 pt-6">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                      {nt.profile.expertise}
+                    </h3>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <span className="rounded-full bg-ark-950 px-3.5 py-1.5 text-xs font-bold text-sea-200">
+                        {partner.specialty}
+                      </span>
+                      {(partner.expertise || []).map((exp) => (
+                        <span
+                          key={exp}
+                          className="rounded-full border border-sea-200 bg-sea-50/70 px-3.5 py-1.5 text-xs font-semibold text-ark-900"
+                        >
+                          {exp}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-6 border-t border-slate-100 pt-6">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                      {nt.profile.languages}
+                    </h3>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {(partner.languages || []).map((l) => (
+                        <span
+                          key={l}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-slate-700"
+                        >
+                          <Languages className="h-3.5 w-3.5 text-sea-600" />
+                          {l}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
             </section>
 
             {/* Photo Gallery */}
@@ -1169,7 +1441,64 @@ export default function PartnerProfileClient({ slug }) {
                     <Phone className="h-4 w-4 shrink-0 text-sea-600" />
                     <span dir="ltr">{partner.phone}</span>
                   </li>
+                  {isSupply && sp.contactPerson && (
+                    <li className="flex items-start gap-2.5">
+                      <User className="mt-0.5 h-4 w-4 shrink-0 text-sea-600" />
+                      <span>
+                        <strong className="text-ark-900">
+                          {scp.contactPerson}:
+                        </strong>{" "}
+                        {sp.contactPerson}
+                      </span>
+                    </li>
+                  )}
+                  {isSupply && partner.website && (
+                    <li className="flex items-center gap-2.5">
+                      <Globe2 className="h-4 w-4 shrink-0 text-sea-600" />
+                      <a
+                        href={
+                          partner.website.startsWith("http")
+                            ? partner.website
+                            : `https://${partner.website}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="truncate font-semibold text-sea-700 hover:underline"
+                      >
+                        {partner.website}
+                      </a>
+                    </li>
+                  )}
                 </ul>
+
+                {isSupply && socialLinksList.length > 0 && (
+                  <div className="mt-4 border-t border-slate-100 pt-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      {scp.socialLinks}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {socialLinksList.map((link, idx) => {
+                        const href = link.startsWith("http")
+                          ? link
+                          : `https://${link}`;
+                        return (
+                          <a
+                            key={idx}
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-sea-700 hover:border-sea-400"
+                          >
+                            <span className="max-w-[160px] truncate">
+                              {link.replace(/^https?:\/\//, "")}
+                            </span>
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1220,10 +1549,12 @@ export default function PartnerProfileClient({ slug }) {
                     </span>
                   </div>
                     <h3 className="mt-2.5 text-lg font-extrabold">
-                      {nt.profile.requestConsultWith} {partner.name}
+                      {isSupply
+                        ? `${scp.inquiryHeading} ${partner.name}`
+                        : `${nt.profile.requestConsultWith} ${partner.name}`}
                     </h3>
                     <p className="mt-1 text-xs text-slate-300">
-                      {nt.profile.consultSub}
+                      {isSupply ? scp.inquirySub : nt.profile.consultSub}
                     </p>
                   </div>
 
@@ -1255,7 +1586,11 @@ export default function PartnerProfileClient({ slug }) {
                     required
                     value={consultMessage}
                     onChange={(e) => setConsultMessage(e.target.value)}
-                    placeholder={nt.profile.inquiryPlaceholder}
+                    placeholder={
+                      isSupply
+                        ? scp.inquiryPlaceholder
+                        : nt.profile.inquiryPlaceholder
+                    }
                     className="w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-sea-400"
                   />
 
@@ -1264,7 +1599,7 @@ export default function PartnerProfileClient({ slug }) {
                     className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-sea-500 px-5 py-3 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-colors hover:bg-sea-400"
                   >
                     <Send className="h-3.5 w-3.5" />
-                    {nt.profile.submitConsult}
+                    {isSupply ? scp.inquirySubmit : nt.profile.submitConsult}
                   </button>
                 </form>
               )}
