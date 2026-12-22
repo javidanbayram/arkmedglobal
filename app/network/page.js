@@ -22,6 +22,7 @@ import logoMark from "../../public/network-logo-mark.png";
 import { LanguageSwitcher, useAppLang } from "../../lib/langStore";
 import { getPlatformCopy } from "../../lib/networkHubTranslations";
 import PartnerApplicationForm from "../../components/PartnerApplicationForm";
+import SiteFooter from "../../components/SiteFooter";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -382,6 +383,8 @@ export default function ArkMedNetworkPartnerHub() {
           id="partner-application-form"
         />
       </section>
+
+      <SiteFooter lang={lang} />
     </div>
   );
 }

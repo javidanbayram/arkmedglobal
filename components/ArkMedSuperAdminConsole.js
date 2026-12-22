@@ -32,6 +32,7 @@ import {
   KeyRound,
   LayoutDashboard,
   Link2,
+  Lock,
   LogOut,
   Mail,
   MessageSquare,
@@ -1052,35 +1053,25 @@ export default function ArkMedSuperAdminConsole({
           id: "site_patients",
           label: sa.nav.site_patients,
           icon: Stethoscope,
-          badge:
-            pendingSitePatients.length > 0
-              ? pendingSitePatients.length
-              : sitePatientInquiries.length,
-          alert: pendingSitePatients.length > 0,
+          unavailable: true,
         },
         {
           id: "site_rfq",
           label: sa.nav.site_rfq,
           icon: Package,
-          badge: newRfqCount > 0 ? newRfqCount : rfqSubs.length,
-          alert: newRfqCount > 0,
+          unavailable: true,
         },
         {
           id: "site_suppliers",
           label: sa.nav.site_suppliers,
           icon: Handshake,
-          badge: newSupplierCount > 0 ? newSupplierCount : supplierSubs.length,
-          alert: newSupplierCount > 0,
+          unavailable: true,
         },
         {
           id: "site_consulting",
           label: sa.nav.site_consulting,
           icon: Briefcase,
-          badge:
-            newConsultingCount > 0
-              ? newConsultingCount
-              : consultingSubs.length,
-          alert: newConsultingCount > 0,
+          unavailable: true,
         },
         {
           id: "site_faq",
@@ -1093,7 +1084,7 @@ export default function ArkMedSuperAdminConsole({
     },
     {
       id: "network",
-      label: sa.groupNetwork,
+      label: "ArkMed Network & Concierge",
       isNetwork: true,
       items: [
         {
@@ -1335,11 +1326,20 @@ export default function ArkMedSuperAdminConsole({
             </Link>
 
             <Link
+              href="/concierge"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
+              ArkMed Concierge
+              <ArrowUpRight className="h-3 w-3" />
+            </Link>
+
+            <Link
               href="/network"
               className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition-colors hover:bg-sky-500/25"
             >
               <Globe2 className="h-3.5 w-3.5 text-sky-300" />
-              {ad.liveNetwork}
+              ArkMed Network
               <ArrowUpRight className="h-3 w-3" />
             </Link>
 
@@ -1414,6 +1414,29 @@ export default function ArkMedSuperAdminConsole({
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const active = section === item.id;
+                    if (item.unavailable) {
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          disabled
+                          aria-disabled="true"
+                          title="Currently unavailable — not active on arkmed.az"
+                          className="flex cursor-not-allowed items-center justify-between gap-2 rounded-2xl border border-dashed border-slate-200/80 bg-slate-50/80 px-3 py-2 text-xs font-semibold text-slate-400 opacity-75 lg:w-full"
+                        >
+                          <span className="flex items-center gap-2.5 truncate">
+                            <Icon className="h-4 w-4 shrink-0 text-slate-300" />
+                            <span className="truncate line-through decoration-slate-300">
+                              {item.label}
+                            </span>
+                          </span>
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-200/70 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                            <Lock className="h-2.5 w-2.5" />
+                            Off
+                          </span>
+                        </button>
+                      );
+                    }
                     return (
                       <button
                         key={item.id}
@@ -1499,14 +1522,21 @@ export default function ArkMedSuperAdminConsole({
                 />
                 <div>
                   <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-200">
-                    ArkMED Super Admin · {sa.groupNetwork} Module
+                    ArkMED Super Admin · Network &amp; Concierge Module
                   </p>
                   <p className="text-sm font-extrabold">
-                    {sa.nav[section] || sa.groupNetwork}
+                    {sa.nav[section] || "ArkMed Network & Concierge"}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/concierge"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/35 bg-emerald-400/20 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-400/30"
+                >
+                  Open /concierge
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
                 <Link
                   href="/network"
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-white/20"
@@ -1643,7 +1673,7 @@ export default function ArkMedSuperAdminConsole({
                     </p>
                   </div>
                   <span className="rounded-full bg-sea-50 px-3 py-1 text-[11px] font-extrabold text-sea-800">
-                    5 Dedicated Sections
+                    1 Active (FAQ) · 4 Unavailable
                   </span>
                 </div>
 
@@ -1652,56 +1682,92 @@ export default function ArkMedSuperAdminConsole({
                     {
                       id: "site_patients",
                       title: sa.nav.site_patients,
-                      sub: "arkmed.az/#contact + 11 /services/* pages",
+                      sub: "Currently inactive — disabled for Super Admin",
                       icon: Stethoscope,
                       total: sitePatientInquiries.length,
-                      unread: pendingSitePatients.length,
+                      unread: 0,
                       word: sa.overview.pendingWord,
+                      unavailable: true,
                     },
                     {
                       id: "site_rfq",
                       title: sa.nav.site_rfq,
-                      sub: "arkmed.az/#procurement (Request a Quote)",
+                      sub: "Currently inactive — supplier RFQs live on ArkMed Concierge",
                       icon: Package,
                       total: rfqSubs.length,
-                      unread: newRfqCount,
+                      unread: 0,
                       word: sa.overview.newWord,
+                      unavailable: true,
                     },
                     {
                       id: "site_suppliers",
                       title: sa.nav.site_suppliers,
-                      sub: "arkmed.az/#procurement (Contact Suppliers)",
+                      sub: "Currently inactive — partner applications live on ArkMed Network",
                       icon: Handshake,
                       total: supplierSubs.length,
-                      unread: newSupplierCount,
+                      unread: 0,
                       word: sa.overview.newWord,
+                      unavailable: true,
                     },
                     {
                       id: "site_consulting",
                       title: sa.nav.site_consulting,
-                      sub: "arkmed.az/#consulting (B2B Consulting & SMM)",
+                      sub: "Currently inactive — disabled for Super Admin",
                       icon: Briefcase,
                       total: consultingSubs.length,
-                      unread: newConsultingCount,
+                      unread: 0,
                       word: sa.overview.newWord,
+                      unavailable: true,
                     },
                     {
                       id: "site_faq",
                       title: sa.nav.site_faq,
-                      sub: "arkmed.az/#faq (Visitor Questions)",
+                      sub: "arkmed.az/#faq (Active FAQ Questions Desk)",
                       icon: HelpCircle,
                       total: faqSubs.length,
                       unread: newFaqCount,
                       word: sa.overview.newWord,
+                      unavailable: false,
                     },
                   ].map((card) => {
                     const Icon = card.icon;
+                    if (card.unavailable) {
+                      return (
+                        <div
+                          key={card.id}
+                          aria-disabled="true"
+                          className="flex cursor-not-allowed flex-col justify-between rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-4 text-start opacity-65"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-200 text-slate-400">
+                              <Icon className="h-5 w-5" />
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+                              <Lock className="h-3 w-3" />
+                              Unavailable
+                            </span>
+                          </div>
+                          <div className="mt-3.5">
+                            <p className="text-sm font-extrabold text-slate-500">
+                              {card.title}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-slate-400">
+                              {card.sub}
+                            </p>
+                          </div>
+                          <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-2.5 text-[11px] font-semibold text-slate-400">
+                            <span>Paused / Not in use</span>
+                            <Lock className="h-3 w-3" />
+                          </div>
+                        </div>
+                      );
+                    }
                     return (
                       <button
                         key={card.id}
                         type="button"
                         onClick={() => setSection(card.id)}
-                        className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/50 p-4 text-start transition-all hover:-translate-y-0.5 hover:border-sea-400 hover:bg-white hover:shadow-md"
+                        className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-sea-300 bg-sea-50/40 p-4 text-start transition-all hover:-translate-y-0.5 hover:border-sea-500 hover:bg-white hover:shadow-md"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-ark-950 text-sea-300 transition-colors group-hover:bg-sea-600 group-hover:text-white">
@@ -1712,8 +1778,8 @@ export default function ArkMedSuperAdminConsole({
                               {card.unread} {card.word}
                             </span>
                           ) : (
-                            <span className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
-                              {card.total} {sa.overview.totalWord}
+                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                              Active · {card.total} {sa.overview.totalWord}
                             </span>
                           )}
                         </div>
@@ -1755,10 +1821,10 @@ export default function ArkMedSuperAdminConsole({
                     </span>
                     <div>
                       <h2 className="text-base font-extrabold text-[#0d2c7a]">
-                        {sa.overview.networkGroupTitle}
+                        ArkMed Network &amp; Concierge Module
                       </h2>
                       <p className="text-xs text-slate-500">
-                        {sa.overview.networkGroupSub}
+                        Approve partner applications from ArkMed Network (/network) to publish them live on ArkMed Concierge (/concierge).
                       </p>
                     </div>
                   </div>
@@ -2196,12 +2262,12 @@ export default function ArkMedSuperAdminConsole({
                 <p className="text-xs text-slate-500">
                   Approving publishes instantly to{" "}
                   <Link
-                    href="/network"
-                    className="font-bold text-sea-600 hover:underline"
+                    href="/concierge"
+                    className="font-bold text-emerald-700 hover:underline"
                   >
-                    /network
+                    /concierge
                   </Link>{" "}
-                  and activates the Partner Portal login.
+                  (ArkMed Concierge) and activates the Partner Portal login.
                 </p>
               </div>
 

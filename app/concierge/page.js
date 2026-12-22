@@ -44,6 +44,7 @@ import { getPlatformCopy } from "../../lib/networkHubTranslations";
 import { LanguageSwitcher, useAppLang } from "../../lib/langStore";
 import CustomerAuthModal from "../../components/CustomerAuthModal";
 import LeaderboardModal from "../../components/LeaderboardModal";
+import SiteFooter from "../../components/SiteFooter";
 import {
   COVER_THEMES,
   POINT_RULES,
@@ -854,19 +855,21 @@ export default function ArkMedConciergePage() {
             />
           </div>
 
-          {/* Right Client Actions: Language Bar + Leaderboard + Client Account */}
+          {/* Right Client Actions: Language Bar + Leaderboard (registered clients only) + Client Account */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <LanguageSwitcher lang={lang} setLang={setLang} />
 
-            <button
-              type="button"
-              onClick={() => setLeaderboardOpen(true)}
-              title={pt.common.leaderboard}
-              className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs font-bold text-amber-800 transition-colors hover:border-amber-300 hover:bg-amber-100"
-            >
-              <Trophy className="h-3.5 w-3.5 text-amber-600" />
-              <span className="hidden lg:inline">{pt.common.leaderboard}</span>
-            </button>
+            {customer && (
+              <button
+                type="button"
+                onClick={() => setLeaderboardOpen(true)}
+                title={pt.common.leaderboard}
+                className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 transition-colors hover:border-amber-400 hover:bg-amber-100"
+              >
+                <Trophy className="h-3.5 w-3.5 text-amber-600" />
+                <span className="hidden lg:inline">{pt.common.leaderboard}</span>
+              </button>
+            )}
 
             {customer ? (
               <Link
@@ -902,15 +905,15 @@ export default function ArkMedConciergePage() {
         </div>
       </header>
 
-      {/* Hero / Concierge Client Banner */}
-      <section className="relative overflow-hidden bg-ark-950 text-white">
+      {/* Hero / Engaging Emerald & Warm Gold Concierge Client Banner */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#041f1b] via-[#07332c] to-[#0f4c45] text-white">
         <div
           aria-hidden
-          className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-sea-500/20 blur-[120px]"
+          className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-400/20 blur-[120px]"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-sea-400/15 blur-[120px]"
+          className="pointer-events-none absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-amber-400/15 blur-[120px]"
         />
         <div
           aria-hidden
@@ -920,33 +923,44 @@ export default function ArkMedConciergePage() {
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-sea-400/30 bg-sea-400/10 px-3.5 py-1 text-xs font-semibold text-sea-200">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-amber-400/15 px-3.5 py-1 text-xs font-semibold text-amber-200">
                 <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sea-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-sea-400" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-300 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-300" />
                 </span>
                 {cc.heroBadge}
               </div>
 
               <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
                 {cc.heroTitle}{" "}
-                <span className="bg-gradient-to-r from-sea-300 via-sea-200 to-white bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-amber-200 bg-clip-text text-transparent">
                   {cc.heroTitleHighlight}
                 </span>
               </h1>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-emerald-100/80 sm:text-base">
                 {cc.heroSub}
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
                 {customer ? (
-                  <Link
-                    href="/account"
-                    className="inline-flex items-center gap-2 rounded-full bg-sea-500 px-5 py-2.5 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-all hover:bg-sea-400 sm:text-sm"
-                  >
-                    <User className="h-4 w-4" />
-                    {cc.myAccountBtn} ({customer.points} {pt.common.pts})
-                  </Link>
+                  <>
+                    <Link
+                      href="/account"
+                      className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 px-5 py-2.5 text-xs font-extrabold text-ark-950 shadow-lg shadow-emerald-500/25 transition-all hover:brightness-105 sm:text-sm"
+                    >
+                      <User className="h-4 w-4" />
+                      {cc.myAccountBtn} ({customer.points} {pt.common.pts})
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => setLeaderboardOpen(true)}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-300/40 bg-amber-400/15 px-5 py-2.5 text-xs font-extrabold text-amber-200 backdrop-blur-md transition-all hover:bg-amber-400/25 sm:text-sm"
+                    >
+                      <Trophy className="h-4 w-4 text-amber-300" />
+                      {pt.common.leaderboardRewards}
+                    </button>
+                  </>
                 ) : (
                   <button
                     type="button"
@@ -956,21 +970,12 @@ export default function ArkMedConciergePage() {
                         initialTab: "register",
                       })
                     }
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-sea-500 px-5 py-2.5 text-xs font-extrabold text-ark-950 shadow-lg shadow-sea-500/25 transition-all hover:bg-sea-400 sm:text-sm"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-emerald-300 px-6 py-3 text-xs font-extrabold text-ark-950 shadow-xl shadow-black/20 transition-all hover:-translate-y-0.5 hover:brightness-105 sm:text-sm"
                   >
                     <Sparkles className="h-4 w-4" />
                     {cc.createAccountBtn}
                   </button>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => setLeaderboardOpen(true)}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/15 px-5 py-2.5 text-xs font-extrabold text-amber-200 backdrop-blur-md transition-all hover:bg-amber-400/25 sm:text-sm"
-                >
-                  <Trophy className="h-4 w-4 text-amber-300" />
-                  {pt.common.leaderboardRewards}
-                </button>
               </div>
             </div>
 
@@ -1217,7 +1222,46 @@ export default function ArkMedConciergePage() {
             </AnimatePresence>
           </div>
         )}
+
+        {/* Become a Partner Prompt -> Links to ArkMed Network */}
+        <section className="relative mt-16 overflow-hidden rounded-[2.25rem] border border-sky-400/30 bg-gradient-to-br from-[#0b193b] via-[#1b397e] to-[#0b83be] p-8 text-white shadow-2xl shadow-[#0b193b]/20 sm:p-12">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-sky-300/20 blur-[100px]"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:38px_38px]"
+          />
+
+          <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/35 bg-sky-400/15 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-100">
+                <Stethoscope className="h-3.5 w-3.5 text-sky-300" />
+                {cc.partnerCtaBadge}
+              </span>
+              <h2 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
+                {cc.partnerCtaTitle}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-sky-100/85">
+                {cc.partnerCtaSub}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/network"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-xs font-extrabold text-[#0b193b] shadow-xl transition-all hover:-translate-y-0.5 hover:bg-sky-50 sm:text-sm"
+              >
+                <span>{cc.partnerCtaBtn}</span>
+                <ArrowUpRight className="h-4 w-4 text-[#0b83be]" />
+              </Link>
+            </div>
+          </div>
+        </section>
       </main>
+
+      <SiteFooter lang={lang} />
 
       {/* Floating Comparison Bar */}
       <AnimatePresence>
@@ -1293,7 +1337,7 @@ export default function ArkMedConciergePage() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {leaderboardOpen && (
+        {customer && leaderboardOpen && (
           <LeaderboardModal
             leaderboard={store.leaderboard || []}
             customer={customer}
@@ -1327,3 +1371,4 @@ export default function ArkMedConciergePage() {
     </div>
   );
 }
+

@@ -1242,3 +1242,4 @@ export default function PartnerApplicationForm({
     </section>
   );
 }
+

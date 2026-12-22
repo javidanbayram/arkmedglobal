@@ -59,6 +59,7 @@ import {
 } from "../../../lib/homeSectionsData";
 import CustomerAuthModal from "../../../components/CustomerAuthModal";
 import LeaderboardModal from "../../../components/LeaderboardModal";
+import SiteFooter from "../../../components/SiteFooter";
 import { ProfileQrBadge } from "../../../components/PartnerQrCode";
 import {
   AUTH_REQUIRED_MESSAGE,
@@ -483,14 +484,16 @@ export default function PartnerProfileClient({ slug }) {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setLeaderboardOpen(true)}
-              className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 md:inline-flex"
-            >
-              <Trophy className="h-3.5 w-3.5 text-amber-600" />
-              <span>{pt.common.leaderboard}</span>
-            </button>
+            {customer && (
+              <button
+                type="button"
+                onClick={() => setLeaderboardOpen(true)}
+                className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 md:inline-flex"
+              >
+                <Trophy className="h-3.5 w-3.5 text-amber-600" />
+                <span>{pt.common.leaderboard}</span>
+              </button>
+            )}
 
             {customer ? (
               <Link
@@ -1843,9 +1846,9 @@ export default function PartnerProfileClient({ slug }) {
         )}
       </AnimatePresence>
 
-      {/* Leaderboard Modal */}
+      {/* Leaderboard Modal (registered clients only) */}
       <AnimatePresence>
-        {leaderboardOpen && (
+        {customer && leaderboardOpen && (
           <LeaderboardModal
             leaderboard={store.leaderboard || []}
             customer={customer}
@@ -1886,6 +1889,8 @@ export default function PartnerProfileClient({ slug }) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <SiteFooter lang={lang} />
     </div>
   );
 }

@@ -22,6 +22,7 @@ import logoMark from "../public/network-logo-mark.png";
 import { LanguageSwitcher, useAppLang } from "../lib/langStore";
 import { getPlatformCopy } from "../lib/networkHubTranslations";
 import PartnerApplicationForm from "./PartnerApplicationForm";
+import SiteFooter from "./SiteFooter";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -293,6 +294,9 @@ export default function NetworkCategoryLanding({ categoryKey = "doctors" }) {
           id="partner-application-form"
         />
       </div>
+
+      <SiteFooter lang={lang} />
     </div>
   );
 }
+

@@ -36,6 +36,7 @@ import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
 import { getPortalT } from "../../../lib/portalTranslations";
 import { NETWORK_TRANSLATIONS } from "../networkTranslations";
 import { LeaderboardTable } from "../../../components/LeaderboardModal";
+import SiteFooter from "../../../components/SiteFooter";
 import { POINT_RULES, getCustomerTier } from "../../../lib/gamification";
 import {
   COUNTRIES,
@@ -1181,6 +1182,8 @@ export default function CustomerAccountPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <SiteFooter lang={lang} />
     </div>
   );
 }

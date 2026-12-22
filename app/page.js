@@ -15,7 +15,6 @@ import {
 } from "framer-motion";
 import {
   ArrowRight,
-  ArrowUp,
   ArrowUpRight,
   BadgeCheck,
   Building2,
@@ -26,11 +25,8 @@ import {
   HeartPulse,
   Hospital,
   LogIn,
-  Mail,
-  MapPin,
   Menu,
   Package,
-  Phone,
   Plane,
   QrCode,
   ShieldCheck,
@@ -43,11 +39,11 @@ import {
 } from "lucide-react";
 
 import logoMark from "../public/logo-mark.png";
-import logoFullLight from "../public/logo-full-light.png";
 import { LANGUAGES, TRANSLATIONS } from "./translations";
 import { LanguageSwitcher, useAppLang } from "../lib/langStore";
-import { ARKMED_CONTACT, getHomeSectionsT } from "../lib/homeSectionsData";
+import { getHomeSectionsT } from "../lib/homeSectionsData";
 import { getPlatformCopy } from "../lib/networkHubTranslations";
+import SiteFooter from "../components/SiteFooter";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -751,7 +747,7 @@ function ConciergeHomeSection({ lang }) {
   return (
     <section
       id="concierge"
-      className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-slate-50 py-24 sm:py-28"
+      className="concierge-theme relative overflow-hidden bg-gradient-to-b from-emerald-50/40 via-white to-slate-50 py-24 sm:py-28"
     >
       <div
         aria-hidden
@@ -870,7 +866,7 @@ function NetworkHomeSection({ lang }) {
   return (
     <section
       id="network"
-      className="relative overflow-hidden bg-ark-950 py-24 text-white sm:py-28"
+      className="network-theme relative overflow-hidden bg-ark-950 py-24 text-white sm:py-28"
     >
       <div
         aria-hidden
@@ -1064,123 +1060,7 @@ function FaqHomeSection({ lang }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Footer                                                                    */
-/* -------------------------------------------------------------------------- */
-
-function Footer({ lang }) {
-  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-  const pc = getPlatformCopy(lang);
-  const nh = pc.networkHub;
-
-  return (
-    <footer className="relative overflow-hidden bg-ark-950 text-slate-400">
-      <div
-        aria-hidden
-        className="absolute left-1/2 top-0 h-px w-2/3 -translate-x-1/2 bg-gradient-to-r from-transparent via-sea-400/60 to-transparent"
-      />
-
-      <div className="relative mx-auto grid max-w-7xl gap-12 px-6 pb-12 pt-16 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
-        <div>
-          <Image
-            src={logoFullLight}
-            alt="ArkMED Global Health"
-            width={900}
-            height={812}
-            className="h-28 w-auto"
-          />
-          <p className="mt-4 max-w-xs text-sm">{t.footer.tagline}</p>
-          <ul className="mt-6 space-y-2.5 text-sm">
-            {[
-              [Mail, ARKMED_CONTACT.email],
-              [Phone, ARKMED_CONTACT.phonePrimary],
-              [MapPin, ARKMED_CONTACT.address],
-            ].map(([Icon, text]) => (
-              <li key={text} className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-sea-400">
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span>{text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <h4 className="text-sm font-bold text-white">{pc.nav.concierge}</h4>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            <li>
-              <Link href="/concierge" className="transition-colors hover:text-sea-300">
-                {pc.nav.concierge}
-              </Link>
-            </li>
-            <li>
-              <Link href="/account" className="transition-colors hover:text-sea-300">
-                {pc.nav.clientAccount}
-              </Link>
-            </li>
-            <li>
-              <a href="#faq" className="transition-colors hover:text-sea-300">
-                {pc.nav.faq}
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 className="text-sm font-bold text-white">{pc.nav.network}</h4>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            <li>
-              <Link href="/network" className="transition-colors hover:text-sea-300">
-                {pc.nav.network}
-              </Link>
-            </li>
-            <li>
-              <Link href="/network/doctors" className="transition-colors hover:text-sea-300">
-                {nh.categories.doctors.title}
-              </Link>
-            </li>
-            <li>
-              <Link href="/network/clinics" className="transition-colors hover:text-sea-300">
-                {nh.categories.clinics.title}
-              </Link>
-            </li>
-            <li>
-              <Link href="/network/hospitals" className="transition-colors hover:text-sea-300">
-                {nh.categories.hospitals.title}
-              </Link>
-            </li>
-            <li>
-              <Link href="/network/suppliers" className="transition-colors hover:text-sea-300">
-                {nh.categories.suppliers.title}
-              </Link>
-            </li>
-            <li>
-              <Link href="/partner" className="transition-colors hover:text-sea-300">
-                {pc.nav.partnerLogin}
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="relative border-t border-white/10 py-6">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 text-xs sm:flex-row">
-          <p>{t.footer.rights}</p>
-          <a
-            href="#"
-            aria-label="Back to top"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-sea-300 transition-colors hover:border-sea-400/60"
-          >
-            <ArrowUp className="h-4 w-4" />
-          </a>
-        </div>
-      </div>
-    </footer>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Main Page (arkmed.az — Strictly 3 Sections: Concierge, Network, FAQ)      */
+/*  Main Page (arkmed.az — Hero + Concierge, Network, FAQ + Shared Footer)    */
 /* -------------------------------------------------------------------------- */
 
 export default function HomePage() {
@@ -1193,7 +1073,7 @@ export default function HomePage() {
       <ConciergeHomeSection lang={lang} />
       <NetworkHomeSection lang={lang} />
       <FaqHomeSection lang={lang} />
-      <Footer lang={lang} />
+      <SiteFooter lang={lang} />
     </main>
   );
 }

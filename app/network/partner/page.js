@@ -46,6 +46,7 @@ import { LanguageSwitcher, useAppLang } from "../../../lib/langStore";
 import { getPortalT } from "../../../lib/portalTranslations";
 import { NETWORK_TRANSLATIONS } from "../networkTranslations";
 import { PartnerPortalQrCard } from "../../../components/PartnerQrCode";
+import SiteFooter from "../../../components/SiteFooter";
 import {
   COUNTRIES,
   SPECIALTIES,
@@ -1706,6 +1707,8 @@ export default function PartnerPortalPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <SiteFooter lang={lang} />
     </div>
   );
 }

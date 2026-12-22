@@ -9,3 +9,4 @@ export default async function ConciergePartnerProfilePage({ params }) {
   const { slug } = await params;
   return <PartnerProfileClient slug={slug} />;
 }
+
