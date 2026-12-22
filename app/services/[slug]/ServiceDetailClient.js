@@ -12,12 +12,15 @@ import {
   ArrowUpRight,
   Baby,
   BadgeCheck,
+  Bone,
+  Brain,
   Building2,
   CalendarCheck,
   Check,
   CheckCircle2,
   Clock,
   Droplets,
+  Ear,
   Eye,
   FileUp,
   Globe2,
@@ -25,6 +28,7 @@ import {
   HeartPulse,
   MapPin,
   MessageCircle,
+  Scale,
   Scissors,
   Send,
   ShieldCheck,
@@ -55,6 +59,11 @@ const ICONS = {
   Accessibility,
   HeartPulse,
   Stethoscope,
+  ShieldCheck,
+  Bone,
+  Brain,
+  Scale,
+  Ear,
 };
 
 const PAGE_LABELS = {
@@ -88,7 +97,7 @@ const PAGE_LABELS = {
     sentDesc:
       "has been logged with our medical coordination desk. A coordinator will contact you shortly.",
     whatsappQuick: "Chat on WhatsApp",
-    otherServices: "Explore Other Medical Services",
+    otherServices: "Explore All Medical Specialties",
   },
   az: {
     backHome: "ArkMED Ana Səhifəyə Qayıt",
@@ -120,7 +129,7 @@ const PAGE_LABELS = {
     sentDesc:
       "nömrəli sorğunuz tibbi koordinasiya mərkəzinə yönləndirildi. Tezliklə sizinlə əlaqə saxlanılacaq.",
     whatsappQuick: "WhatsApp ilə Yaz",
-    otherServices: "Digər Tibbi Xidmətlərə Bax",
+    otherServices: "Bütün Tibbi Sahələrə Bax",
   },
   ru: {
     backHome: "На главную ArkMED",
@@ -152,7 +161,7 @@ const PAGE_LABELS = {
     sentDesc:
       "передан в службу медицинской координации. Специалист свяжется с вами в ближайшее время.",
     whatsappQuick: "Написать в WhatsApp",
-    otherServices: "Другие медицинские услуги",
+    otherServices: "Все медицинские направления",
   },
   ar: {
     backHome: "العودة إلى الرئيسية ArkMED",
@@ -184,7 +193,7 @@ const PAGE_LABELS = {
     sentDesc:
       "تم تسجيله لدى فريق التنسيق الطبي وسنتواصل معك قريباً.",
     whatsappQuick: "تواصل عبر واتساب",
-    otherServices: "استكشف خدمات طبية أخرى",
+    otherServices: "استكشف جميع التخصصات الطبية",
   },
 };
 

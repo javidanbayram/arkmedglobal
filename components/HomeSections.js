@@ -12,7 +12,9 @@ import {
   BadgeCheck,
   BarChart3,
   BedDouble,
+  Bone,
   Bot,
+  Brain,
   Building2,
   CalendarCheck,
   Check,
@@ -20,6 +22,7 @@ import {
   Clock,
   Cpu,
   Droplets,
+  Ear,
   ExternalLink,
   Eye,
   FileCheck2,
@@ -39,6 +42,7 @@ import {
   Phone,
   Pill,
   Plane,
+  Scale,
   ScanLine,
   Scissors,
   Send,
@@ -81,6 +85,11 @@ const SERVICE_ICONS = {
   Accessibility,
   HeartPulse,
   Stethoscope,
+  ShieldCheck,
+  Bone,
+  Brain,
+  Scale,
+  Ear,
 };
 
 const PROC_ICONS = {
@@ -142,10 +151,10 @@ const SERVICES_HUB_T = {
       {
         id: "medical-tourism",
         num: "01",
-        tag: "11 Clinical Specialties",
+        tag: "18 Clinical Specialties",
         title: "Medical Tourism",
-        desc: "End-to-end international patient coordination across 11 specialties — IVF, Dentistry, Hair Transplant, Naftalan Oil Therapy, Diagnostics & more.",
-        highlights: ["11 Specialties", "Azerbaijan & Global Hubs", "Full Travel Care"],
+        desc: "End-to-end international patient coordination across 18 specialties — IVF, Dentistry, Hair Transplant, Cardiology, Oncology, Orthopedics, Naftalan & more.",
+        highlights: ["18 Specialties", "Azerbaijan & Global Hubs", "Full Travel Care"],
         cta: "Explore Medical Tourism",
         href: "/medical-tourism",
         icon: "Plane",
@@ -211,10 +220,10 @@ const SERVICES_HUB_T = {
       {
         id: "medical-tourism",
         num: "01",
-        tag: "11 Tibbi Sahə",
+        tag: "18 Tibbi Sahə",
         title: "Tibbi Turizm",
-        desc: "IVF, Stomatologiya, Saç Əkimi, Naftalan Neft Müalicəsi, Diaqnostika və daha çox — 11 istiqamət üzrə başdan-sona pasiyent koordinasiyası.",
-        highlights: ["11 Xidmət", "Azərbaycan və Dünya", "Tam Səyahət Dəstəyi"],
+        desc: "IVF, Stomatologiya, Saç Əkimi, Kardiologiya, Onkologiya, Ortopediya, Naftalan və daha çox — 18 ixtisaslaşmış tibbi sahə üzrə tam koordinasiya.",
+        highlights: ["18 Tibbi Sahə", "Azərbaycan və Dünya", "Tam Səyahət Dəstəyi"],
         cta: "Tibbi Turizm Səhifəsinə Keç",
         href: "/medical-tourism",
         icon: "Plane",
@@ -280,10 +289,10 @@ const SERVICES_HUB_T = {
       {
         id: "medical-tourism",
         num: "01",
-        tag: "11 специальностей",
+        tag: "18 специальностей",
         title: "Медицинский туризм",
-        desc: "Полное сопровождение пациентов по 11 направлениям — ЭКО, стоматология, пересадка волос, нафталанотерапия, диагностика и другое.",
-        highlights: ["11 направлений", "Азербайджан и мир", "Полный консьерж"],
+        desc: "Полное сопровождение пациентов по 18 направлениям — ЭКО, стоматология, кардиология, онкология, ортопедия, нейрохирургия, нафталан и др.",
+        highlights: ["18 направлений", "Азербайджан и мир", "Полный консьерж"],
         cta: "Открыть Медтуризм",
         href: "/medical-tourism",
         icon: "Plane",
@@ -349,10 +358,10 @@ const SERVICES_HUB_T = {
       {
         id: "medical-tourism",
         num: "01",
-        tag: "11 تخصصاً طبياً",
+        tag: "18 تخصصاً طبياً",
         title: "السياحة العلاجية",
-        desc: "تنسيق علاجي متكامل للمرضى الدوليين عبر 11 تخصصاً طبياً — الخصوبة، طب الأسنان، زراعة الشعر، علاج نفطلان، الفحوصات الشاملة والمزيد.",
-        highlights: ["11 تخصصاً", "أذربيجان والعالم", "تنسيق السفر والإقامة"],
+        desc: "تنسيق علاجي متكامل للمرضى الدوليين عبر 18 تخصصاً طبياً — الخصوبة، الأسنان، القلب، الأورام، العظام، الأعصاب، نفطلان والمزيد.",
+        highlights: ["18 تخصصاً", "أذربيجان والعالم", "تنسيق السفر والإقامة"],
         cta: "افتح صفحة السياحة العلاجية",
         href: "/medical-tourism",
         icon: "Plane",
@@ -625,7 +634,6 @@ export function MedicalTourismSection({ lang = "en" }) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={viewport}
                 transition={{ duration: 0.55, delay: idx * 0.04, ease: EASE }}
-                className={srv.order === 11 ? "sm:col-span-2 lg:col-span-1 xl:col-span-2" : ""}
               >
                 <Link
                   href={`/services/${srv.slug}`}

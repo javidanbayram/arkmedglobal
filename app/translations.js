@@ -19,8 +19,8 @@ export const TRANSLATIONS = {
       services: [
         {
           title: "Medical Tourism",
-          desc: "11 specialized clinical areas across Azerbaijan & top global hubs.",
-          tag: "11 Services",
+          desc: "18 specialized clinical areas across Azerbaijan & top global hubs.",
+          tag: "18 Services",
           href: "/medical-tourism",
         },
         {
@@ -539,8 +539,8 @@ export const TRANSLATIONS = {
       services: [
         {
           title: "Tibbi Turizm",
-          desc: "Azərbaycan və beynəlxalq mərkəzlərdə 11 əsas tibbi sahə.",
-          tag: "11 Xidmət",
+          desc: "Azərbaycan və beynəlxalq mərkəzlərdə 18 əsas tibbi sahə.",
+          tag: "18 Xidmət",
           href: "/medical-tourism",
         },
         {
@@ -1059,8 +1059,8 @@ export const TRANSLATIONS = {
       services: [
         {
           title: "Медицинский туризм",
-          desc: "11 профильных направлений в Азербайджане и зарубежных клиниках.",
-          tag: "11 услуг",
+          desc: "18 профильных направлений в Азербайджане и зарубежных клиниках.",
+          tag: "18 услуг",
           href: "/medical-tourism",
         },
         {
@@ -1579,8 +1579,8 @@ export const TRANSLATIONS = {
       services: [
         {
           title: "السياحة العلاجية",
-          desc: "11 تخصصاً طبياً في أذربيجان وأبرز المراكز الدولية.",
-          tag: "11 خدمة",
+          desc: "18 تخصصاً طبياً في أذربيجان وأبرز المراكز الدولية.",
+          tag: "18 خدمة",
           href: "/medical-tourism",
         },
         {
