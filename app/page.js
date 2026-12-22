@@ -2,8 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import {
+  motion,
+  animate,
+  AnimatePresence,
+  useInView,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import {
   ArrowRight,
   ArrowUp,
@@ -11,7 +20,10 @@ import {
   BadgeCheck,
   Building2,
   CalendarCheck,
+  Check,
   ChevronDown,
+  Globe2,
+  HeartPulse,
   Hospital,
   LogIn,
   Mail,
@@ -19,9 +31,11 @@ import {
   Menu,
   Package,
   Phone,
+  Plane,
   QrCode,
   ShieldCheck,
   Sparkles,
+  Star,
   Stethoscope,
   Trophy,
   Users,
@@ -32,11 +46,32 @@ import logoMark from "../public/logo-mark.png";
 import logoFullLight from "../public/logo-full-light.png";
 import { LANGUAGES, TRANSLATIONS } from "./translations";
 import { LanguageSwitcher, useAppLang } from "../lib/langStore";
-import { ARKMED_CONTACT } from "../lib/homeSectionsData";
+import { ARKMED_CONTACT, getHomeSectionsT } from "../lib/homeSectionsData";
 import { getPlatformCopy } from "../lib/networkHubTranslations";
 
 const EASE = [0.22, 1, 0.36, 1];
 
+const stagger = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } },
+};
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 32 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } },
+};
+
+const wordIn = {
+  hidden: { opacity: 0, y: 40, filter: "blur(12px)" },
+  show: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: { duration: 0.9, ease: EASE },
+  },
+};
+
+const JOURNEY_ICONS = [CalendarCheck, Plane, HeartPulse];
 const CONCIERGE_ICONS = [BadgeCheck, Trophy, CalendarCheck, QrCode];
 const NETWORK_CAT_ICONS = {
   doctors: Stethoscope,
@@ -44,6 +79,455 @@ const NETWORK_CAT_ICONS = {
   hospitals: Hospital,
   suppliers: Package,
 };
+
+function HeroButton({ children, href = "#", variant = "primary", icon = true }) {
+  const styles = {
+    primary:
+      "bg-ark-900 text-white shadow-lg shadow-ark-900/25 hover:bg-ark-800 hover:shadow-sea-500/40",
+    secondary:
+      "bg-white text-ark-900 ring-1 ring-slate-200 hover:ring-sea-600 hover:text-sea-700",
+  };
+  return (
+    <Link
+      href={href}
+      className={`group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-3 text-sm font-semibold transition-all duration-300 hover:scale-105 active:scale-95 ${styles[variant]}`}
+    >
+      {variant !== "secondary" && (
+        <span
+          aria-hidden
+          className="absolute inset-y-0 left-0 w-1/3 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-[320%]"
+        />
+      )}
+      <span className="relative">{children}</span>
+      {icon && (
+        <ArrowRight className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+      )}
+    </Link>
+  );
+}
+
+function CountUp({ to, suffix = "" }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true });
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    const controls = animate(0, to, {
+      duration: 2,
+      delay: 0.6,
+      ease: EASE,
+      onUpdate: (v) => setN(Math.round(v)),
+    });
+    return () => controls.stop();
+  }, [inView, to]);
+  return (
+    <span ref={ref}>
+      {n}
+      {suffix}
+    </span>
+  );
+}
+
+function RotatingWord({ words }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setI((p) => (p + 1) % words.length), 2600);
+    return () => clearInterval(timer);
+  }, [words.length]);
+  const word = words[i % words.length];
+  return (
+    <span className="relative inline-flex overflow-hidden pb-2 align-bottom">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={word}
+          initial={{ y: "100%", opacity: 0, filter: "blur(8px)" }}
+          animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
+          exit={{ y: "-100%", opacity: 0, filter: "blur(8px)" }}
+          transition={{ duration: 0.55, ease: EASE }}
+          className="bg-gradient-to-r from-ark-800 via-sea-600 to-sea-400 bg-clip-text text-transparent"
+        >
+          {word}
+        </motion.span>
+      </AnimatePresence>
+      <span className="bg-gradient-to-r from-sea-400 to-sea-300 bg-clip-text text-transparent">
+        .
+      </span>
+    </span>
+  );
+}
+
+function FloatingChip({ icon: Icon, title, sub, className, delay = 0 }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.6 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ delay: 1.4 + delay, type: "spring", stiffness: 200, damping: 16 }}
+      className={`absolute z-20 hidden lg:block ${className}`}
+    >
+      <motion.div
+        animate={{ y: [0, -14, 0] }}
+        transition={{ duration: 5 + delay * 2, repeat: Infinity, ease: "easeInOut" }}
+        className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/70 px-4 py-3 shadow-xl shadow-sea-900/10 backdrop-blur-xl"
+      >
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sea-600 text-white">
+          <Icon className="h-4 w-4" />
+        </span>
+        <span className="text-left">
+          <span className="block text-xs font-bold text-ark-900">{title}</span>
+          <span className="block text-[11px] text-slate-500">{sub}</span>
+        </span>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function HeroDashboard({ t }) {
+  const d = t.hero.dashboard;
+  const chips = t.hero.chips;
+
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setStep((s) => (s + 1) % 4), 2400);
+    return () => clearInterval(timer);
+  }, []);
+
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [7, -7]), {
+    stiffness: 120,
+    damping: 18,
+  });
+  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-9, 9]), {
+    stiffness: 120,
+    damping: 18,
+  });
+
+  const onMove = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    mx.set((e.clientX - r.left) / r.width - 0.5);
+    my.set((e.clientY - r.top) / r.height - 0.5);
+  };
+  const onLeave = () => {
+    mx.set(0);
+    my.set(0);
+  };
+
+  const progress = Math.round((step / 3) * 100);
+
+  return (
+    <div
+      onMouseMove={onMove}
+      onMouseLeave={onLeave}
+      className="relative mx-auto mt-16 max-w-5xl px-6 [perspective:1400px]"
+    >
+      <FloatingChip
+        icon={BadgeCheck}
+        title={chips[0].title}
+        sub={chips[0].sub}
+        className="-left-2 top-16 xl:-left-10"
+      />
+      <FloatingChip
+        icon={Star}
+        title={chips[1].title}
+        sub={chips[1].sub}
+        className="-right-2 top-40 xl:-right-10"
+        delay={0.4}
+      />
+      <FloatingChip
+        icon={Plane}
+        title={chips[2].title}
+        sub={chips[2].sub}
+        className="bottom-24 left-4 xl:-left-4"
+        delay={0.8}
+      />
+
+      <motion.div
+        style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+        initial={{ opacity: 0, y: 90, rotateX: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 1.2, ease: EASE, delay: 0.7 }}
+        className="relative"
+      >
+        <div
+          aria-hidden
+          className="absolute -inset-x-10 -bottom-10 top-20 -z-10 rounded-[3rem] bg-gradient-to-b from-sea-400/30 to-sea-300/0 blur-3xl"
+        />
+
+        <div className="overflow-hidden rounded-t-3xl border border-slate-700/60 bg-ark-900 p-2 shadow-2xl shadow-sea-900/30 sm:p-3">
+          <div className="flex items-center gap-1.5 px-3 py-2">
+            <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+            <span className="h-2.5 w-2.5 rounded-full bg-sea-400" />
+            <span className="ml-3 text-[11px] text-slate-400">
+              {d.windowTitle}
+            </span>
+            <span className="ml-auto flex items-center gap-1.5 text-[11px] text-sea-400">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sea-400/70" />
+                <span className="relative h-2 w-2 rounded-full bg-sea-400" />
+              </span>
+              {d.live}
+            </span>
+          </div>
+
+          <div className="grid gap-4 rounded-2xl bg-slate-50 p-4 sm:p-6 md:grid-cols-[1.6fr_1fr]">
+            <div>
+              <h3 className="text-lg font-bold text-ark-900">{d.heading}</h3>
+              <p className="mt-1 text-sm text-slate-500">{d.sub}</p>
+              <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                {d.steps.map((label, i) => {
+                  const n = `0${i + 1}`;
+                  const done = step > i;
+                  const active = step === i;
+                  const Icon = JOURNEY_ICONS[i] || CalendarCheck;
+                  return (
+                    <motion.div
+                      key={n}
+                      animate={{ y: active ? -6 : 0, scale: active ? 1.03 : 1 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                      className={`relative overflow-hidden rounded-xl border p-4 transition-colors duration-500 ${
+                        active
+                          ? "border-sea-500 bg-sea-50 shadow-lg shadow-sea-500/20"
+                          : done
+                          ? "border-sea-200 bg-white"
+                          : "border-slate-200 bg-white"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-sea-700">{n}</span>
+                        <span
+                          className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-500 ${
+                            done
+                              ? "bg-sea-600 text-white"
+                              : active
+                              ? "bg-sea-100 text-sea-700"
+                              : "bg-slate-100 text-slate-400"
+                          }`}
+                        >
+                          {done ? (
+                            <Check className="h-3.5 w-3.5" />
+                          ) : (
+                            <Icon className="h-3.5 w-3.5" />
+                          )}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm font-semibold text-ark-900">
+                        {label}
+                      </p>
+                      <p
+                        className={`text-xs ${
+                          active ? "font-medium text-sea-700" : "text-slate-500"
+                        }`}
+                      >
+                        {done
+                          ? d.statusDone
+                          : active
+                          ? d.statusActive
+                          : d.statusUpcoming}
+                      </p>
+                      {active && (
+                        <motion.span
+                          layoutId="hero-step-bar"
+                          className="absolute inset-x-0 bottom-0 h-0.5 bg-sea-500"
+                        />
+                      )}
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-ark-800 to-sea-600 p-5 text-white">
+              <motion.div
+                aria-hidden
+                animate={{ rotate: 360 }}
+                transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
+                className="absolute -right-10 -top-10 h-40 w-40 rounded-full border border-dashed border-white/25"
+              />
+              <Globe2 className="relative h-6 w-6 text-sea-100" />
+              <p className="relative mt-3 text-sm font-semibold">{d.cardTitle}</p>
+              <p className="relative mt-1 text-xs text-sea-50/80">{d.cardSub}</p>
+              <div className="relative mt-4 flex items-center justify-between text-[11px] text-sea-50">
+                <span>{d.progressLabel}</span>
+                <span className="font-bold tabular-nums">{progress}%</span>
+              </div>
+              <div className="relative mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/20">
+                <motion.div
+                  animate={{ width: `${progress}%` }}
+                  transition={{ duration: 0.9, ease: EASE }}
+                  className="h-full rounded-full bg-white shadow-[0_0_12px_#fff]"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+function Hero({ lang }) {
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
+  const h = getHomeSectionsT(lang).hero;
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start start", "end start"],
+  });
+  const blobY = useTransform(scrollYProgress, [0, 1], [0, 160]);
+  const textY = useTransform(scrollYProgress, [0, 1], [0, -40]);
+
+  const onMove = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
+  };
+
+  return (
+    <section
+      ref={ref}
+      onMouseMove={onMove}
+      className="relative overflow-hidden bg-white pt-32 [--mx:50%] [--my:30%]"
+    >
+      {/* Aurora background */}
+      <motion.div
+        style={{ y: blobY }}
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+      >
+        <motion.div
+          animate={{
+            x: [0, 60, -30, 0],
+            y: [0, 30, -20, 0],
+            scale: [1, 1.15, 0.95, 1],
+          }}
+          transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute -left-20 top-0 h-[460px] w-[460px] rounded-full bg-sea-300/40 blur-[110px]"
+        />
+        <motion.div
+          animate={{
+            x: [0, -70, 30, 0],
+            y: [0, 40, -10, 0],
+            scale: [1, 0.9, 1.2, 1],
+          }}
+          transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute -right-24 top-10 h-[500px] w-[500px] rounded-full bg-sea-300/40 blur-[120px]"
+        />
+        <motion.div
+          animate={{ x: [0, 40, -40, 0], scale: [1, 1.2, 1, 1] }}
+          transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute left-1/3 top-48 h-[380px] w-[380px] rounded-full bg-sea-200/40 blur-[100px]"
+        />
+      </motion.div>
+
+      {/* Grid + cursor spotlight */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.35] [background-image:linear-gradient(#0f172a14_1px,transparent_1px),linear-gradient(90deg,#0f172a14_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_30%,black,transparent)]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 hidden sm:block [background:radial-gradient(420px_circle_at_var(--mx)_var(--my),rgba(86,139,141,0.14),transparent_70%)]"
+      />
+
+      <motion.div
+        key={lang}
+        style={{ y: textY }}
+        variants={stagger}
+        initial="hidden"
+        animate="show"
+        className="relative mx-auto flex max-w-4xl flex-col items-center px-6 text-center"
+      >
+        <motion.span
+          variants={fadeUp}
+          className="relative mb-6 inline-flex items-center gap-2 overflow-hidden rounded-full border border-sea-200 bg-white/70 px-4 py-1.5 text-xs font-semibold text-sea-800 shadow-sm backdrop-blur"
+        >
+          <motion.span
+            aria-hidden
+            animate={{ x: ["-120%", "320%"] }}
+            transition={{
+              duration: 3,
+              repeat: Infinity,
+              repeatDelay: 2,
+              ease: "easeInOut",
+            }}
+            className="absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-sea-300/50 to-transparent"
+          />
+          <Sparkles className="relative h-3.5 w-3.5" />
+          <span className="relative">{h.badge}</span>
+        </motion.span>
+
+        <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-ark-900 sm:text-6xl lg:text-7xl">
+          <motion.span
+            variants={stagger}
+            className="flex flex-wrap justify-center gap-x-3 sm:gap-x-4"
+          >
+            {h.titleTop.map((w) => (
+              <motion.span key={w} variants={wordIn} className="inline-block">
+                {w}
+              </motion.span>
+            ))}
+          </motion.span>
+          <motion.span
+            variants={wordIn}
+            className="mt-1 flex flex-wrap justify-center gap-x-3 sm:gap-x-4"
+          >
+            <span>{h.titlePrefix}</span>
+            <RotatingWord words={h.rotatingWords} />
+          </motion.span>
+        </h1>
+
+        <motion.p
+          variants={fadeUp}
+          className="mt-6 max-w-2xl text-base text-slate-600 sm:text-lg"
+        >
+          {h.subtitle}
+        </motion.p>
+
+        {/* Hero Action Buttons wired to ArkMed Concierge & ArkMed Network */}
+        <motion.div
+          variants={fadeUp}
+          className="mt-9 flex flex-wrap items-center justify-center gap-3"
+        >
+          <span className="relative">
+            <motion.span
+              aria-hidden
+              animate={{ scale: [1, 1.22, 1.22], opacity: [0.45, 0, 0] }}
+              transition={{ duration: 2.4, repeat: Infinity }}
+              className="absolute inset-0 rounded-full bg-sea-500"
+            />
+            <HeroButton href="/concierge">{h.btnExplore}</HeroButton>
+          </span>
+          <HeroButton href="/concierge" variant="secondary">
+            {h.btnConsult}
+          </HeroButton>
+          <HeroButton href="/network" variant="secondary" icon={false}>
+            {h.btnPartner}
+          </HeroButton>
+        </motion.div>
+
+        {/* Count-up stats */}
+        <motion.dl
+          variants={fadeUp}
+          className="mt-12 grid w-full max-w-lg grid-cols-3 divide-x divide-slate-200"
+        >
+          {t.hero.stats.map((s) => (
+            <div key={s.label} className="flex flex-col px-2">
+              <dt className="order-2 text-[11px] text-slate-500 sm:text-xs">
+                {s.label}
+              </dt>
+              <dd className="text-2xl font-extrabold tabular-nums text-ark-900 sm:text-3xl">
+                <CountUp to={s.to} suffix={s.suffix} />
+              </dd>
+            </div>
+          ))}
+        </motion.dl>
+      </motion.div>
+
+      <HeroDashboard t={t} />
+    </section>
+  );
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Navbar (Only: ArkMed Network, ArkMed Concierge, FAQ)                      */
@@ -267,7 +751,7 @@ function ConciergeHomeSection({ lang }) {
   return (
     <section
       id="concierge"
-      className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-slate-50 pb-24 pt-32 sm:pb-28 sm:pt-40"
+      className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-slate-50 py-24 sm:py-28"
     >
       <div
         aria-hidden
@@ -298,12 +782,12 @@ function ConciergeHomeSection({ lang }) {
               {c.badge}
             </span>
 
-            <h1 className="mt-6 text-4xl font-black tracking-tight text-ark-950 sm:text-6xl">
+            <h2 className="mt-6 text-4xl font-black tracking-tight text-ark-950 sm:text-5xl">
               {c.title}{" "}
               <span className="bg-gradient-to-r from-ark-800 via-sea-600 to-sea-400 bg-clip-text text-transparent">
                 {c.titleHighlight}
               </span>
-            </h1>
+            </h2>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
               {c.subtitle}
@@ -705,6 +1189,7 @@ export default function HomePage() {
   return (
     <main className="overflow-x-clip bg-white font-sans antialiased">
       <Navbar lang={lang} setLang={setLang} />
+      <Hero lang={lang} />
       <ConciergeHomeSection lang={lang} />
       <NetworkHomeSection lang={lang} />
       <FaqHomeSection lang={lang} />
