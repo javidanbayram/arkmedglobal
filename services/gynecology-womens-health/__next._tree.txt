@@ -1,0 +1,6 @@
+:HL["/arkmedglobal/_next/static/chunks/1obmj67ra4x7j.css","style"]
+:HC["/",""]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":{"n":"slug","t":"d","k":"gynecology-womens-health","s":[]},"h":96,"c":"$Q3"}]]
+1:[["children",{"s":"services","h":96,"c":"$Q2"}]]
+0:{"b":"wX-IAqXeJ1DQXySef_Uch","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
