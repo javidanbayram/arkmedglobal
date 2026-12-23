@@ -22,6 +22,7 @@ import {
   Phone,
   Save,
   Settings,
+  ShieldCheck,
   Sparkles,
   Star,
   Stethoscope,
@@ -371,8 +372,8 @@ export default function CustomerAccountPage() {
               transition={{ duration: 0.4, ease: EASE }}
               className="rounded-[2rem] border border-white/10 bg-white/[0.06] p-7 shadow-2xl backdrop-blur-2xl sm:p-8"
             >
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/15 px-3 py-1 text-[11px] font-bold text-amber-200">
-                <Trophy className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sea-400/30 bg-sea-400/15 px-3 py-1 text-[11px] font-bold text-sea-200">
+                <ShieldCheck className="h-3.5 w-3.5" />
                 {at.heroPill}
               </span>
               <h1 className="mt-4 text-2xl font-extrabold sm:text-3xl">
@@ -401,7 +402,7 @@ export default function CustomerAccountPage() {
                       : "text-slate-300 hover:text-white"
                   }`}
                 >
-                  {am.tabRegister} (+{POINT_RULES.signup.points} {pt.common.pts})
+                  {am.tabRegister}
                 </button>
                 <button
                   type="button"
@@ -542,13 +543,13 @@ export default function CustomerAccountPage() {
                   {authBusy
                     ? am.pleaseWait
                     : authTab === "register"
-                    ? `${am.submitRegister} +${POINT_RULES.signup.points} ${pt.common.pts}`
+                    ? am.submitRegister
                     : am.submitLogin}
                 </button>
               </form>
             </motion.div>
 
-            {/* Right: Live Leaderboard Preview & Points Guide */}
+            {/* Right: Confidential Masked Leaderboard Preview (names & rewards hidden before login) */}
             <div className="space-y-5 rounded-[2rem] border border-white/10 bg-white p-6 text-ark-900 shadow-2xl sm:p-7">
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -564,30 +565,7 @@ export default function CustomerAccountPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {[
-                  { label: lb.signUp, pts: POINT_RULES.signup.points },
-                  { label: lb.followDoctor, pts: POINT_RULES.follow.points },
-                  { label: lb.consultation, pts: POINT_RULES.consult.points },
-                  { label: lb.savePartner, pts: POINT_RULES.save.points },
-                  { label: lb.likePartner, pts: POINT_RULES.like.points },
-                  { label: lb.writeReview, pts: POINT_RULES.review.points },
-                ].map((r) => (
-                  <div
-                    key={r.label}
-                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
-                  >
-                    <span className="font-semibold text-slate-600">
-                      {r.label}
-                    </span>
-                    <span className="font-mono font-black text-sea-700">
-                      +{r.pts}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <LeaderboardTable leaderboard={leaderboard} compact />
+              <LeaderboardTable masked compact />
             </div>
           </div>
         </div>

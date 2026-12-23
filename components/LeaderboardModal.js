@@ -8,6 +8,8 @@ import {
   CalendarCheck,
   Crown,
   Heart,
+  Lock,
+  ShieldCheck,
   Sparkles,
   Trophy,
   UserPlus,
@@ -20,13 +22,122 @@ import { POINT_RULES, getCustomerTier } from "../lib/gamification";
 
 const EASE = [0.22, 1, 0.36, 1];
 
+const MASKED_COPY = {
+  en: {
+    memberPrefix: "Confidential Member",
+    lockedTag: "Private",
+    bannerTitle: "Member identities & details are confidential",
+    bannerSub:
+      "Create a client account or sign in to view the full leaderboard and access member-only features.",
+  },
+  az: {
+    memberPrefix: "Məxfi Üzv",
+    lockedTag: "Məxfi",
+    bannerTitle: "Üzvlərin adları və məlumatları məxfidir",
+    bannerSub:
+      "Tam cədvəli görmək və üzvlərə özəl imkanları açmaq üçün hesab yaradın və ya daxil olun.",
+  },
+  ru: {
+    memberPrefix: "Конфиденциальный участник",
+    lockedTag: "Скрыто",
+    bannerTitle: "Имена и данные участников конфиденциальны",
+    bannerSub:
+      "Создайте аккаунт клиента или войдите, чтобы открыть полный рейтинг и личные возможности.",
+  },
+  ar: {
+    memberPrefix: "عضو سري",
+    lockedTag: "خاص",
+    bannerTitle: "هويات الأعضاء وتفاصيلهم سرية",
+    bannerSub:
+      "أنشئ حساب عميل أو سجّل الدخول لعرض الترتيب الكامل ومزايا الأعضاء الخاصة.",
+  },
+};
+
 export function LeaderboardTable({
   leaderboard = [],
   currentCustomerId = null,
   compact = false,
+  masked = false,
 }) {
   const [lang] = useAppLang();
   const pt = getPortalT(lang);
+  const mc = MASKED_COPY[lang] || MASKED_COPY.en;
+
+  if (masked) {
+    const placeholderRanks = [1, 2, 3, 4, 5, 6];
+    return (
+      <div className="space-y-3">
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+          <p className="flex items-center gap-1.5 font-extrabold text-ark-900">
+            <Lock className="h-3.5 w-3.5 text-sea-600" />
+            {mc.bannerTitle}
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+            {mc.bannerSub}
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          {placeholderRanks.map((rank) => {
+            const rankBadge =
+              rank === 1
+                ? "bg-amber-400 text-ark-950 shadow-sm shadow-amber-400/40"
+                : rank === 2
+                ? "bg-slate-300 text-ark-950"
+                : rank === 3
+                ? "bg-orange-300 text-ark-950"
+                : "bg-slate-100 text-slate-600";
+
+            return (
+              <div
+                key={rank}
+                className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${
+                  rank <= 3
+                    ? "border-amber-200/70 bg-gradient-to-r from-amber-50/35 via-white to-white"
+                    : "border-slate-200/80 bg-white"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-black ${rankBadge}`}
+                  >
+                    {rank === 1 ? (
+                      <Crown className="h-4 w-4" />
+                    ) : (
+                      `#${rank}`
+                    )}
+                  </span>
+
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-200/90 text-slate-500">
+                    <ShieldCheck className="h-4 w-4" />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-block h-3 w-28 rounded-full bg-slate-200/90 blur-[2px] select-none" />
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                        {mc.memberPrefix} #{rank}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-block h-2 w-20 rounded-full bg-slate-100 blur-[1.5px] select-none" />
+                      <span className="inline-block h-2 w-12 rounded-full bg-slate-100 blur-[1.5px] select-none" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[10px] font-bold text-slate-500">
+                  <Lock className="h-3 w-3 text-slate-400" />
+                  <span>{mc.lockedTag}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   const rows = compact ? leaderboard.slice(0, 8) : leaderboard;
 
   return (

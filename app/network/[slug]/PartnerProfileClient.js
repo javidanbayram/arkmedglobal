@@ -1553,10 +1553,12 @@ export default function PartnerProfileClient({ slug }) {
                         <Package className="h-3 w-3 text-sea-300" />
                         {pr.tabRfq}
                       </span>
-                      <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-200">
-                        +{POINT_RULES.consult.points} {pt.common.pts}{" "}
-                        {pt.toasts.consultRewardBadge}
-                      </span>
+                      {customer && (
+                        <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-200">
+                          +{POINT_RULES.consult.points} {pt.common.pts}{" "}
+                          {pt.toasts.consultRewardBadge}
+                        </span>
+                      )}
                     </div>
                     <h3 className="mt-2.5 text-lg font-extrabold">
                       {pr.rfq.title}
@@ -1669,10 +1671,12 @@ export default function PartnerProfileClient({ slug }) {
                       <Sparkles className="h-3 w-3" />
                       {partner.consultationFee}
                     </span>
-                    <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-200">
-                      +{POINT_RULES.consult.points} {pt.common.pts}{" "}
-                      {pt.toasts.consultRewardBadge}
-                    </span>
+                    {customer && (
+                      <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-200">
+                        +{POINT_RULES.consult.points} {pt.common.pts}{" "}
+                        {pt.toasts.consultRewardBadge}
+                      </span>
+                    )}
                   </div>
                     <h3 className="mt-2.5 text-lg font-extrabold">
                       {nt.profile.requestConsultWith} {partner.name}
