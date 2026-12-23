@@ -162,6 +162,7 @@ export default function CustomerAccountPage() {
   const [showPwd, setShowPwd] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [showAuthNotice, setShowAuthNotice] = useState(false);
 
   const [activeTab, setActiveTab] = useState("following");
   const [editName, setEditName] = useState("");
@@ -201,6 +202,12 @@ export default function CustomerAccountPage() {
     let mounted = true;
     (async () => {
       try {
+        if (typeof window !== "undefined") {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get("reason") === "auth" && mounted) {
+            setShowAuthNotice(true);
+          }
+        }
         const res = await fetchCustomerMe();
         if (mounted && res?.authenticated && res.customer) {
           syncPortalState(res);
@@ -352,7 +359,7 @@ export default function CustomerAccountPage() {
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-white/10"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                {pt.common.arkmedNetwork}
+                ArkMed Concierge
               </Link>
             </div>
           </div>
@@ -374,6 +381,12 @@ export default function CustomerAccountPage() {
               <p className="mt-2 text-xs leading-relaxed text-slate-300">
                 {at.heroSub}
               </p>
+
+              {showAuthNotice && (
+                <div className="mt-4 rounded-2xl border border-amber-400/35 bg-amber-400/15 px-4 py-3 text-xs font-semibold text-amber-100">
+                  {pt.authModal.warningDefault}
+                </div>
+              )}
 
               <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-white/10 p-1">
                 <button
@@ -577,6 +590,9 @@ export default function CustomerAccountPage() {
               <LeaderboardTable leaderboard={leaderboard} compact />
             </div>
           </div>
+        </div>
+        <div className="mt-16 -mx-4 -mb-8 sm:-mx-6">
+          <SiteFooter lang={lang} />
         </div>
       </div>
     );

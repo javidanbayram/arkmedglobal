@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -57,7 +57,6 @@ import {
   PROCUREMENT_CATEGORIES,
   getHomeSectionsT,
 } from "../../../lib/homeSectionsData";
-import CustomerAuthModal from "../../../components/CustomerAuthModal";
 import LeaderboardModal from "../../../components/LeaderboardModal";
 import SiteFooter from "../../../components/SiteFooter";
 import { ProfileQrBadge } from "../../../components/PartnerQrCode";
@@ -119,6 +118,7 @@ function StarRow({ rating = 5, size = "sm" }) {
 
 export default function PartnerProfileClient({ slug }) {
   const pathname = usePathname();
+  const router = useRouter();
   const resolvedSlug = useMemo(() => {
     const match = String(pathname || "").match(
       /\/(?:concierge|network)\/([^/?#]+)\/?$/
@@ -163,7 +163,6 @@ export default function PartnerProfileClient({ slug }) {
 
   const [lightboxImg, setLightboxImg] = useState(null);
   const [copied, setCopied] = useState(false);
-  const [authModalState, setAuthModalState] = useState(null);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [toast, setToast] = useState("");
 
@@ -176,10 +175,7 @@ export default function PartnerProfileClient({ slug }) {
 
   const requireCustomerAuth = () => {
     if (customer) return true;
-    setAuthModalState({
-      warningMessage: pt.authModal.warningDefault,
-      initialTab: "register",
-    });
+    router.push("/account?reason=auth");
     return false;
   };
 
@@ -309,10 +305,7 @@ export default function PartnerProfileClient({ slug }) {
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
-        setAuthModalState({
-          warningMessage: pt.authModal.warningDefault,
-          initialTab: "register",
-        });
+        router.push("/account?reason=auth");
       }
     }
   };
@@ -330,10 +323,7 @@ export default function PartnerProfileClient({ slug }) {
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
-        setAuthModalState({
-          warningMessage: pt.authModal.warningDefault,
-          initialTab: "register",
-        });
+        router.push("/account?reason=auth");
       }
     }
   };
@@ -351,10 +341,7 @@ export default function PartnerProfileClient({ slug }) {
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
-        setAuthModalState({
-          warningMessage: pt.authModal.warningDefault,
-          initialTab: "register",
-        });
+        router.push("/account?reason=auth");
       }
     }
   };
@@ -383,10 +370,7 @@ export default function PartnerProfileClient({ slug }) {
       setTimeout(() => setReviewSuccess(false), 3000);
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
-        setAuthModalState({
-          warningMessage: pt.authModal.warningDefault,
-          initialTab: "register",
-        });
+        router.push("/account?reason=auth");
       }
     }
   };
@@ -424,10 +408,7 @@ export default function PartnerProfileClient({ slug }) {
       setRfqOrg("");
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
-        setAuthModalState({
-          warningMessage: pt.authModal.warningDefault,
-          initialTab: "register",
-        });
+        router.push("/account?reason=auth");
       }
     }
   };
@@ -511,19 +492,13 @@ export default function PartnerProfileClient({ slug }) {
                 </span>
               </Link>
             ) : (
-              <button
-                type="button"
-                onClick={() =>
-                  setAuthModalState({
-                    warningMessage: "",
-                    initialTab: "register",
-                  })
-                }
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sea-300 bg-sea-50 px-3 py-1.5 text-xs font-bold text-sea-800 hover:bg-sea-100"
+              <Link
+                href="/account"
+                className="inline-flex items-center gap-1.5 rounded-full border border-sea-300 bg-sea-50 px-3 py-1.5 text-xs font-bold text-sea-800 hover:bg-sea-100"
               >
                 <User className="h-3.5 w-3.5 text-sea-600" />
                 <span className="hidden sm:inline">{pt.common.myAccount}</span>
-              </button>
+              </Link>
             )}
 
             <LanguageSwitcher lang={lang} setLang={setLang} />
@@ -1828,24 +1803,6 @@ export default function PartnerProfileClient({ slug }) {
         )}
       </AnimatePresence>
 
-      {/* Customer Auth Gate Modal */}
-      <AnimatePresence>
-        {authModalState && (
-          <CustomerAuthModal
-            warningMessage={authModalState.warningMessage}
-            initialTab={authModalState.initialTab}
-            onClose={() => setAuthModalState(null)}
-            onSuccess={(res, mode) =>
-              showToast(
-                mode === "register"
-                  ? `${pt.authModal.welcomeToast} ${res.customer.name}! +${POINT_RULES.signup.points} ${pt.authModal.awardedToast}`
-                  : `${pt.authModal.signedInAs} ${res.customer.name} (${res.customer.points} ${pt.common.pts})`
-              )
-            }
-          />
-        )}
-      </AnimatePresence>
-
       {/* Leaderboard Modal (registered clients only) */}
       <AnimatePresence>
         {customer && leaderboardOpen && (
@@ -1853,12 +1810,7 @@ export default function PartnerProfileClient({ slug }) {
             leaderboard={store.leaderboard || []}
             customer={customer}
             onClose={() => setLeaderboardOpen(false)}
-            onOpenAuth={() =>
-              setAuthModalState({
-                warningMessage: "",
-                initialTab: "register",
-              })
-            }
+            onOpenAuth={() => router.push("/account")}
           />
         )}
       </AnimatePresence>

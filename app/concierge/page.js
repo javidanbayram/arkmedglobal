@@ -42,7 +42,6 @@ import { NETWORK_TRANSLATIONS } from "../network/networkTranslations";
 import { getPortalT } from "../../lib/portalTranslations";
 import { getPlatformCopy } from "../../lib/networkHubTranslations";
 import { LanguageSwitcher, useAppLang } from "../../lib/langStore";
-import CustomerAuthModal from "../../components/CustomerAuthModal";
 import LeaderboardModal from "../../components/LeaderboardModal";
 import SiteFooter from "../../components/SiteFooter";
 import {
@@ -589,7 +588,6 @@ export default function ArkMedConciergePage() {
   const [compareIds, setCompareIds] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
-  const [authModalState, setAuthModalState] = useState(null);
   const [toast, setToast] = useState("");
 
   const customer = store.customer || null;
@@ -694,10 +692,7 @@ export default function ArkMedConciergePage() {
 
   const requireCustomerAuth = () => {
     if (customer) return true;
-    setAuthModalState({
-      warningMessage: pt.authModal.warningDefault,
-      initialTab: "register",
-    });
+    router.push("/account?reason=auth");
     return false;
   };
 
@@ -716,10 +711,7 @@ export default function ArkMedConciergePage() {
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
-        setAuthModalState({
-          warningMessage: pt.authModal.warningDefault,
-          initialTab: "register",
-        });
+        router.push("/account?reason=auth");
       }
     }
   };
@@ -737,10 +729,7 @@ export default function ArkMedConciergePage() {
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
-        setAuthModalState({
-          warningMessage: pt.authModal.warningDefault,
-          initialTab: "register",
-        });
+        router.push("/account?reason=auth");
       }
     }
   };
@@ -758,10 +747,7 @@ export default function ArkMedConciergePage() {
       }
     } catch (err) {
       if (err.code === "CUSTOMER_AUTH_REQUIRED") {
-        setAuthModalState({
-          warningMessage: pt.authModal.warningDefault,
-          initialTab: "register",
-        });
+        router.push("/account?reason=auth");
       }
     }
   };
@@ -887,19 +873,13 @@ export default function ArkMedConciergePage() {
                 </span>
               </Link>
             ) : (
-              <button
-                type="button"
-                onClick={() =>
-                  setAuthModalState({
-                    warningMessage: "",
-                    initialTab: "register",
-                  })
-                }
-                className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-ark-950 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-ark-950/20 transition-colors hover:bg-sea-600"
+              <Link
+                href="/account"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ark-950 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-ark-950/20 transition-colors hover:bg-sea-600"
               >
                 <User className="h-3.5 w-3.5 text-sea-300" />
                 <span>{pc.nav.clientAccount}</span>
-              </button>
+              </Link>
             )}
           </div>
         </div>
@@ -962,19 +942,13 @@ export default function ArkMedConciergePage() {
                     </button>
                   </>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAuthModalState({
-                        warningMessage: "",
-                        initialTab: "register",
-                      })
-                    }
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-emerald-300 px-6 py-3 text-xs font-extrabold text-ark-950 shadow-xl shadow-black/20 transition-all hover:-translate-y-0.5 hover:brightness-105 sm:text-sm"
+                  <Link
+                    href="/account"
+                    className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-emerald-300 px-6 py-3 text-xs font-extrabold text-ark-950 shadow-xl shadow-black/20 transition-all hover:-translate-y-0.5 hover:brightness-105 sm:text-sm"
                   >
                     <Sparkles className="h-4 w-4" />
                     {cc.createAccountBtn}
-                  </button>
+                  </Link>
                 )}
               </div>
             </div>
@@ -1342,29 +1316,7 @@ export default function ArkMedConciergePage() {
             leaderboard={store.leaderboard || []}
             customer={customer}
             onClose={() => setLeaderboardOpen(false)}
-            onOpenAuth={() =>
-              setAuthModalState({
-                warningMessage: "",
-                initialTab: "register",
-              })
-            }
-          />
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {authModalState && (
-          <CustomerAuthModal
-            warningMessage={authModalState.warningMessage}
-            initialTab={authModalState.initialTab}
-            onClose={() => setAuthModalState(null)}
-            onSuccess={(res, mode) =>
-              showToast(
-                mode === "register"
-                  ? `${pt.authModal.welcomeToast} ${res.customer.name}! +${POINT_RULES.signup.points} ${pt.authModal.awardedToast}`
-                  : `${pt.authModal.signedInAs} ${res.customer.name} (${res.customer.points} ${pt.common.pts})`
-              )
-            }
+            onOpenAuth={() => router.push("/account")}
           />
         )}
       </AnimatePresence>
